@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-preview.2',
+        date: '2026-12-27',
+        items: [
+          'L4 lockdown（撤销全部令牌/配对码、轮换主令牌、关远程、二次确认、审计/回滚）；ConnectorHub + echo mock；ExecutionTarget mock ssh/docker/cloud',
+          '内核增量：step checkpoint、取消传播、token 预算、durable 幂等重试、跨进程锁、原子认领、模块 health；tests/87–92',
+        ],
+      },
+      {
         version: 'v1.0.0-preview.1',
         date: '2026-12-27',
         items: [
@@ -1365,6 +1373,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-preview.2',
+        date: '2026-12-27',
+        items: [
+          'L4 lockdown (revoke all tokens/pairings, rotate local token, disable remote, two-step confirm, audit/rollback); ConnectorHub + echo mock; ExecutionTarget mock ssh/docker/cloud',
+          'Kernel increments: step checkpoint, cancel propagation, token budget, durable idempotent retry, cross-process lock, atomic claim, module health; tests/87–92',
+        ],
+      },
       {
         version: 'v1.0.0-preview.1',
         date: '2026-12-27',

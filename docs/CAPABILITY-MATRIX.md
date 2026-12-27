@@ -1,20 +1,20 @@
 # aegis 能力矩阵（今晚最大范围）
 
-> 评分按“行为 + 测试 + 文档 + 对抗条件”，不是按代码行数。当前分数为保守估计，最终以实际测试/证据为准。
+> 评分按“行为 + 测试 + 文档 + 对抗条件”，不是按代码行数。保守估计；不承诺 31.5。
 
 | 模块 | 旧分 | 新分 | 证据（测试/命令） | 剩余差距 |
 |---|---:|---:|---|---|
-| 模型网关 | 2 | 2 | 现有 LLM 测试 | provider 全量能力/thinking 适配未全验 |
-| 智能体循环 | 2 | 2 | 适配层 tests/84 | step 落盘、取消传播仍在 Phase 2 |
-| 上下文记忆 | 2 | 2 | 记忆测试 | token 预算/检索边界仍为 B |
-| 工具运行时 | 2 | 2 | tests/84 ToolRuntime | 完整 registry/schema 仍为适配层 |
+| 模型网关 | 2 | 2 | 现有 LLM 测试 | provider 全量能力未全验 |
+| 智能体循环 | 2 | 2.5 | tests/89 step checkpoint + cancel；tests/16 取消 | kill -9 自动恢复未端到端验；非彻底重写 |
+| 上下文记忆 | 2 | 2.5 | tests/84 token 预算/裁剪 | 无 tokenizer；compact 仍为简化摘要；检索边界待补 |
+| 工具运行时 | 2 | 2 | tests/84 ToolRuntime 适配层 | 完整 registry/schema 未重写 |
 | 编码工作流 | 2 | 2 | 现有编码测试 | 不追 Codex repo 级能力 |
-| 长时任务 | 2 | 2 | durable runtime 测试 | resume/重试/幂等增量 Phase 2 |
-| 多智能体 | 2 | 2 | agents 测试 | 预算/权限/原子认领 Phase 2 |
-| 连接器协议 | 2 | 2 | 仅现有 connectors | ConnectorHub mock Phase 1 |
+| 长时任务 | 2 | 2.5 | tests/91 retry/idempotency；tests/90 跨进程锁；tests/76 durable runtime | kill -9 resume 端到端未验；重试为派生任务 |
+| 多智能体 | 2 | 2.5 | tests/92 原子认领；现有角色只读/权限 | 每代理预算执行未做 |
+| 连接器协议 | 2 | 2.5 | tests/88 ConnectorHub + echo mock 全生命周期 | 真实 OAuth 连接器 = C |
 | 产物共享 | 2 | 2 | 现有分享/产物测试 | 不追分享生态 |
-| 交互分发 | 1 | 2 | Session API + TaskDrawer/ApprovalCard/ArtifactShelf tests/83 | 全量 UI 自动化审计待补 |
-| 安全治理 | 1 | 2 | P0-CLOSURE/tests/77-80、L4 协议 | L4 lockdown Phase 1；真实外部验收缺 |
-| 可扩展性 | 2 | 2.5 | 模块契约 + 启停 audit tests/82 | health/permissions 完整端到端待补 |
+| 交互分发 | 1 | 2 | tests/83 Session API + TaskDrawer/ApprovalCard/ArtifactShelf | 浏览器 E2E 未做；外观/可访问性待验 |
+| 安全治理 | 1 | 2 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE | 真实外部验收缺；其他 L4 动作未接 |
+| 可扩展性 | 2 | 2.5 | tests/82 manifest/health/permissions/enable-disable audit + 3 示例 | 签名安装/外部模块/市场未做 |
 
-今晚目标：Phase 1 + Phase 2 完成后回收更新；不承诺 31.5。
+**合计：27.0 / 36**（保守，不含外部因素）。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。

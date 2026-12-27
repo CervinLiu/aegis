@@ -3,7 +3,7 @@
 本地优先的文档、代码与网页自主工作智能体。
 
 > **Status: developer preview / not production.**
-> 这是 `v1.0.0-preview.1`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
+> 这是 `v1.0.0-preview.2`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
 > 安全边界与未完成项见 [What's not here yet](#whats-not-here-yet) 和 [SECURITY.md](SECURITY.md)。
 
 ## What it is
@@ -47,34 +47,38 @@ curl -fsS -H "X-WH-Token: $(cat data/auth-token)" \
 > 发布前逐项确认；没实现的删掉，不要保留空头承诺。
 
 - [x] 本地会话与任务：`/api/sessions` 创建/列表/详情/消息/事件，`/api/tasks` 任务列表/取消，TaskDrawer，EventLog cursor + 哈希链
-- [x] 审批：L1–L3 风险分级；L3 必须人工批准；ApprovalCard（L4 仅有 Ed25519 协议，未接具体动作）
+- [x] 审批：L1–L3 风险分级；L3 必须人工批准；ApprovalCard；L4 有 Ed25519 envelope 协议 + `lockdown` 本地动作（其他 L4 动作未接）
 - [x] 工具：文档读写、代码执行（安全模式下关闭）、网页/研究、MCP、调度器
 - [x] 单窗口 MVP：Session API + EventLog + TaskDrawer + ApprovalCard + ArtifactShelf（文件/产物入口）
 - [x] 模块契约：manifest + actions + health + permissions + enable/disable + audit；3 个示例模块（documents/research/browser）
 - [x] 审计：事件哈希链 + 关键操作审计日志（含模块启停）
 - [x] 安全模式：`AEGIS_SAFE_MODE=1` 默认收口高危路径
 - [x] 50 任务评估框架：固定 50 任务套件 + 校验器 + dry-run；**真实基线尚未运行**
+- [x] L4 本地动作：`lockdown`（撤销全部会话令牌/配对码 + 轮换本机主令牌 + 关闭远程访问 + 二次确认 + 审计 + 回滚说明）
+- [x] ConnectorHub 协议 v0 + 本地 `echo` mock connector（install/enable/health/invoke/disable/uninstall + 审计）；真实 OAuth 仍未实现
+- [x] ExecutionTarget mock：ssh/docker/cloud mock（超时/取消/产物回传）；真实远端仍是 planned
 
 ## What's not here yet
 
 这些不是 bug，是明确的 1.0 欠账。不要在本版生产环境依赖它们。
 
 - **50 任务真实基线**：目前只有 dry-run；需要真实模型 Key 才能跑完整基准。
-- **OAuth 连接器 / ConnectorHub**：GitHub、Google、Notion、飞书等 OAuth 连接器尚未实现，也没有凭证。
-- **ExecutionTarget 远程适配器**：目前只有 local；SSH、Docker、Cloud 仍是 planned。
-- **内核彻底重写**：AgentLoop step 级落盘、完整取消传播、ContextEngine token 预算、跨进程锁仍是适配层，不是完全重写。
+- **OAuth 连接器**：ConnectorHub 协议 v0 + echo mock 已实现，但 GitHub、Google、Notion、飞书等真实 OAuth 连接器尚未实现，也没有凭证。
+- **ExecutionTarget 远程适配器**：local 真实可用；ssh/docker/cloud 只有 mock 接口（超时/取消/产物），真实 SSH/Docker/Cloud 仍是 planned。
+- **内核彻底重写**：已做 step 级 checkpoint、取消传播、ContextEngine token 预算、durable 重试/幂等、跨进程状态锁、团队任务原子认领等增量，但仍是增量/适配层，不是完全重写。
 - **Windows 真机验收**：Office COM 宏、UIA、杀软/OneDrive 文件锁、便携外壳与签名尚未实测。Windows 用户请先用 WSL/Linux；不要把本版当 Windows 生产版。
-- **L4 envelope 具体动作**：协议已实现，但尚未接入具体 L4 动作。
+- **L4 其他具体动作**：L4 lockdown 本地动作已实现；改审批协议/根权限/发布签名等其他 L4 动作尚未接入。
 - **安装器/签名/自动更新**：本版只发源码 + `npm` 启动，不提供 EXE/安装器。
 - **多租户/团队权限**：不在本版范围。
 - **插件市场**：不做。
 - **PTC/run_code**：本预览已从注册表移除；需要独立进程/容器隔离后才能回归。
+- **50 任务 / 真实 OAuth / 真实 SSH-Cloud / Windows / 安装器**：均不在本预览完成范围（见上）。
 
 ## Security model
 
 - 默认绑定 `127.0.0.1`；远程访问是实验性的，默认关闭。
 - `AEGIS_SAFE_MODE=1` 会收口高危命令路径；不要为了“方便”关掉。
-- L3 操作必须人工批准；模型侧工具不能代批；L4 envelope 目前仅为协议。
+- L3 操作必须人工批准；模型侧工具不能代批；L4 `lockdown` 需要二次确认，其他 L4 动作未接。
 - editor/受限令牌不能执行命令、不能提权、不能跨项目。
 - 连接器/模块按能力授权，不按“角色”授权。
 - 发现安全问题请走私密渠道，见 [SECURITY.md](SECURITY.md)。不要在公开 issue 贴利用代码。
@@ -111,8 +115,9 @@ bash scripts/release-check.sh --test --start
 
 ## Roadmap
 
-- `v1.0.0-preview.1`：P0 关闭、本地核心闭环、单窗口 MVP、模块契约（连接器协议见 ConnectorHub 目录/文档）。
-- `1.0.x`：OAuth 连接器、SSH/Docker/Cloud、Windows 真机、L4 动作、50 任务基线。
+- `v1.0.0-preview.1`：P0 关闭、本地核心闭环、Session API、单窗口 TaskDrawer、模块契约。
+- `v1.0.0-preview.2`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
+- `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 
 ## License

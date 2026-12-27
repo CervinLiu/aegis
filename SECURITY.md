@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| `1.0.0-preview.1` | 是，安全修复优先 |
+| `1.0.0-preview.2` | 是，安全修复优先 |
 | `< 1.0` | 否，请升级到最新 preview |
 
 ## Reporting a vulnerability

@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-preview.1';
+const VERSION = '1.0.0-preview.2';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,18 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v1.0.0-preview.2：L4 lockdown 本地动作（撤销全部令牌/配对码、轮换主令牌、关远程、二次确认、审计与回滚说明）；ConnectorHub 协议 v0 + echo mock 全生命周期；ExecutionTarget mock ssh/docker/cloud（超时/取消/产物）',
+        '内核增量：step 级 checkpoint、取消传播、ContextEngine token 预算裁剪、durable 任务幂等重试、跨进程状态锁、团队任务原子认领；模块 health 接口；新增 tests/87–92',
+      ],
+      itemsEn: [
+        'v1.0.0-preview.2: L4 lockdown local action (revoke all tokens/pairing codes, rotate local token, disable remote, two-step confirmation, audit/rollback); ConnectorHub protocol v0 + echo mock lifecycle; ExecutionTarget mock ssh/docker/cloud (timeout/cancel/artifacts)',
+        'Kernel increments: step checkpoint, cancellation propagation, ContextEngine token budget, durable idempotent retry, cross-process state lock, atomic team claim; module health endpoint; tests/87–92',
+      ],
+    },
+    {
+      version: '1.0.0-preview.1',
       date: '2026-12-27',
       itemsZh: [
         'v1.0.0-preview.1：1.0 预览安全点——P0-1..P0-4 关闭、Session API（/api/sessions 创建/列表/详情/消息/事件）、TaskDrawer/ApprovalCard/ArtifactShelf、模块契约 + 启停 audit、L4 Ed25519 协议、审计哈希链、静态 50 任务评估框架',
