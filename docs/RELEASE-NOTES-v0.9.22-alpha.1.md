@@ -6,7 +6,7 @@
 - 1.0 kernel contract adapters (`server/kernel/`): ModelGateway, AgentLoop, ContextEngine, ToolRuntime, PolicyEngine, Scheduler, MultiAgent, Artifacts, ExecutionTarget-local; `/api/kernel/contracts`, `/api/targets`.
 - Audit hash chain (`prevHash`/`hash`, verifyTrajectoryChain, `/api/conversations/:id/events/verify`).
 - Approval L4 Ed25519 envelope utility (`server/p0/approval-envelope.js`) with actor/resource/diffHash/nonce/expires/oneTime, replay/tamper/expiry rejection.
-- Tests `tests/84-kernel-contracts.test.js`, `tests/85-l4-envelope.test.js`; total **177**.
+- Tests `tests/84-kernel-contracts.test.js`, `tests/85-l4-envelope.test.js`; total **177**; full run **177/177 pass** on clean commit `ded16f6` (~357s).
 
 ## Inherited
 - alpha.2 single-window TaskDrawer / `/api/tasks` / `/api/artifacts` / module contracts / event cursor.
