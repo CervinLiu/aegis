@@ -7,7 +7,7 @@
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-27
 
-> 本文件只写本次 rc.1 的真实证据；不再保留旧版本数字。完整运行日志在仓库外 `aegis-release-evidence/` 与发布包内。
+> 本文件只写本次 rc.2 的真实证据；不再保留旧版本数字。完整运行日志在仓库外 `aegis-release-evidence/` 与发布包内。
 
 ## P0-1 六条命令路径
 
@@ -95,9 +95,9 @@ HTTP 200（scripts/release-check.sh --start：RESULT PASS；端口 31888）
 ## 最终判定
 
 - `[x]` 4 个 P0 全部关闭，且有回归测试（tests/77–80；安全子集 25/25）
-- `[x]` 没有新增 P0（全量 191/191；P0 回归通过）
+- `[x]` 没有新增 P0（全量 193/193；P0 回归通过）
 - `[x]` 本地发布候选验收通过（干净克隆 193/193、release-check --start PASS、health 200）
 - `[x]` 可打 `v1.0.0-rc.2` 标签；**外部依赖（真实 OAuth/SSH/Cloud、Windows、50 任务真实基线、签名安装器）仍未完成，不宣称 1.0.0 正式版**
-- `[ ]` 只能发布 `v0.9.22-alpha.3`（不适用：本轮 7 个 Must ship 已按 rc.1 收口，外部项单列）
+- `[ ]` 只能发布 `v0.9.22-alpha.3`（不适用：本轮 7 个 Must ship 已按 rc.2 收口，外部项单列）
 
 签名：DSH Go（2026-12-27）
