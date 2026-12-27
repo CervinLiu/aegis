@@ -12,7 +12,7 @@
 
 ```text
 npm ci && npm test
-PENDING
+186 / 186 通过 / 0 失败 / 约 377 秒（代码/版本提交 c3ec46f）；干净克隆 commit c3ec46f：186/186，约 392 秒；release-check PASS；health 200
 ```
 
 ## Known limitations

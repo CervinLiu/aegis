@@ -22,6 +22,7 @@
 2026-12-27 19:20 | Phase 2 跨进程锁 | A | tests/90：两个进程并发写 30 条不丢 | 当前覆盖 durable tasks；其他状态文件未全部覆盖
 2026-12-27 19:20 | Phase 2 多代理原子认领 | A | tests/92：两个进程同时认领仅一个成功 | 每代理预算见 preview.3
 2026-12-27 19:35 | Phase 2 多代理预算/权限 | A | tests/93：maxTurns 预算阻止第二次模型调用；角色 read_only/read_write | preview.3
+2026-12-27 19:46 | Phase 3 preview.3 收尾 | A | 全量 186/186；干净克隆 186/186（约 392s）；release-check PASS；health 200 | tag v1.0.0-preview.3；bundle 待生成
 ```
 
 ## Blocked（外部依赖，今晚不做）

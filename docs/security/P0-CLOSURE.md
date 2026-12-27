@@ -3,7 +3,7 @@
 > 只填真实命令和真实输出；未验证的写“未验证”。完整测试/启动输出将在最终 tag 前更新本文件。
 
 - 版本：1.0.0-preview.3
-- Commit：fe12f9f（Phase 1/2 代码提交）；88017a1（版本/干净克隆验证提交）；tag 指向最终证据文档提交
+- Commit：c3ec46f（preview.3 代码/版本提交）；tag 指向最终证据文档提交
 - Tag：v1.0.0-preview.3（详见 `git tag`；preview.1 @ 923c9a6、preview.2 @ 124fe2e 保留）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1（本地）；CI 为 Ubuntu Node 22
@@ -61,10 +61,10 @@
 ## 全量测试
 
 ```text
-命令：npm test（preview.2 工作树 / commit 88017a1）
-结果：185 / 185 通过，0 失败，耗时 367.04 秒（tests 185, pass 185, fail 0）
+命令：npm test（preview.3 / commit c3ec46f）
+结果：186 / 186 通过，0 失败，耗时 376.76 秒（tests 186, pass 186, fail 0）
 
-干净克隆 /tmp/aegis-clean2（commit 88017a1）：npm ci 成功；npm test 185 / 185 通过，0 失败，耗时 349.60 秒；release-check PASS
+干净克隆 /tmp/aegis-clean3（commit c3ec46f）：npm ci 成功；npm test 186 / 186 通过，0 失败，耗时 392117.174485 毫秒；release-check PASS
 328290.959097 ms
 ```
 
@@ -76,7 +76,7 @@
 命令：git clone /root/workspace/aegis-0.9.22-alpha.2 /tmp/aegis-clean && cd /tmp/aegis-clean && npm ci
       AEGIS_SAFE_MODE=1 npm start
 健康检查：curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31888/api/health
-结果：干净克隆 commit 88017a1 上 npm ci 成功；AEGIS_SAFE_MODE=1 PORT=31888 npm start 启动成功；health = {"ok":true,"version":"1.0.0-preview.2","name":"aegis","browserAvailable":false,"office":false}（HTTP 200）。
+结果：干净克隆 commit c3ec46f 上 npm ci 成功；AEGIS_SAFE_MODE=1 PORT=31888 npm start 启动成功；health = {"ok":true,"version":"1.0.0-preview.3","name":"aegis","browserAvailable":false,"office":false}（HTTP 200）。
 注意：/api/health 按安全设计需要本机 X-WH-Token；模板里无 token 的 curl 会 401。
 ```
 
@@ -86,6 +86,6 @@
 - `[x]` 没有新增 P0（P0 回归测试通过）
 - `[x]` 可以发布 `v1.0.0-preview.1`（全量 179/179 + 干净克隆 179/179 + health 200）
 - `[ ]` 只能发布 `v0.9.22-alpha.3`
-- `[x]` v1.0.0-preview.2 的本地验收通过（185/185、干净克隆 185/185、health 200、release-check PASS）；真实外部依赖未完成
+- `[x]` v1.0.0-preview.3 的本地验收通过（186/186、干净克隆 186/186、health 200、release-check PASS）；真实外部依赖未完成
 
 签名：DSH Go（2026-12-27）

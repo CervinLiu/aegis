@@ -17,4 +17,4 @@
 | 安全治理 | 1 | 2 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE | 真实外部验收缺；其他 L4 动作未接 |
 | 可扩展性 | 2 | 2.5 | tests/82 manifest/health/permissions/enable-disable audit + 3 示例 | 签名安装/外部模块/市场未做 |
 
-**合计：27.0 / 36**（保守，不含外部因素）。preview.2 全量测试 185/185；干净克隆 185/185；preview.3 增 tests/93（待全量确认）。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。
+**合计：27.0 / 36**（保守，不含外部因素）。preview.3 全量测试 186/186；干净克隆 186/186；多代理预算/权限 tests/93 已加。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。
