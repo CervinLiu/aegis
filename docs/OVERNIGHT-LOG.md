@@ -22,6 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
+2026-12-28 00:05 | rc.2 增量 | A | tests/97 真实 SIGKILL 续跑；tests/98 跨进程会话锁；全量见 P0-CLOSURE | tag v1.0.0-rc.2
 ```
 
 ## Blocked（外部依赖，未做）
@@ -35,9 +36,9 @@
 
 ## 非外部但仍是 B/B+（如实保留）
 
-- kill -9 自动恢复：step checkpoint、取消、chat resume、retry 已测；kill -9 端到端恢复未验。
+- kill -9 自动恢复：真实子进程 SIGKILL + checkpoint 续跑 tests/97 已通过（rc.2）。
 - ContextEngine：token 为估算（JSON 字符/3.2），非 tokenizer；compact 简化；检索边界未补。
-- 跨进程锁：durable tasks 已有锁；其他状态文件未全部覆盖。
+- 跨进程锁：durable tasks 与 withConversationLock 会话已有文件锁（tests/90/98）；其他状态文件未全部覆盖。
 - 内核：增量/适配层，不是彻底重写。
 - P2-10：历史上限/归档已有，仍为每轮整文件原子重写。
 - 浏览器：smoke 已过；全部交互/可访问性未验。

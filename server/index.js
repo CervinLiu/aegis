@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.1';
+const VERSION = '1.0.0-rc.2';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v1.0.0-rc.2：kill -9 自动恢复端到端回归（真实子进程 SIGKILL + step checkpoint 续跑）；withConversationLock 增加跨进程文件锁（两进程读改写同一会话不丢更新）；新增 tests/97–98',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.2: end-to-end kill -9 recovery regression (real child SIGKILL + step checkpoint resume); withConversationLock gains cross-process file lock (two processes read-modify-write same conversation without lost updates); tests/97–98',
+      ],
+    },
+    {
+      version: '1.0.0-rc.1',
       date: '2026-12-27',
       itemsZh: [
         'v1.0.0-rc.1：发布工程收尾——P0-CLOSURE 重新生成；SECURITY/CODE_OF_CONDUCT/Issue-PR 模板；仓库元数据占位；Session API mock LLM 成功回合 E2E + Playwright 浏览器 smoke；file-lock 心跳/崩溃接管；P1-5/P1-9 回归；npm audit critical 清零 + 已记录 high 接受 + audit gate；bundle/回滚/tag 历史说明',

@@ -5,7 +5,7 @@
 | 模块 | 旧分 | 新分 | 证据（测试/命令） | 剩余差距 |
 |---|---:|---:|---|---|
 | 模型网关 | 2 | 2 | 现有 LLM 测试 | provider 全量能力未全验 |
-| 智能体循环 | 2 | 2.5 | tests/89 step checkpoint + cancel；tests/16 取消 | kill -9 自动恢复未端到端验；非彻底重写 |
+| 智能体循环 | 2 | 2.5 | tests/89 step checkpoint + cancel；tests/97 真实子进程 SIGKILL + 续跑；tests/16 取消 | 非彻底重写；崩溃恢复为 checkpoint 续跑 |
 | 上下文记忆 | 2 | 2.5 | tests/84 token 预算/裁剪 | 无 tokenizer；compact 仍为简化摘要；检索边界待补 |
 | 工具运行时 | 2 | 2 | tests/84 ToolRuntime 适配层 | 完整 registry/schema 未重写 |
 | 编码工作流 | 2 | 2 | 现有编码测试 | 不追 Codex repo 级能力 |
@@ -17,4 +17,4 @@
 | 安全治理 | 1 | 2.5 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE；audit gate | 真实外部验收缺；其他 L4 动作未接；14 high 已记录接受 |
 | 可扩展性 | 2 | 2.5 | tests/82 manifest/health/permissions/enable-disable audit + 3 示例 | 签名安装/外部模块/市场未做 |
 
-**合计：28.0 / 36**（保守，不含外部因素）。rc.1 全量/干净克隆见 P0-CLOSURE；多代理预算/权限 tests/93、Session E2E tests/94、浏览器 smoke tests/95、file-lock/P1-5/P1-9 tests/90/96 已加。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。
+**合计：28.0 / 36**（保守，不含外部因素）。rc.2 全量/干净克隆见 P0-CLOSURE；kill -9 tests/97、跨进程会话锁 tests/98 已加。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。

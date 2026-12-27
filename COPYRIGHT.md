@@ -8,7 +8,7 @@
 - Creator: **刘彦辰 (Cervin Liu)**
 - First release (as Work Harness): **2026-12-09**
 - Rebranded to aegis: **2026-12-23**
-- Current version: **1.0.0-rc.1** (Developer Preview, not production-ready)
+- Current version: **1.0.0-rc.2** (Developer Preview, not production-ready)
 - Brand assets (previously designed mint intertwined-loop mark reused from the old Work Harness package, new aegis wordmark, icons, poster, FromAlpha studio mark): © 2026 FromAlpha. Use of names/marks does not imply endorsement; see trademark rules in `docs/品牌与生产信息.md`.
 
 ## Third-party acknowledgements
@@ -19,5 +19,5 @@
 ## Production information
 - Product: aegis (formerly Work Harness)
 - Tagline: Autonomous Work Agent · by FromAlpha
-- Version: 1.0.0-rc.1 (developer preview; safe mode by default; not a production final release)
+- Version: 1.0.0-rc.2 (developer preview; safe mode by default; not a production final release)
 - Brand guide: `docs/品牌与生产信息.md`; versioning rules: `docs/版本规则.md`; original old logo archive: `docs/brand/history-work-harness/`.

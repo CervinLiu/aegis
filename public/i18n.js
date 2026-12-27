@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.2',
+        date: '2026-12-27',
+        items: [
+          'kill -9 自动恢复端到端（真实子进程 SIGKILL + checkpoint 续跑）',
+          'withConversationLock 跨进程文件锁；tests/97–98；继承 rc.1 发布工程收尾',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.1',
         date: '2026-12-27',
         items: [
@@ -1389,6 +1397,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.2',
+        date: '2026-12-27',
+        items: [
+          'End-to-end kill -9 recovery (real child SIGKILL + checkpoint resume)',
+          'withConversationLock cross-process file lock; tests/97–98; carries rc.1 release engineering',
+        ],
+      },
       {
         version: 'v1.0.0-rc.1',
         date: '2026-12-27',

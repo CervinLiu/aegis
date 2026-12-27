@@ -9,6 +9,7 @@ import {
   writeJsonAtomic,
 } from './util.js';
 import { ensureSessionWorkspace } from './p0/workspace.js';
+import { withFileLock } from './p0/file-lock.js';
 
 const MAX_CONTEXT_CHARS = 100000; // 送给模型的历史上下文上限（字符数）
 
@@ -17,7 +18,8 @@ const conversationLocks = new Map();
 export function withConversationLock(id, fn) {
   const key = String(id || '');
   const prev = conversationLocks.get(key) || Promise.resolve();
-  const run = prev.then(fn, fn);
+  // 进程内队列（prev）+ 跨进程文件锁：HTTP/调度器/心跳/eval 多进程同时写同一会话也不丢更新
+  const run = prev.then(async () => withFileLock(path.join(CONVERSATIONS_DIR, `${key}.lock`), async () => fn(), { staleMs: 30000, heartbeatMs: 5000, timeoutMs: 60000 }), fn);
   const next = run.then(() => undefined, () => undefined);
   conversationLocks.set(key, next);
   next.finally(() => { if (conversationLocks.get(key) === next) conversationLocks.delete(key); }).catch(() => {});
