@@ -47,11 +47,11 @@
 
 ```text
 npm ci && npm test
-179 / 179 通过 / 0 失败 / 约 326 秒（commit 2f1e341）
+179 / 179 通过 / 0 失败 / 约 326 秒（commit 2f1e341；干净克隆 commit 8749fdc 同样 179/179）
 
 npm ci && AEGIS_SAFE_MODE=1 npm start
 curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31888/api/health
-→ 200
+→ 200 {"ok":true,"version":"1.0.0-preview.1","name":"aegis","browserAvailable":false,"office":false}
 ```
 
 ## Upgrade
