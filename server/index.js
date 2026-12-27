@@ -96,7 +96,7 @@ import { listExternalAgents } from './p0/external-agents.js';
 import { handleMcpHttp } from './p0/mcp-http.js';
 import { runEvalSuite } from './p0/eval.js';
 import { summarizeUsage, updateUsageConfig } from './p0/usage.js';
-import { listTasks as listDurableTasks, getTask as getDurableTask, recoverInterruptedTasks, taskSummary as durableTaskSummary } from './p0/durable-tasks.js';
+import { listTasks as listDurableTasks, getTask as getDurableTask, finishTask as finishDurableTask, recoverInterruptedTasks, taskSummary as durableTaskSummary } from './p0/durable-tasks.js';
 import { createShare, getShare, listShares, removeShare } from './p0/shares.js';
 import { approveCandidate, dreamMemory, listCandidates, rejectCandidate } from './p0/memory-candidates.js';
 import { searchSessions, traceSession } from './p0/session-query.js';
@@ -122,7 +122,7 @@ import { readTrajectoryPage } from './p0/trajectory.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '0.9.21-alpha.1';
+const VERSION = '0.9.21-alpha.2';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -229,7 +229,21 @@ const APP_META = {
       version: VERSION,
       date: '2026-12-27',
       itemsZh: [
-        'v0.9.21-alpha.1 安全预览（Developer Preview，非生产版）：默认 AEGIS_SAFE_MODE=1；远程访问/PTC/电脑控制/shell 调度/code-run 默认关闭；六条命令路径编辑器令牌全部 403/能力门禁',
+        'v0.9.21-alpha.2：单窗口 MVP——任务抽屉（任务/待审批/产物，可取消任务、审批、查看文件），新增 /api/tasks、/api/tasks/:id/cancel、/api/artifacts；复用 durable task，不另建任务表',
+        '模块契约 API /api/modules（3 个真实模块，admin 启停，禁用真实阻断工具）+ append-only 事件游标 /api/conversations/:id/events；新增 tests/82、tests/83；测试总数 173',
+        '保留 v0.9.21-alpha.1 的安全预览全部修复：默认安全模式、六条命令路径 editor 403、配对独立令牌、PTC 移除、P0-P3 修复',
+      ],
+      itemsEn: [
+        'v0.9.21-alpha.2: single-window MVP — TaskDrawer (tasks/pending approvals/files, cancel/approve/view files) with /api/tasks, /api/tasks/:id/cancel, /api/artifacts; reuses durable tasks, no second task table',
+        'Module contract API /api/modules (3 real modules, admin enable/disable, real tool blocking) + append-only event cursor /api/conversations/:id/events; tests/82 and tests/83; 173 tests total',
+        'Keeps all v0.9.21-alpha.1 security preview fixes: safe mode default, six editor-forbidden command paths, independent pairing tokens, PTC removal, P0-P3 fixes',
+      ],
+    },
+    {
+      version: '0.9.21-alpha.1',
+      date: '2026-12-27',
+      itemsZh: [
+        'v0.9.21-alpha.1 安全预览（Developer Preview，非生产版）：默认 AEGIS_SAFE_MODE=1；远程访问/PTC/电脑控制/shell 调度/code-run 默认关闭；六条命令路径 editor 令牌全部 403/能力门禁',
         'P0-2：配对仅 admin，签发独立短期 editor/viewer 令牌（role/projectIds/exp/jti），绝不返回主令牌；远程 GET / 不再自动下发 Cookie；设置页去 innerHTML；CSP 收紧',
         'P0-3：关闭 verifier command；eval autoApprove 只允许 L1/L2；agent_respond 仅人类；code_test/package.json 写入提级 L3；P0-4：PTC 从工具注册表移除',
         'P1/P2/P3：SSRF 统一 safeFetch + DNS 绑定、分享页/站点 sandbox+强制下载、项目 ACL 全覆盖、会话锁/状态文件 .bak、Office 禁宏、ffmpeg 数值校验、审批 ACL/动态理由、记忆/MCP 不可信标注、文档保真/编码/资源上限/调度积压/审批gate 等修复；新增 77-81 回归测试',
@@ -1060,6 +1074,64 @@ app.post('/api/durable/tasks/recover', async (req, res, next) => {
   try { const r = await recoverInterruptedTasks({ all: req.body?.all === true, staleMs: Number(req.body?.staleMs) || undefined }); res.json({ ok: true, ...r }); } catch (err) { next(err); }
 });
 app.get('/api/durable/summary', async (req, res, next) => { try { res.json({ ok: true, ...(await durableTaskSummary()) }); } catch (err) { next(err); } });
+// 1.0 单窗口 MVP：/api/tasks 与 /api/artifacts（复用 durable task，不建第二张任务表）
+app.get('/api/tasks', async (req, res, next) => {
+  try {
+    const tasks = await listDurableTasks({ status: req.query.status || '', conversationId: req.query.conversationId || '', scheduleId: req.query.scheduleId || '', limit: req.query.limit || 100 });
+    const visible = [];
+    for (const t of tasks) {
+      if (t.conversationId && req.auth && req.auth.role !== 'admin' && req.auth.kind !== 'local') {
+        try { const c = await store.getConversation(t.conversationId); if (!(await conversationProjectAllowed(req, c))) continue; } catch { /* keep if conversation missing */ }
+      }
+      visible.push(t);
+    }
+    res.json({ ok: true, tasks: visible });
+  } catch (err) { next(err); }
+});
+app.get('/api/tasks/:id', async (req, res, next) => {
+  try {
+    const t = await getDurableTask(req.params.id);
+    if (!t) return res.status(404).json({ ok: false, error: '任务不存在' });
+    if (t.conversationId && req.auth && req.auth.role !== 'admin' && req.auth.kind !== 'local') {
+      const c = await store.getConversation(t.conversationId).catch(() => null);
+      if (c && !(await conversationProjectAllowed(req, c))) return res.status(403).json({ ok: false, error: '无权访问该任务所属项目', code: 'FORBIDDEN_PROJECT' });
+    }
+    res.json({ ok: true, task: t });
+  } catch (err) { next(err); }
+});
+app.post('/api/tasks/:id/cancel', requireCapability('chat.run'), async (req, res, next) => {
+  try {
+    const t = await getDurableTask(req.params.id);
+    if (!t) return res.status(404).json({ ok: false, error: '任务不存在' });
+    if (t.conversationId) {
+      const c = await store.getConversation(t.conversationId).catch(() => null);
+      if (c && !(await conversationProjectAllowed(req, c))) return res.status(403).json({ ok: false, error: '无权取消该任务所属项目', code: 'FORBIDDEN_PROJECT' });
+      const ctrl = activeTurnControllers.get(t.conversationId);
+      if (ctrl) { try { ctrl.abort(new Error('用户取消任务')); } catch { /* ignore */ } }
+    }
+    const done = await finishDurableTask(t.id, 'cancelled', { error: '用户取消' }).catch((err) => ({ error: String(err?.message || err) }));
+    res.json({ ok: true, task: done && done.id ? done : await getDurableTask(t.id) });
+  } catch (err) { next(err); }
+});
+app.get('/api/artifacts', async (req, res, next) => {
+  try {
+    let tasks;
+    if (req.query.taskId) { const t = await getDurableTask(req.query.taskId); tasks = t ? [t] : []; }
+    else tasks = await listDurableTasks({ limit: 200 });
+    const artifacts = [];
+    const seen = new Set();
+    for (const t of tasks) {
+      for (const f of Array.isArray(t.outputs?.files) ? t.outputs.files : []) {
+        const p = typeof f === 'string' ? f : f?.path;
+        if (!p || seen.has(p)) continue;
+        seen.add(p);
+        artifacts.push({ taskId: t.id, conversationId: t.conversationId || '', path: p, name: p.split('/').pop(), source: 'task', status: t.status, updatedAt: t.updatedAt || 0 });
+      }
+    }
+    res.json({ ok: true, artifacts: artifacts.slice(0, 100) });
+  } catch (err) { next(err); }
+});
+
 
 // 用量与成本（v0.9.11+）
 app.get('/api/usage/summary', async (req, res, next) => {

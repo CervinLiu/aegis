@@ -1064,6 +1064,15 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v0.9.21-alpha.2',
+        date: '2026-12-27',
+        items: [
+          '单窗口 MVP：任务抽屉（任务/待审批/产物，取消/审批/查看文件）；/api/tasks、/api/tasks/:id/cancel、/api/artifacts',
+          '模块契约 /api/modules（3 个真实模块，启停真实阻断工具）；event cursor /api/conversations/:id/events；测试 173',
+          '保留 alpha.1 全部安全修复',
+        ],
+      },
+      {
         version: 'v0.9.21-alpha.1',
         date: '2026-12-27',
         items: [
@@ -1331,6 +1340,15 @@
       },
     ],
     en: [
+      {
+        version: 'v0.9.21-alpha.2',
+        date: '2026-12-27',
+        items: [
+          'Single-window MVP: TaskDrawer (tasks/pending approvals/files; cancel/approve/view); /api/tasks, /api/tasks/:id/cancel, /api/artifacts',
+          'Module contract /api/modules (3 real modules; enable/disable blocks tools); event cursor /api/conversations/:id/events; 173 tests',
+          'Retains all alpha.1 security fixes',
+        ],
+      },
       {
         version: 'v0.9.21-alpha.1',
         date: '2026-12-27',
