@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---|---|
-| `1.0.0-preview.3` | 是，安全修复优先 |
+| `1.0.0-rc.1` | 是，安全修复优先 |
 | `< 1.0` | 否，请升级到最新 preview |
 
 ## Reporting a vulnerability
@@ -28,10 +28,11 @@
 本版是本地优先的 developer preview。以下属于已知边界，不是漏洞：
 
 - 默认只监听 `127.0.0.1`；你把它暴露到公网导致的风险由部署者承担。
-- 没有 OAuth 连接器/ConnectorHub；不要用未实现的连接器做生产集成。
+- 真实 OAuth 连接器未实现；ConnectorHub 协议 v0 + 本地 echo mock 已实现，不要用未实现的连接器做生产集成。
 - 没有 Windows 真机验收；Windows 生产使用不在支持范围。
-- L4 envelope 只有协议，没有具体动作。
+- L4 envelope 协议已实现，并有本地 `lockdown` 动作；改审批协议/根权限/发布签名等其他 L4 动作尚未接入。
 - PTC/run_code 在本预览已从注册表移除；需要独立进程/容器隔离后才能回归。
+- 真实 SSH/Docker/Cloud 执行目标、Windows 真机、50 任务真实基线、安装器/签名/自动更新不在本版范围。
 - 插件市场不存在；不要安装来源不明的模块。
 
 ## Security model

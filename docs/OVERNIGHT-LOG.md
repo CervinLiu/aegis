@@ -1,38 +1,46 @@
-# aegis 通宵自主执行日志
+# aegis 通宵自主执行日志（最终版）
 
-格式：时间 | 项 | 状态 | 测试命令/证据 | 备注。只写真实结果；未验证写未验证。
+日期：2026-12-27。规则：只写真实结果；外部阻塞/未完成项单独标注；不把 B 写成 A。
 
 ```text
 2026-12-27 18:55 | Phase 0 开始 | - | 只补 Must ship B；不加新功能 | 目标 22:30 前全 A
-2026-12-27 19:00 | #9 Session API | A | tests/83 扩展（创建/列表/详情/消息/事件/幂等） | /api/sessions
-2026-12-27 19:00 | #10 模块启停 audit + health | A | tests/82 通过 | audit + health 接口
-2026-12-27 19:00 | #5 仓库卫生 | A | 测试报告移出仓库；release-check 通过 | 外部证据目录 /root/workspace/aegis-release-evidence/
-2026-12-27 19:00 | #6 元数据 | A | package.json 1.0.0-preview.1/MIT/repository-homepage-bugs | 后续 preview.2 同步
-2026-12-27 19:00 | #7 文档 | A | README/SECURITY/CONTRIBUTING 按模板 | P0-CLOSURE 已链接
-2026-12-27 19:12 | #8 CI | A（本地验证） | security 子集 23/23；全量 179/179；release job 就绪 | GitHub 未 push，未远端实跑
-2026-12-27 19:26 | Phase 3 收尾 | A | preview.2 全量 185/185；干净克隆 185/185；release-check PASS；health 200 | tag v1.0.0-preview.2；preview.1 @ 923c9a6 保留
-2026-12-27 19:20 | Phase 1 #17 L4 lockdown | A | tests/87；二次确认/撤销/远程关闭/主令牌轮换/审计 | AEGIS_SAFE_MODE=0 验证远程关闭；安全模式仍可用
-2026-12-27 19:20 | Phase 1 #13 ConnectorHub | A（协议 v0 / mock） | tests/88 install-enable-health-invoke-disable-uninstall + audit | 真实 OAuth 仍为 C；external blocked
-2026-12-27 19:20 | Phase 1 #14 ExecutionTarget | A（mock 接口） | tests/84 mock ssh/docker/cloud：超时/取消/产物 | 真实 SSH/Docker/Cloud 仍为 B/blocked
-2026-12-27 19:20 | Phase 1 交互分发 | A（API/静态） | tests/83 Session API + TaskDrawer/ApprovalCard/ArtifactShelf | 浏览器 E2E 未做
-2026-12-27 19:20 | Phase 1 可扩展性 | A | tests/82 manifest/health/permissions/enable-disable audit | 签名安装/外部模块未做
-2026-12-27 19:20 | Phase 2 step 落盘 + 取消 | A/B+ | tests/89：工具后 checkpoint 可见 lastTool；取消后不再请求下一轮 | kill -9 自动恢复未端到端测
-2026-12-27 19:20 | Phase 2 token 预算 | A | tests/84：保留 system+最后一条，裁剪较早消息 | 估算非 tokenizer
-2026-12-27 19:20 | Phase 2 durable 重试/幂等 | A | tests/91：同 idempotencyKey 不重复；取消后可重试；retry 幂等 | resume 以 checkpoint/retry 为准，非完整 runner
-2026-12-27 19:20 | Phase 2 跨进程锁 | A | tests/90：两个进程并发写 30 条不丢 | 当前覆盖 durable tasks；其他状态文件未全部覆盖
-2026-12-27 19:20 | Phase 2 多代理原子认领 | A | tests/92：两个进程同时认领仅一个成功 | 每代理预算见 preview.3
-2026-12-27 19:35 | Phase 2 多代理预算/权限 | A | tests/93：maxTurns 预算阻止第二次模型调用；角色 read_only/read_write | preview.3
-2026-12-27 19:46 | Phase 3 preview.3 收尾 | A | 全量 186/186；干净克隆 186/186（约 392s）；release-check PASS；health 200 | tag v1.0.0-preview.3；bundle 待生成
+2026-12-27 19:12 | Phase 0 收口 | A（本地） | 179/179；干净克隆 179/179；health 200 | preview.1 @ 923c9a6
+2026-12-27 19:20 | #17 L4 lockdown | A | tests/87 二次确认/撤销/远程关闭/主令牌轮换/审计 | 其他 L4 动作未接
+2026-12-27 19:20 | #13 ConnectorHub echo mock | A（协议 v0/mock） | tests/88 全生命周期+audit | 真实 OAuth 为外部
+2026-12-27 19:20 | #14 ExecutionTarget mocks | A（mock 接口） | tests/84 超时/取消/产物 | 真实 SSH/Docker/Cloud 为外部
+2026-12-27 19:20 | Session API | A | tests/83 创建/列表/详情/事件/幂等 | preview.3 后补成功回合 E2E 与浏览器 smoke
+2026-12-27 19:20 | 模块契约 | A | tests/82 manifest/health/permissions/enable-disable audit | 签名安装/外部模块未做
+2026-12-27 19:35 | Phase 2 多代理预算/权限 | A | tests/93 maxTurns 门禁/角色元数据 | 分工/跨代理协调仍有限
+2026-12-27 19:46 | Phase 3 preview.3 | A（本地） | 186/186；干净克隆 186/186；bundle | preview.3 @ e862325；仍有非外部 B+
+2026-12-27 21:55 | P0-CLOSURE 重生成 | A（待最终 tag 写入） | 最终 tag 一次 npm test/干净克隆/release-check/health | 见 docs/security/P0-CLOSURE.md
+2026-12-27 21:55 | SECURITY/社区模板/元数据 | A（本地） | SECURITY 更新；CODE_OF_CONDUCT；Issue/PR 模板；repo 改为 example.invalid 占位 | 无公开 remote（真实仓库 URL 为外部）
+2026-12-27 21:55 | Session API 成功 E2E + 浏览器 smoke | A | tests/94 mock LLM 成功回合/幂等/事件；tests/95 Playwright 首页+TaskDrawer | 浏览器 smoke 需本机 Chromium；CI 无浏览器时 skip
+2026-12-27 21:55 | file-lock 心跳/崩溃接管 | A | tests/90 长持有不抢锁、SIGKILL 接管；owner pid/host/token/heartbeat | 锁仍主要覆盖 durable tasks
+2026-12-27 21:55 | P1-5 / P1-9 回归 | A | tests/96 并发 runAgentTurn 消息不丢；记忆/MCP 注入标注+清洗 | 标注是缓解，不是硬隔离
+2026-12-27 21:55 | npm audit triage | A（记录接受） | critical=0；high=14 全部登记；audit:gate PASS | 1.0 正式版前继续升级/替换
+2026-12-27 21:55 | P2-10 存储 | B（已文档） | README/What's not here yet 明确仍是整文件原子重写；已有历史上限/归档 | append-only/分片未做
+2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
+2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚；bundle 重新生成 | 不移动旧 tag、不 force push
 ```
 
-## Blocked（外部依赖，今晚不做）
+## Blocked（外部依赖，未做）
 
 - #12 50 任务真实基线：需要真实模型 API Key/预算。
 - #13 真实 OAuth 连接器：需要 GitHub/Google/Notion/飞书凭证与回调域名。
-- #14 真实 SSH/Cloud：需要目标机/云账号；Docker 真实适配未验证。
-- #16 Windows 真机验收：需要 Windows 硬件/Office/杀软/OneDrive。
+- #14 真实 SSH/Cloud：需要目标机/云账号；真实 Docker 适配未验证。
+- #16 Windows 真机：需要 Windows 硬件/Office/杀软/OneDrive。
 - #18 安装器/签名/自动更新：需要证书/更新服务器。
-- 浏览器 UI E2E / 多代理预算执行 / kill -9 自动恢复 / 全量状态跨进程锁：未完成或仅部分。
+- 真实 GitHub Actions 绿勾/公开仓库：需要 remote 与 push（本地 CI 脚本与等价检查已通过）。
 
-## 规则提醒
-- P0 回归立即停；每项必须有测试；不把 B 写 A；不 force push/不重写旧 tag；不配 remote。
+## 非外部但仍是 B/B+（如实保留）
+
+- kill -9 自动恢复：step checkpoint、取消、chat resume、retry 已测；kill -9 端到端恢复未验。
+- ContextEngine：token 为估算（JSON 字符/3.2），非 tokenizer；compact 简化；检索边界未补。
+- 跨进程锁：durable tasks 已有锁；其他状态文件未全部覆盖。
+- 内核：增量/适配层，不是彻底重写。
+- P2-10：历史上限/归档已有，仍为每轮整文件原子重写。
+- 浏览器：smoke 已过；全部交互/可访问性未验。
+- 其他 L4 动作未接。
+
+## 历史注意
+- 4 个旧 alpha tag 曾被移动（见 docs/TAG-HISTORY.md 的旧对象映射）；从 v1.0.0-preview.1 起不再移动任何 tag。不要 force push。

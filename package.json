@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "1.0.0-preview.3",
+  "version": "1.0.0-rc.1",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -12,7 +12,8 @@
     "acp-server": "node acp-server.js",
     "test:report": "node tests/report.mjs",
     "eval:50": "node scripts/run-50-task-eval.mjs",
-    "test:security": "node tests/run-tests.js 10-security-auth 11-security-sandbox 13-emergency-ssrf 77-p0 78-p0 79-p0 80-p0 81-p1-p2-p3 82-modules-events 83-single-window"
+    "test:security": "node tests/run-tests.js 10-security-auth 11-security-sandbox 13-emergency-ssrf 77-p0 78-p0 79-p0 80-p0 81-p1-p2-p3 82-modules-events 83-single-window 96-p1-concurrency-injection",
+    "audit:gate": "node scripts/audit-gate.mjs"
   },
   "engines": {
     "node": ">=22.5"
@@ -50,10 +51,14 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fromalpha/aegis.git"
+    "url": "https://example.invalid/fromalpha/aegis",
+    "note": "placeholder: no public remote configured yet"
   },
-  "homepage": "https://github.com/fromalpha/aegis#readme",
+  "homepage": "https://example.invalid/fromalpha/aegis#readme",
   "bugs": {
-    "url": "https://github.com/fromalpha/aegis/issues"
+    "url": "https://example.invalid/fromalpha/aegis/issues"
+  },
+  "overrides": {
+    "canvas": "npm:@napi-rs/canvas@0.1.100"
   }
 }

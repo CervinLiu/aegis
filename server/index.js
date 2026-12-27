@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-preview.3';
+const VERSION = '1.0.0-rc.1';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v1.0.0-rc.1：发布工程收尾——P0-CLOSURE 重新生成；SECURITY/CODE_OF_CONDUCT/Issue-PR 模板；仓库元数据占位；Session API mock LLM 成功回合 E2E + Playwright 浏览器 smoke；file-lock 心跳/崩溃接管；P1-5/P1-9 回归；npm audit critical 清零 + 已记录 high 接受 + audit gate；bundle/回滚/tag 历史说明',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.1: release engineering — regenerated P0-CLOSURE; SECURITY/CODE_OF_CONDUCT/issue-PR templates; placeholder repo metadata; Session API mock LLM success E2E + Playwright browser smoke; file-lock heartbeat/crash takeover; P1-5/P1-9 regressions; npm audit critical zero + documented high acceptances + audit gate; bundle/rollback/tag history notes',
+      ],
+    },
+    {
+      version: '1.0.0-preview.3',
       date: '2026-12-27',
       itemsZh: [
         'v1.0.0-preview.3：多代理每代理预算/权限（maxTurns 执行门禁；角色只读/读写元数据）；新增 tests/93；其余延续 preview.2 的 L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks 与内核增量',

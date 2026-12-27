@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.1',
+        date: '2026-12-27',
+        items: [
+          '发布工程收尾：P0-CLOSURE 重生成、SECURITY/社区模板、repo 元数据、audit gate、bundle/回滚/tag 历史',
+          'Session API mock LLM E2E + 浏览器 smoke；file-lock 心跳；P1-5/P1-9 回归；multi-agent budget 延续 preview.3',
+        ],
+      },
+      {
         version: 'v1.0.0-preview.3',
         date: '2026-12-27',
         items: [
@@ -1381,6 +1389,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.1',
+        date: '2026-12-27',
+        items: [
+          'Release engineering: regenerated P0-CLOSURE, SECURITY/community templates, repo metadata, audit gate, bundle/rollback/tag history',
+          'Session API mock LLM E2E + browser smoke; file-lock heartbeat; P1-5/P1-9 regressions; multi-agent budget carried from preview.3',
+        ],
+      },
       {
         version: 'v1.0.0-preview.3',
         date: '2026-12-27',

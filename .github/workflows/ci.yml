@@ -21,6 +21,8 @@ jobs:
       - run: node --check server/index.js
       - name: security subset
         run: npm run test:security
+      - name: dependency audit gate
+        run: npm run audit:gate
 
   release:
     needs: security

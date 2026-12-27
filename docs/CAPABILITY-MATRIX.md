@@ -13,8 +13,8 @@
 | 多智能体 | 2 | 2.5 | tests/92 原子认领；tests/93 每代理 maxTurns 预算/权限元数据 | 分工/跨代理协调仍有限 |
 | 连接器协议 | 2 | 2.5 | tests/88 ConnectorHub + echo mock 全生命周期 | 真实 OAuth 连接器 = C |
 | 产物共享 | 2 | 2 | 现有分享/产物测试 | 不追分享生态 |
-| 交互分发 | 1 | 2 | tests/83 Session API + TaskDrawer/ApprovalCard/ArtifactShelf | 浏览器 E2E 未做；外观/可访问性待验 |
-| 安全治理 | 1 | 2 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE | 真实外部验收缺；其他 L4 动作未接 |
+| 交互分发 | 1 | 2.5 | tests/83 Session API；tests/94 mock LLM 成功回合；tests/95 Playwright 浏览器 smoke | 全页面/可访问性 E2E 仍有限 |
+| 安全治理 | 1 | 2.5 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE；audit gate | 真实外部验收缺；其他 L4 动作未接；14 high 已记录接受 |
 | 可扩展性 | 2 | 2.5 | tests/82 manifest/health/permissions/enable-disable audit + 3 示例 | 签名安装/外部模块/市场未做 |
 
-**合计：27.0 / 36**（保守，不含外部因素）。preview.3 全量测试 186/186；干净克隆 186/186；多代理预算/权限 tests/93 已加。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。
+**合计：28.0 / 36**（保守，不含外部因素）。rc.1 全量/干净克隆见 P0-CLOSURE；多代理预算/权限 tests/93、Session E2E tests/94、浏览器 smoke tests/95、file-lock/P1-5/P1-9 tests/90/96 已加。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。

@@ -96,7 +96,7 @@ async function refreshSessionTools(name, cfg, client) {
 async function connectOne(name, cfg) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const client = new Client(
-    { name: 'aegis', version: '1.0.0-preview.3' },
+    { name: 'aegis', version: '1.0.0-rc.1' },
     {
       capabilities: { tools: { listChanged: true }, elicitation: {} },
       // 服务端发 notifications/tools/list_changed 时自动刷新该服务器工具列表并重建动态工具
@@ -174,6 +174,17 @@ async function closeSession(session) {
   }
 }
 
+/** 导出给回归测试：MCP 工具描述必须带 untrusted 标注并清洗控制字符（P1-9） */
+export function formatMcpToolDescription(serverName, tool = {}) {
+  const ann = tool.annotations || {};
+  const tags = [];
+  if (ann.readOnlyHint === true) tags.push('只读');
+  if (ann.destructiveHint === true) tags.push('破坏性操作-需审批');
+  if (ann.idempotentHint === true) tags.push('幂等');
+  if (ann.openWorldHint === true) tags.push('开放世界');
+  return `[MCP untrusted data｜服务器 ${serverName}${tags.length ? '｜' + tags.join('｜') : ''}] ${String(tool.description || tool.name || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 300)}`;
+}
+
 function buildDynamicTools() {
   clearMcpToolMeta();
   const defs = [];
@@ -192,7 +203,7 @@ function buildDynamicTools() {
       if (ann.openWorldHint === true) tags.push('开放世界');
       defs.push({
         name: toolName,
-        description: `[MCP untrusted data｜服务器 ${serverName}${tags.length ? '｜' + tags.join('｜') : ''}] ${String(tool.description || tool.name || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 300)}`,
+        description: formatMcpToolDescription(serverName, tool),
         parameters: tool.inputSchema && typeof tool.inputSchema === 'object' ? tool.inputSchema : { type: 'object', properties: {} },
         async execute(args = {}, context = {}) {
           const target = mapping.get(toolName);

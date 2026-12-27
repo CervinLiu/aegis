@@ -27,3 +27,36 @@ test('两个进程并发写 durable tasks：不丢数据（文件锁）', async 
     assert.equal(new Set(raw.tasks.map((t) => t.idempotencyKey)).size, 30);
   } finally { await fs.rm(dataDir, { recursive: true, force: true }); }
 });
+
+test('文件锁心跳：A 长持有（> staleMs）不被 B 抢；A 崩溃后 B 可接管', async () => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'aegis-lockhb-'));
+  const lock = path.join(base, 'state.lock');
+  const mod = path.join(root, 'server/p0/file-lock.js');
+  try {
+    // A 持锁 1.2s，staleMs 只有 300ms；心跳应让 B 等待而不是抢锁
+    const holderCode = `import { withFileLock } from ${JSON.stringify(mod)}; await withFileLock(${JSON.stringify(lock)}, async () => { console.log('HELD'); await new Promise(r=>setTimeout(r,1200)); }, { staleMs: 300, heartbeatMs: 50, timeoutMs: 5000 }); console.log('RELEASED');`;
+    const holder = spawn(process.execPath, ['--input-type=module', '-e', holderCode], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const holderClosed = new Promise((resolve) => holder.once('close', resolve));
+    let held = ''; let hErr = '';
+    holder.stdout.on('data', (d) => (held += d)); holder.stderr.on('data', (d) => (hErr += d));
+    await new Promise((resolve, reject) => { const t = setInterval(() => { if (held.includes('HELD')) { clearInterval(t); resolve(); } }, 10); setTimeout(() => { clearInterval(t); reject(new Error('holder not ready ' + hErr)); }, 4000); });
+    const { withFileLock } = await import('../server/p0/file-lock.js');
+    const t0 = Date.now();
+    await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 4000 });
+    const waited = Date.now() - t0;
+    assert.ok(waited >= 700, `B 不应抢走 A 的锁（只等了 ${waited}ms）`);
+    await holderClosed;
+
+    // 崩溃接管：B 持锁被 SIGKILL，C 应能接管（pid 已死/心跳停）
+    const crashCode = `import { withFileLock } from ${JSON.stringify(mod)}; await withFileLock(${JSON.stringify(lock)}, async () => { console.log('CRASH_HELD'); await new Promise(r=>setTimeout(r,60000)); }, { staleMs: 300, heartbeatMs: 50, timeoutMs: 4000 });`;
+    const crash = spawn(process.execPath, ['--input-type=module', '-e', crashCode], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const crashClosed = new Promise((resolve) => crash.once('close', resolve));
+    let out = ''; crash.stdout.on('data', (d) => (out += d));
+    await new Promise((resolve, reject) => { const t = setInterval(() => { if (out.includes('CRASH_HELD')) { clearInterval(t); resolve(); } }, 10); setTimeout(() => { clearInterval(t); reject(new Error('crash holder not ready')); }, 4000); });
+    crash.kill('SIGKILL');
+    await crashClosed;
+    const t1 = Date.now();
+    await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 5000 });
+    assert.ok(Date.now() - t1 >= 100, '等待 stale 清理后接管');
+  } finally { await fs.rm(base, { recursive: true, force: true }); }
+});
