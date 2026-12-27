@@ -11,7 +11,7 @@
 - P1: unified `safeFetch` (SSRF + DNS binding), share/site sandbox + download, project ACL middleware/search/export/shares/delete/fork/rewind, conversation lock, durable task/agents/schedules backups and read-failure safety, Office macro disable, ffmpeg numeric validation, approval project ACL/dynamic reason, untrusted memory/MCP labels.
 - P2/P3: xlsx/docx lossy feature detection, text encoding preservation, CSV formula injection prevention, resource caps (OCR/collage/zip), atomic xlsx chart write, scheduler backlog/coalescing/cancel persistence, policy-gate coverage, MCP annotation risk floor, conversation history archive/trim, event-log rotation, default workspace unification, permissions default, terminal nonce, background cwd validation, Python temp isolation, site symlink rejection, abort propagation.
 - Repository: root = source app; `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE` (MIT), `COPYRIGHT.md`, CI, threat model.
-- Tests: 160 baseline + new P0/P1/P2/P3 regressions; see generated report.
+- Tests: 172/172 pass on clean commit `2e87f71` (Linux/arm64, ~295s); see `docs/test-reports/test-report-v0.9.21-alpha.1.json` / `.log`.
 
 ## Breaking / behavior changes
 - Safe mode is default; remote access/PTC/computer/shell schedules/code-run require explicit `AEGIS_SAFE_MODE=0` (unsafe mode, not recommended).

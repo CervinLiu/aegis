@@ -14,7 +14,7 @@ AEGIS_SAFE_MODE=1 npm start
 # 首次在本机打开 UI 时配置模型 API（或手工编辑 data/config.json；不要提交真实密钥）
 # open http://127.0.0.1:31888
 ```
-- `npm test` — full regression suite (170+ tests; existing suite explicitly opts into unsafe mode for legacy capability coverage).
+- `npm test` — full regression suite (172 tests; existing suite explicitly opts into unsafe mode for legacy capability coverage).
 - `npm run test:report` — machine-readable test report.
 - On first local page load a local access token is issued only to a loopback request, and `data/auth-token` is stored with `0600` permissions.
 
@@ -24,7 +24,7 @@ Use the settings UI (or `data/config.json`). API keys stay local; they are never
 ## What works
 - Chat, file/document generation and editing (Word/Excel/PPT/PDF/HTML/Markdown), browser automation, code project tools, scheduled workflows, durable tasks, approvals, MCP client, CLI, SDK/ACP.
 - Local-only security model: role/capability checks, remote pairing with short-lived scoped tokens, project ACL, safeFetch SSRF guard, CSP, sandboxed share/site responses.
-- 170+ regression tests including new editor-token P0 tests (`tests/77`–`tests/80`) and P1/P2/P3 tests (`tests/81`).
+- 172 regression tests including new editor-token P0 tests (`tests/77`–`tests/80`) and P1/P2/P3 tests (`tests/81`) + `tests/82` modules/events.
 
 ## What's not here yet
 - No plugin marketplace, no 56-module registry, no 10 admin pages, no self-evolving auto-adoption.
