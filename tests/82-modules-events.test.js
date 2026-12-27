@@ -23,6 +23,11 @@ test('模块 manifest/actions/permissions/health + 启停真实阻断工具', as
   }
   const docs = getModule('tool.documents');
   assert.ok(docs.actions.some((a) => a.name === 'create_pdf' && a.risk === 'L1'));
+  const { moduleHealth } = await import('../server/p0/modules.js');
+  const mh = moduleHealth('tool.documents');
+  assert.equal(mh.ok, true);
+  assert.equal(mh.healthy, true);
+  assert.ok(mh.checks.some((c) => c.name === 'actions' && c.ok === true));
   const off = setModuleEnabled('tool.documents', false);
   assert.equal(off.ok, true);
   const { auditLogPath } = await import('../server/p0/audit-log.js');

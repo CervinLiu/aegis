@@ -406,6 +406,18 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
       result: truncateText(String(outcome.result || ''), 2000),
       files: record.files,
     });
+    // Phase 2：step 级落盘——每个工具结束后立即写 checkpoint（kill -9 后可定位到最近一步）
+    try {
+      await writeCheckpoint(conversation.id, {
+        status: 'running', round: rounds, maxRounds, model: cfg.llm.model, startedAt: turnStartedAt,
+        lastUserContent: content || previousCheckpoint?.lastUserContent || '',
+        assistantPreview: assistantMessage.content,
+        files: assistantMessage.files.map((f) => f.path),
+        todos: conversation.todos || [],
+        lastTool: call.name,
+        note: `step:${stats.steps} ${call.name} ${record.ok ? 'ok' : 'failed'}`,
+      });
+    } catch { /* checkpoint 失败不阻断 */ }
   };
 
   try {
@@ -549,6 +561,7 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
             }),
           );
           for (let i = 0; i < batch.length; i += 1) {
+            if (signal?.aborted) throw new LlmError('已取消');
             for (const g of outcomes[i]?.activatedGroups || []) enabledGroups.add(g);
             await recordToolResult(batch[i].call, batch[i].args, outcomes[i], batch[i].startedAt);
           }
@@ -613,6 +626,7 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
           outcome = await executeTool(call.name, args, { conversationId: conversation.id, conversation, signal, emit, readOnly, depth: Number(conversation.subagentDepth) || 0 });
         }
 
+        if (signal?.aborted) throw new LlmError('已取消');
         for (const g of outcome?.activatedGroups || []) enabledGroups.add(g);
         await recordToolResult(call, args, outcome, toolStartedAt);
         toolIndex += 1;

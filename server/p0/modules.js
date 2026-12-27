@@ -59,6 +59,11 @@ export function listModules() {
   }));
 }
 export function getModule(id) { return listModules().find((m) => m.id === String(id || '')) || null; }
+export function moduleHealth(id) {
+  const m = getModule(id);
+  if (!m) return { ok: false, error: '模块不存在' };
+  return { ok: true, moduleId: m.id, healthy: m.enabled === true, enabled: m.enabled, checks: [{ name: m.health.check, ok: m.enabled === true }, { name: 'actions', ok: Array.isArray(m.actions) && m.actions.length > 0, count: m.actions.length }], permissions: m.permissions };
+}
 export function setModuleEnabled(id, enabled) {
   const mod = MODULES.find((m) => m.id === String(id || ''));
   if (!mod) return { ok: false, message: '模块不存在' };

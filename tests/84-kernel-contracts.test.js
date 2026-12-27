@@ -21,6 +21,14 @@ test('内核契约目录：8 接口方法齐全，ToolRuntime/ContextEngine/Poli
   assert.ok(Array.isArray(built.messages));
   assert.equal(built.messages[0].role, 'system');
   assert.ok(Array.isArray(await kernel.contextEngine.retrieve('x')));
+  // Phase 2：ContextEngine 估算 token 预算（保留 system + 最后一条，裁剪较早消息）
+  const many = { llm: Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `message-${i}-` + 'x'.repeat(400) })) };
+  const tb = kernel.contextEngine.build({ systemPrompt: 'SYSTEM-KEEP', conversation: many, maxTokens: 800, maxChars: 100000 });
+  assert.equal(tb.messages[0].role, 'system');
+  assert.ok(tb.messages[0].content.includes('SYSTEM-KEEP'));
+  assert.ok(tb.estimatedTokens <= 800, `estimated ${tb.estimatedTokens}`);
+  assert.ok(tb.trimmed > 0);
+  assert.equal(tb.messages[tb.messages.length - 1].content.startsWith('message-29-'), true);
   // PolicyEngine
   const pol = kernel.policyEngine.evaluate({ tool: 'delete_file' }, { conversationId: 'c_test' });
   assert.equal(pol.decision, 'ask');
@@ -33,6 +41,26 @@ test('内核契约目录：8 接口方法齐全，ToolRuntime/ContextEngine/Poli
   const res = await local.exec('printf kernel-ok', { timeoutMs: 5000 });
   assert.match(res.stdout, /kernel-ok/);
   assert.throws(() => kernel.executionTarget.getTarget('ssh'), /尚未实现/);
+  // Phase 1：mock ssh/docker/cloud 接口 + 超时/取消/产物
+  const mocks = kernel.executionTarget.listTargets().filter((t) => t.availability === 'mock');
+  assert.equal(mocks.length, 3);
+  const mssh = kernel.executionTarget.getTarget('mock:ssh');
+  const mres = await mssh.exec('echo-mock', { timeoutMs: 1000, delayMs: 5 });
+  assert.equal(mres.ok, true);
+  assert.match(mres.stdout, /mock:ssh/);
+  assert.equal(mres.artifacts[0].name, 'mock-ssh.txt');
+  const mtimeout = await mssh.exec('slow', { timeoutMs: 20, delayMs: 100 });
+  assert.equal(mtimeout.timedOut, true);
+  const ac = new AbortController();
+  const p = mssh.exec('cancel-me', { delayMs: 1000, signal: ac.signal });
+  ac.abort();
+  await assert.rejects(p, /cancelled/);
+  for (const k of ['docker', 'cloud']) {
+    const mt = kernel.executionTarget.getTarget('mock:' + k);
+    const rr = await mt.exec('x', { delayMs: 1 });
+    assert.equal(rr.ok, true);
+    assert.match(rr.stdout, new RegExp('mock:' + k));
+  }
   // ModelGateway capability/cost (no network)
   assert.equal(typeof kernel.modelGateway.capabilities('x').tools, 'boolean');
   assert.equal(kernel.modelGateway.estimateCost({ messages: [{ role: 'user', content: 'hi' }] }).costUsd, null);

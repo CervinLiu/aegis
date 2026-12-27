@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLock } from './file-lock.js';
 
 const STATUSES = ['pending', 'in_progress', 'completed', 'blocked', 'cancelled'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
@@ -65,6 +66,24 @@ export async function createTeamTask({ title = '', description = '', assignee = 
   tasks.push(task);
   await save(tasks);
   return task;
+}
+
+
+/** 原子认领：文件锁内检查 pending 且依赖完成；同一 task 只能被一个进程/代理认领 */
+export async function claimTeamTask({ taskId = '', assignee = '', agentId = '' } = {}) {
+  const who = String(assignee || agentId || '').trim();
+  if (!who) return { ok: false, reason: 'missing_assignee' };
+  const lock = path.join(getWorkspaceRoot(), 'teams', 'tasks.lock');
+  return withFileLock(lock, async () => {
+    const tasks = await load();
+    let t = taskId ? tasks.find((x) => x.id === String(taskId)) : tasks.find((x) => x.status === 'pending' && !x.assignee && !(x.dependsOn || []).some((d) => tasks.find((y) => y.id === d)?.status !== 'completed'));
+    if (!t) return { ok: false, reason: 'no_claimable_task' };
+    if (t.status !== 'pending') return { ok: false, reason: 'not_pending', task: t };
+    if ((t.dependsOn || []).some((d) => tasks.find((y) => y.id === d)?.status !== 'completed')) return { ok: false, reason: 'dependency_not_completed', task: t };
+    t.status = 'in_progress'; t.assignee = who; t.updatedAt = Date.now(); t.claimedAt = Date.now();
+    await save(tasks);
+    return { ok: true, task: t };
+  });
 }
 
 export async function updateTeamTask(id, patch = {}) {

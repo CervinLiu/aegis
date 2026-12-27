@@ -1,0 +1,109 @@
+// 1.0 连接器协议 v0：ConnectorHub + 本地 mock echo connector 全生命周期（真实 OAuth 连接器仍为 C，不在本文件假装实现）
+import fs from 'node:fs';
+import path from 'node:path';
+import { getWorkspaceRoot } from '../p0/workspace.js';
+import { auditLog } from '../p0/audit-log.js';
+
+const BUILTINS = {
+  echo: {
+    id: 'echo', name: 'Echo Mock Connector', version: '1.0.0', kind: 'connector',
+    auth: { type: 'none' }, tools: [{ name: 'echo', risk: 'L0', description: '原样返回输入文本（本地 mock，用于验证协议）' }],
+    permissions: [], health: { type: 'local', check: 'echo-handler' }, configSchema: { type: 'object', properties: {} },
+    builtIn: true, signature: 'builtin:fromalpha', checksum: '',
+  },
+};
+function stateFile() { return path.join(getWorkspaceRoot(), 'config', 'connector-hub.json'); }
+let cache = null;
+function load() {
+  if (cache) return cache;
+  try { const raw = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); cache = raw && typeof raw === 'object' && raw.installed && typeof raw.installed === 'object' ? raw : { installed: {} }; } catch { cache = { installed: {} }; }
+  if (!cache.installed) cache.installed = {};
+  return cache;
+}
+function save() {
+  try { fs.mkdirSync(path.dirname(stateFile()), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify({ version: 1, installed: load().installed, updatedAt: Date.now() }, null, 2), 'utf8'); } catch { /* ignore */ }
+}
+function validateManifest(m) {
+  const errors = [];
+  if (!m || typeof m !== 'object') return ['manifest 必须是对象'];
+  if (!/^[A-Za-z0-9_.-]{1,48}$/.test(String(m.id || ''))) errors.push('id 非法');
+  if (!m.name) errors.push('缺少 name');
+  if (!m.version) errors.push('缺少 version');
+  if (m.kind !== 'connector') errors.push('kind 必须是 connector');
+  if (!m.auth || !['none', 'oauth2', 'apiKey'].includes(m.auth.type)) errors.push('auth.type 必须是 none/oauth2/apiKey');
+  if (!Array.isArray(m.tools) || !m.tools.length) errors.push('至少 1 个 tool'); else {
+    for (const t of m.tools) if (!t?.name || !['L0', 'L1', 'L2', 'L3'].includes(String(t.risk || ''))) errors.push('tool 需要 name/risk');
+  }
+  if (!Array.isArray(m.permissions)) errors.push('permissions 必须是数组');
+  if (!m.health || typeof m.health !== 'object') errors.push('缺少 health');
+  if (!m.configSchema || typeof m.configSchema !== 'object') errors.push('缺少 configSchema');
+  return errors;
+}
+export function listConnectors() {
+  const st = load().installed;
+  const out = [];
+  for (const [id, b] of Object.entries(BUILTINS)) {
+    const rec = st[id];
+    out.push({ ...b, available: true, installed: Boolean(rec), enabled: rec ? rec.enabled !== false : false, installedAt: rec?.installedAt || 0, manifest: rec?.manifest || b });
+  }
+  for (const [id, rec] of Object.entries(st)) {
+    if (BUILTINS[id]) continue;
+    out.push({ ...rec.manifest, available: true, installed: true, enabled: rec.enabled !== false, installedAt: rec.installedAt || 0, manifest: rec.manifest });
+  }
+  return out;
+}
+export function getConnector(id) { return listConnectors().find((c) => c.id === String(id || '')) || null; }
+export function installConnector(id, { manifest } = {}) {
+  const key = String(id || manifest?.id || '').trim();
+  const base = manifest || BUILTINS[key];
+  if (!base) return { ok: false, error: '连接器 manifest 不存在（真实 OAuth 连接器尚未实现）' };
+  const m = { ...base, id: base.id || key };
+  const errors = validateManifest(m);
+  if (errors.length) return { ok: false, error: 'manifest 非法：' + errors.join('; ') };
+  const st = load();
+  if (st.installed[m.id]) return { ok: false, error: '连接器已安装' };
+  st.installed[m.id] = { manifest: m, installedAt: Date.now(), enabled: false };
+  save();
+  auditLog('connector.install', { connectorId: m.id, name: m.name, auth: m.auth.type }, { source: 'connector-hub' });
+  return { ok: true, connector: getConnector(m.id) };
+}
+export function enableConnector(id) {
+  const st = load(); const rec = st.installed[String(id || '')];
+  if (!rec) return { ok: false, error: '连接器未安装' };
+  rec.enabled = true; save(); auditLog('connector.enable', { connectorId: id }, { source: 'connector-hub' });
+  return { ok: true, connector: getConnector(id) };
+}
+export function disableConnector(id) {
+  const st = load(); const rec = st.installed[String(id || '')];
+  if (!rec) return { ok: false, error: '连接器未安装' };
+  rec.enabled = false; save(); auditLog('connector.disable', { connectorId: id }, { source: 'connector-hub' });
+  return { ok: true, connector: getConnector(id) };
+}
+export function uninstallConnector(id) {
+  const st = load(); const key = String(id || '');
+  if (!st.installed[key]) return { ok: false, error: '连接器未安装' };
+  delete st.installed[key]; save(); auditLog('connector.uninstall', { connectorId: key }, { source: 'connector-hub' });
+  return { ok: true, connectorId: key };
+}
+export function healthConnector(id) {
+  const c = getConnector(id);
+  if (!c) return { ok: false, error: '连接器未安装' };
+  const healthy = c.enabled === true;
+  auditLog('connector.health', { connectorId: c.id, healthy, enabled: c.enabled }, { source: 'connector-hub' });
+  return { ok: true, connectorId: c.id, healthy, enabled: c.enabled, type: c.health.type, installed: c.installed };
+}
+export function invokeConnector(id, action, args = {}) {
+  const c = getConnector(id);
+  if (!c || !c.installed) return { ok: false, error: '连接器未安装' };
+  if (!c.enabled) return { ok: false, error: '连接器未启用' };
+  const tool = (c.tools || []).find((t) => t.name === String(action || ''));
+  if (!tool) return { ok: false, error: '连接器没有该 action' };
+  if (c.auth?.type === 'oauth2') return { ok: false, error: 'OAuth2 连接器真实授权尚未实现（mock/protocol only）' };
+  if (c.id === 'echo' && tool.name === 'echo') {
+    const result = { action: 'echo', text: String(args?.text ?? '').slice(0, 4000), connectorId: c.id, risk: tool.risk };
+    auditLog('connector.invoke', { connectorId: c.id, tool: tool.name }, { source: 'connector-hub' });
+    return { ok: true, result };
+  }
+  return { ok: false, error: '该 connector 没有真实 handler（protocol mock only）' };
+}
+export function resetConnectorHubForTests() { cache = null; }

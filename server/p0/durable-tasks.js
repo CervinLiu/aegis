@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR } from '../util.js';
 import { createRequire } from 'node:module';
+import { withFileLock } from './file-lock.js';
 import { DURABLE_TASK_VERSION, TASK_STATES, TERMINAL_STATES, canTransition, normalizeDurableTask, validateDurableTask } from './durable-task-schema.js';
 
 const file = () => path.join(DATA_DIR, 'durable', 'tasks.json');
@@ -47,12 +48,12 @@ function prune(tasks) {
   return [...active, ...terminal.slice(0, keep)].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 function withStore(fn) {
-  const run = writeChain.then(async () => {
+  const run = writeChain.then(async () => withFileLock(path.join(DATA_DIR, 'durable', 'tasks.lock'), async () => {
     const tasks = await load();
     const result = await fn(tasks);
     await save(prune(tasks));
     return result;
-  });
+  }));
   writeChain = run.catch(() => {});
   return run;
 }
@@ -162,6 +163,28 @@ export async function finishTask(id, status, patch = {}) {
     tasks[idx] = validateOrThrow(next);
     return tasks[idx];
   });
+}
+
+
+/** 重试：interrupted 复用原任务转 pending；failed/cancelled 创建幂等派生任务（key 固定，重复调用不重复建） */
+export async function retryTask(id) {
+  const tasks = await readStore();
+  const t = tasks.find((x) => x.id === String(id || ''));
+  if (!t) return { ok: false, error: '任务不存在' };
+  if (t.status === 'interrupted' && canTransition(t.status, 'pending')) {
+    const next = await transitionTask(t.id, 'pending', { error: '', attempts: (t.attempts || 0) + 1 });
+    return { ok: true, task: next, resumed: true };
+  }
+  if (!['failed', 'cancelled'].includes(t.status)) return { ok: false, error: `当前状态不可重试：${t.status}` };
+  const key = `${t.idempotencyKey || t.id}:retry:${(t.attempts || 0) + 1}`;
+  const existing = tasks.find((x) => x.idempotencyKey === key);
+  if (existing) return { ok: true, task: existing, reused: true };
+  const next = await createTask({
+    kind: t.kind, conversationId: t.conversationId, scheduleId: t.scheduleId, agentId: t.agentId, parentId: t.parentId,
+    rootId: t.rootId || t.id, idempotencyKey: key, attempts: (t.attempts || 0) + 1,
+    status: 'pending', inputs: { ...(t.inputs || {}), retryOf: t.id }, tags: [...(t.tags || []), 'retry'],
+  });
+  return { ok: true, task: next, retriedOf: t.id };
 }
 
 /** 启动恢复：把上次进程遗留的 running/waiting_* 任务标为 interrupted（可续跑） */

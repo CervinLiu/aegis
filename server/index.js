@@ -96,7 +96,7 @@ import { listExternalAgents } from './p0/external-agents.js';
 import { handleMcpHttp } from './p0/mcp-http.js';
 import { runEvalSuite } from './p0/eval.js';
 import { summarizeUsage, updateUsageConfig } from './p0/usage.js';
-import { listTasks as listDurableTasks, getTask as getDurableTask, finishTask as finishDurableTask, recoverInterruptedTasks, taskSummary as durableTaskSummary } from './p0/durable-tasks.js';
+import { listTasks as listDurableTasks, getTask as getDurableTask, finishTask as finishDurableTask, recoverInterruptedTasks, taskSummary as durableTaskSummary, createTask as createDurableTask, retryTask as retryDurableTask } from './p0/durable-tasks.js';
 import { createShare, getShare, listShares, removeShare } from './p0/shares.js';
 import { approveCandidate, dreamMemory, listCandidates, rejectCandidate } from './p0/memory-candidates.js';
 import { searchSessions, traceSession } from './p0/session-query.js';
@@ -116,11 +116,13 @@ import { addSchedule, initScheduler, listSchedules, removeSchedule, schedulerKer
 import { getForeground, input, screenshot, setEmergencyStop } from './p0/computer.js';
 import { attachBrowserWebSocket, closeBrowserBridge } from './browser-bridge.js';
 import { closePdfBrowser, findBrowserExecutable } from './edge.js';
-import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, denyInSafeMode, isRemoteAccessEnabled } from './security.js';
-import { listModules, getModule, setModuleEnabled } from './p0/modules.js';
+import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, denyInSafeMode, isRemoteAccessEnabled, clearSessionCookie } from './security.js';
+import { listModules, getModule, setModuleEnabled, moduleHealth } from './p0/modules.js';
 import { readTrajectoryPage, verifyTrajectoryChain } from './p0/trajectory.js';
+import { createLockdownChallenge, performLockdown } from './p0/lockdown.js';
 import { contractStatus } from './kernel/index.js';
 import { listTargets } from './kernel/execution-target.js';
+import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1115,6 +1117,31 @@ app.post('/api/durable/tasks/recover', async (req, res, next) => {
 });
 app.get('/api/durable/summary', async (req, res, next) => { try { res.json({ ok: true, ...(await durableTaskSummary()) }); } catch (err) { next(err); } });
 // 1.0 单窗口 MVP：/api/tasks 与 /api/artifacts（复用 durable task，不建第二张任务表）
+app.post('/api/tasks', requireCapability('chat.run'), async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    if (b.conversationId) {
+      const c = await store.getConversation(b.conversationId).catch(() => null);
+      if (c && !(await conversationProjectAllowed(req, c))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+    }
+    const task = await createDurableTask({ kind: b.kind || 'agent_turn', conversationId: b.conversationId || '', inputs: b.inputs || {}, idempotencyKey: b.idempotencyKey || '', tags: Array.isArray(b.tags) ? b.tags : [] });
+    res.json({ ok: true, task });
+  } catch (err) { next(err); }
+});
+app.post('/api/tasks/:id/retry', requireCapability('chat.run'), async (req, res, next) => {
+  try {
+    const t = await getDurableTask(req.params.id);
+    if (!t) return res.status(404).json({ ok: false, error: '任务不存在' });
+    if (t.conversationId) {
+      const c = await store.getConversation(t.conversationId).catch(() => null);
+      if (c && !(await conversationProjectAllowed(req, c))) return res.status(403).json({ ok: false, error: '无权重试该任务所属项目', code: 'FORBIDDEN_PROJECT' });
+    }
+    const r = await retryDurableTask(t.id);
+    if (!r.ok) return res.status(400).json(r);
+    if (t.conversationId) { try { recordEvent(t.conversationId, 'task_retry', { taskId: t.id, newTaskId: r.task.id, resumed: Boolean(r.resumed) }); } catch { /* ignore */ } }
+    res.json(r);
+  } catch (err) { next(err); }
+});
 app.get('/api/tasks', async (req, res, next) => {
   try {
     const tasks = await listDurableTasks({ status: req.query.status || '', conversationId: req.query.conversationId || '', scheduleId: req.query.scheduleId || '', limit: req.query.limit || 100 });
@@ -1456,6 +1483,19 @@ app.post('/api/remote/enable', denyInSafeMode('远程访问'), requireCapability
     res.json({ ok: true, needsRestart: true, host: nextCfg.app.host, remoteAccess: true, note: '已保存配置；需重启服务/应用才会以新 host 监听。' });
   } catch (err) { next(err); }
 });
+// L4 具体本地动作：lockdown（撤销全部会话令牌 + 远程访问关闭 + 强制重新认证；二次确认）
+app.post('/api/l4/lockdown/challenge', requireCapability('remote.enable'), (req, res) => {
+  try { res.json({ ok: true, ...createLockdownChallenge({ ttlMs: req.body?.ttlMs }) }); } catch (err) { res.status(500).json({ ok: false, error: String(err?.message || err) }); }
+});
+app.post('/api/l4/lockdown', requireCapability('remote.enable'), async (req, res, next) => {
+  try {
+    const r = await performLockdown({ challengeId: req.body?.challengeId || '', phrase: req.body?.phrase || '', actor: req.auth?.name || req.auth?.role || 'admin' });
+    if (!r.ok) return res.status(r.status || 400).json(r);
+    clearSessionCookie(res, { secure: isRemoteAccessEnabled() });
+    res.json({ ...r, message: 'Lockdown 已执行；所有会话/主令牌失效，请刷新页面重新认证。' });
+  } catch (err) { next(err); }
+});
+
 // 只读分享链接管理
 app.get('/api/shares', async (req, res, next) => {
   try {
@@ -1489,9 +1529,21 @@ app.delete('/api/shares/:token', async (req, res, next) => { try { const ok = aw
 app.get('/api/kernel/contracts', (req, res) => { res.json({ ok: true, contracts: contractStatus() }); });
 app.get('/api/targets', (req, res) => { res.json({ ok: true, targets: listTargets() }); });
 
+// ConnectorHub 协议 v0（mock echo 全生命周期；真实 OAuth 仍未实现）
+app.get('/api/connector-hub', (req, res) => { res.json({ ok: true, connectors: listHubConnectors(), note: 'protocol v0; echo is a local mock; real OAuth connectors are not implemented' }); });
+app.get('/api/connector-hub/:id', (req, res) => { const c = listHubConnectors().find((x) => x.id === req.params.id); if (!c) return res.status(404).json({ ok: false, error: '连接器不存在' }); res.json({ ok: true, connector: c }); });
+app.post('/api/connector-hub/install', requireCapability('config.write'), (req, res) => { const r = installConnector(req.body?.id, { manifest: req.body?.manifest }); if (!r.ok) return res.status(400).json(r); res.json(r); });
+async function connectorManage(req, res, fn) { const r = await fn(req.params.id); if (!r.ok) return res.status(400).json(r); res.json(r); }
+app.post('/api/connector-hub/:id/enable', requireCapability('config.write'), (req, res) => connectorManage(req, res, enableConnector));
+app.post('/api/connector-hub/:id/disable', requireCapability('config.write'), (req, res) => connectorManage(req, res, disableConnector));
+app.delete('/api/connector-hub/:id', requireCapability('config.write'), (req, res) => connectorManage(req, res, uninstallConnector));
+app.get('/api/connector-hub/:id/health', (req, res) => { const r = healthConnector(req.params.id); if (!r.ok) return res.status(404).json(r); res.json(r); });
+app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), (req, res) => { const r = invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
+
 // 模块合同（v0.9.21-alpha.1）：manifest/actions/permissions/health/enable/disable
 app.get('/api/modules', (req, res) => { res.json({ ok: true, modules: listModules() }); });
 app.get('/api/modules/:id', (req, res) => { const m = getModule(req.params.id); if (!m) return res.status(404).json({ ok: false, error: '模块不存在' }); res.json({ ok: true, module: m }); });
+app.get('/api/modules/:id/health', (req, res) => { const h = moduleHealth(req.params.id); if (!h.ok) return res.status(404).json(h); res.json(h); });
 app.post('/api/modules/:id/enable', requireCapability('config.write'), (req, res) => { const r = setModuleEnabled(req.params.id, true); if (!r.ok) return res.status(404).json(r); res.json({ ok: true, ...r, module: getModule(req.params.id) }); });
 app.post('/api/modules/:id/disable', requireCapability('config.write'), (req, res) => { const r = setModuleEnabled(req.params.id, false); if (!r.ok) return res.status(404).json(r); res.json({ ok: true, ...r, module: getModule(req.params.id) }); });
 

@@ -103,6 +103,22 @@ export function getAuthToken() {
   return cachedToken;
 }
 
+
+/** L4 lockdown 用：轮换本机主令牌（旧 Cookie/旧主令牌立即失效） */
+export function rotateAuthToken() {
+  const token = crypto.randomBytes(32).toString('hex');
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(TOKEN_FILE, `${token}\n`, { encoding: 'utf8', mode: 0o600 });
+  try { fs.chmodSync(TOKEN_FILE, 0o600); } catch { /* ignore */ }
+  cachedToken = token;
+  return token;
+}
+
+/** 清除当前浏览器会话 Cookie（用于强制重新认证） */
+export function clearSessionCookie(res, { secure = false } = {}) {
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure ? '; Secure' : ''}`);
+}
+
 /** 仅供测试重置内存缓存 */
 export function _resetTokenCache() {
   cachedToken = null;

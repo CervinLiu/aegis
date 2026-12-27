@@ -3,12 +3,27 @@ import { buildLlmMessages } from '../store.js';
 import { readGlobalFacts } from '../p0/trajectory.js';
 import { completeText } from '../llm.js';
 
+export function estimateTokens(messages = []) {
+  // 保守 token 估算：字符数 / 3.2（中英混合）；不调用 tokenizer，作为硬预算近似
+  const text = JSON.stringify(messages || []);
+  return Math.ceil(text.length / 3.2);
+}
 export function build(req = {}) {
   const systemPrompt = String(req.systemPrompt || '');
   const conversation = req.conversation || { llm: req.messages || [] };
   const maxChars = Number(req.maxChars) || 100000;
-  const messages = buildLlmMessages(systemPrompt, conversation, maxChars);
-  return { messages, maxChars, units: 'chars', note: 'budget currently char-based; token budget adapter pending' };
+  let messages = buildLlmMessages(systemPrompt, conversation, maxChars);
+  const maxTokens = Number(req.maxTokens) || 0;
+  let trimmed = 0;
+  if (maxTokens > 0) {
+    // 保留全部 system（system + 当前目标 + 验收标准）与最后一条消息；从较早的非 system 消息开始丢弃
+    while (messages.length > 2 && estimateTokens(messages) > maxTokens) {
+      const idx = messages.findIndex((m, i) => i > 0 && m.role !== 'system' && i < messages.length - 1);
+      if (idx < 0) break;
+      messages.splice(idx, 1); trimmed += 1;
+    }
+  }
+  return { messages, maxChars, maxTokens, estimatedTokens: estimateTokens(messages), trimmed, units: 'chars + estimated tokens', note: 'token budget is approximate (chars/3.2); system/current goal preserved' };
 }
 
 export async function compact(req = {}) {
