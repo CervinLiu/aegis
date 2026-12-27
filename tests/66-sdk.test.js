@@ -1,0 +1,40 @@
+// v0.9.7+ JS SDK 客户端
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startTestServer } from './helpers.js';
+
+test('SDK：health/会话/项目/团队/令牌/站点/记忆候选/会话检索', async (t) => {
+  const s = await startTestServer();
+  t.after(() => s.stop());
+  const { createClient } = await import('../sdk.js');
+  const client = createClient({ baseUrl: s.url, token: s.token });
+  let r = await client.health();
+  assert.equal(r.ok, true);
+  r = await client.createConversation('SDK 测试会话');
+  assert.ok(r.conversation.id);
+  const convId = r.conversation.id;
+  r = await client.listConversations();
+  assert.ok(Array.isArray(r.conversations));
+  r = await client.createProject({ name: 'SDK项目', instructions: 'hello' });
+  assert.ok(r.project.id);
+  const projId = r.project.id;
+  r = await client.bindConversationProject(convId, projId);
+  assert.equal(r.projectId, projId);
+  r = await client.createTeamTask({ title: 'SDK任务', assignee: 'sdk-worker' });
+  assert.ok(r.task.id);
+  r = await client.teamTasks();
+  assert.ok(r.tasks.some((x) => x.title === 'SDK任务'));
+  r = await client.listAgents(false);
+  assert.ok(Array.isArray(r.agents));
+  r = await client.createAccessToken({ name: 'SDK只读', role: 'viewer' });
+  assert.match(r.token, /^wh_/);
+  r = await client.listMemoryCandidates();
+  assert.ok(Array.isArray(r.candidates));
+  r = await client.listExternalAgents();
+  assert.ok(Array.isArray(r.agents));
+  r = await client.sandboxStatus();
+  assert.equal(typeof r.enforced, 'boolean');
+  assert.equal(typeof r.available, 'boolean');
+  r = await client.health();
+  assert.equal(r.ok, true);
+});

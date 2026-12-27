@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --check server/index.js
+      - run: npm test
+      - name: safe-mode smoke (default settings)
+        run: |
+          AEGIS_SAFE_MODE=1 PORT=31999 WH_DATA_DIR="$PWD/data" npm start > /tmp/aegis.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 30); do
+            if [ -f data/auth-token ] && curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31999/api/health > /tmp/health.json 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat /tmp/health.json
+          grep -q '"name":"aegis"' /tmp/health.json
+          kill $PID || true

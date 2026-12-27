@@ -1,0 +1,12 @@
+node_modules/
+data/
+runtime/
+test-reports/
+*.log
+*.tmp
+*.bak
+*.exe
+*.dll
+.env
+.DS_Store
+Thumbs.db
