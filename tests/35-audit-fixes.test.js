@@ -12,7 +12,7 @@ const APP_DIR = path.resolve(import.meta.dirname, '..');
 
 test('v0.9.0 版本元数据一致（package.json / health / meta / About），且插件入口已移除', async (t) => {
   const pkg = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8'));
-  assert.match(pkg.version, /^0\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  assert.match(pkg.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
   const html = fs.readFileSync(path.join(APP_DIR, 'public', 'index.html'), 'utf8');
   assert.ok(html.includes(`id="aboutVersion">v${pkg.version}<`), 'About 版本应与 package.json 一致');
   const s = await startTestServer();

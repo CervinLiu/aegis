@@ -109,7 +109,7 @@ test('诊断包：版本/环境/信任/调度/门禁/配置脱敏，不含明文
   const diagMod = await import('../server/p0/diagnostics.js');
   const d = await diagMod.collectDiagnostics({ includeProbes: false, includeOffice: false });
   assert.equal(d.kind, 'aegis-diagnostics');
-  assert.match(d.appVersion, /^0\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  assert.match(d.appVersion, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
   assert.ok(d.envAudit?.checks?.length > 0);
   assert.equal(typeof d.trust?.trusted, 'boolean');
   assert.ok(d.scheduler && typeof d.scheduler === 'object');

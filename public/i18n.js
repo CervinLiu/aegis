@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-preview.1',
+        date: '2026-12-27',
+        items: [
+          '1.0 预览安全点：P0-1..P0-4、Session API、TaskDrawer/ApprovalCard/ArtifactShelf、模块契约 + 启停审计、审计哈希链、L4 协议、50 任务框架',
+          '仓库卫生/元数据/README/SECURITY/CONTRIBUTING/P0-CLOSURE/release-check/CI 收口；MIT',
+        ],
+      },
+      {
         version: 'v0.9.22-alpha.2',
         date: '2026-12-27',
         items: [
@@ -1357,6 +1365,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-preview.1',
+        date: '2026-12-27',
+        items: [
+          '1.0 preview security point: P0-1..P0-4, Session API, TaskDrawer/ApprovalCard/ArtifactShelf, module contract + enable/disable audit, audit hash chain, L4 protocol, 50-task framework',
+          'Repo hygiene/metadata/README/SECURITY/CONTRIBUTING/P0-CLOSURE/release-check/CI cleanup; MIT',
+        ],
+      },
       {
         version: 'v0.9.22-alpha.2',
         date: '2026-12-27',

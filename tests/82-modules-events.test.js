@@ -25,11 +25,16 @@ test('模块 manifest/actions/permissions/health + 启停真实阻断工具', as
   assert.ok(docs.actions.some((a) => a.name === 'create_pdf' && a.risk === 'L1'));
   const off = setModuleEnabled('tool.documents', false);
   assert.equal(off.ok, true);
+  const { auditLogPath } = await import('../server/p0/audit-log.js');
+  const auditText = fs.readFileSync(auditLogPath(), 'utf8');
+  assert.match(auditText, /module\.disable/);
+  assert.match(auditText, /tool\.documents/);
   const blocked = await executeTool('create_pdf', { path: 'workspace/should-not-exist.pdf' });
   assert.equal(blocked.ok, false);
   assert.match(blocked.result, /模块.*已禁用/);
   assert.ok(!fs.existsSync(path.join(iso.dataDir, 'workspace', 'should-not-exist.pdf')));
   setModuleEnabled('tool.documents', true);
+  assert.match(fs.readFileSync(auditLogPath(), 'utf8'), /module\.enable/);
   const back = resetModuleStateForTests; void back;
   // 重新读取状态后恢复
   assert.equal(getModule('tool.documents').enabled, true);

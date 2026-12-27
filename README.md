@@ -1,59 +1,120 @@
 # aegis
 
-**Developer Preview — not production-ready.** `v0.9.22-alpha.2` is a security preview with a single-window MVP of a local-first autonomous work agent by **FromAlpha**.
+本地优先的文档、代码与网页自主工作智能体。
 
-> `AEGIS_SAFE_MODE=1` is the default. Remote access, PTC, computer control, shell schedules and code-run are disabled by default. Do not expose it to the public internet.
+> **Status: developer preview / not production.**
+> 这是 `v1.0.0-preview.1`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
+> 安全边界与未完成项见 [What's not here yet](#whats-not-here-yet) 和 [SECURITY.md](SECURITY.md)。
 
 ## What it is
-aegis runs locally on your computer, uses your own model API key, and works with documents, code projects, browser pages and local files. It records tool calls and asks for human approval on high-risk actions. The previous product name was Work Harness.
 
-## Quick start (Node 22.5+)
+aegis 是一个可本地运行的 Agent 工作台：会话、任务、审批、文档/代码/网页工具、MCP、调度器、审计，全部跑在你自己的机器上。模型 Key 由你提供，不经过 aegis 的服务器。
+
+设计取向是“本地优先 + 开放连接器”，不是“插件市场 + 云账号”。1.0 的目标是 DSH 类本地 Agent 的基线，不是十二个产品的全量功能对等。
+
+## Quick start
+
+要求：Node.js >= 22.5（推荐 22 LTS），npm。
+
 ```bash
-npm ci --no-audit --no-fund
+npm ci
 AEGIS_SAFE_MODE=1 npm start
-# 首次在本机打开 UI 时配置模型 API（或手工编辑 data/config.json；不要提交真实密钥）
-# open http://127.0.0.1:31888
 ```
-- `npm test` — full regression suite (178 tests; existing suite explicitly opts into unsafe mode for legacy capability coverage).
-- `npm run test:report` — machine-readable test report.
-- On first local page load a local access token is issued only to a loopback request, and `data/auth-token` is stored with `0600` permissions.
+
+默认地址：
+
+```text
+http://127.0.0.1:31888
+```
+
+健康检查（本机首次启动会生成 `data/auth-token`，健康接口需带上本机令牌）：
+
+```bash
+curl -fsS -H "X-WH-Token: $(cat data/auth-token)" \
+  http://127.0.0.1:31888/api/health
+```
+
+停止：`Ctrl+C`。数据默认在本地 `data/`（以 `WH_DATA_DIR`/实际配置为准），不要提交到 Git。
 
 ## Bring your own model key
-Use the settings UI (or `data/config.json`). API keys stay local; they are never sent anywhere except the model endpoint you configure. Local endpoints are supported but are blocked from the SSRF-prone connection-test path by default; see `WH_ALLOW_PRIVATE_FETCH=1` only if you understand the risk.
+
+在设置页填入你的模型 API Key，或编辑本地 `data/config.json`（不要提交真实密钥）。aegis 不托管 Key。
+
+没有 Key 也可以启动，但涉及模型的会话/任务不可用；50 任务真实基线还需要真实 Key/预算。
 
 ## What works
-- Chat, file/document generation and editing (Word/Excel/PPT/PDF/HTML/Markdown), browser automation, code project tools, scheduled workflows, durable tasks, approvals, MCP client, CLI, SDK/ACP.
-- Local-only security model: role/capability checks, remote pairing with short-lived scoped tokens, project ACL, safeFetch SSRF guard, CSP, sandboxed share/site responses.
-- 178 regression tests including new editor-token P0 tests (`tests/77`–`tests/80`) and P1/P2/P3 tests (`tests/81`) + `tests/82` modules/events + `tests/83` single-window + `tests/84` kernel contracts + `tests/85` L4/audit chain + `tests/86` 50-task eval.
+
+> 发布前逐项确认；没实现的删掉，不要保留空头承诺。
+
+- [x] 本地会话与任务：`/api/sessions` 创建/列表/详情/消息/事件，`/api/tasks` 任务列表/取消，TaskDrawer，EventLog cursor + 哈希链
+- [x] 审批：L1–L3 风险分级；L3 必须人工批准；ApprovalCard（L4 仅有 Ed25519 协议，未接具体动作）
+- [x] 工具：文档读写、代码执行（安全模式下关闭）、网页/研究、MCP、调度器
+- [x] 单窗口 MVP：Session API + EventLog + TaskDrawer + ApprovalCard + ArtifactShelf（文件/产物入口）
+- [x] 模块契约：manifest + actions + health + permissions + enable/disable + audit；3 个示例模块（documents/research/browser）
+- [x] 审计：事件哈希链 + 关键操作审计日志（含模块启停）
+- [x] 安全模式：`AEGIS_SAFE_MODE=1` 默认收口高危路径
+- [x] 50 任务评估框架：固定 50 任务套件 + 校验器 + dry-run；**真实基线尚未运行**
 
 ## What's not here yet
-- No plugin marketplace, no 56-module registry, no 10 admin pages, no self-evolving auto-adoption.
-- PTC/run_code is removed from the tool registry in this preview; it needs an isolated worker/container before it can return.
-- Windows installer/signing/auto-update, cloud computer, Docker/SSH execution targets, OAuth connectors, multi-tenant/SSO and 1.0 stability are not included.
-- `v0.9.22-alpha.2` is a preview; target is `1.0.0` only after production acceptance.
+
+这些不是 bug，是明确的 1.0 欠账。不要在本版生产环境依赖它们。
+
+- **50 任务真实基线**：目前只有 dry-run；需要真实模型 Key 才能跑完整基准。
+- **OAuth 连接器 / ConnectorHub**：GitHub、Google、Notion、飞书等 OAuth 连接器尚未实现，也没有凭证。
+- **ExecutionTarget 远程适配器**：目前只有 local；SSH、Docker、Cloud 仍是 planned。
+- **内核彻底重写**：AgentLoop step 级落盘、完整取消传播、ContextEngine token 预算、跨进程锁仍是适配层，不是完全重写。
+- **Windows 真机验收**：Office COM 宏、UIA、杀软/OneDrive 文件锁、便携外壳与签名尚未实测。Windows 用户请先用 WSL/Linux；不要把本版当 Windows 生产版。
+- **L4 envelope 具体动作**：协议已实现，但尚未接入具体 L4 动作。
+- **安装器/签名/自动更新**：本版只发源码 + `npm` 启动，不提供 EXE/安装器。
+- **多租户/团队权限**：不在本版范围。
+- **插件市场**：不做。
+- **PTC/run_code**：本预览已从注册表移除；需要独立进程/容器隔离后才能回归。
 
 ## Security model
-- Default safe mode: remote access, PTC, computer control, shell schedules, code-run disabled.
-- L3 approvals never auto-approve; `approvalPolicy=allow` removed; eval auto-approve capped at L1/L2; verifier command disabled; `agent_respond` human-only; `code_test` and package.json writes L3.
-- Editor tokens cannot use verify, MCP management, schedules, code-run, exec or computer input (403).
-- Pairing requires admin and issues an independent short-lived editor/viewer token; never the local admin token.
-- See `SECURITY.md`, `docs/RELEASE-THREAT-MODEL.md` and `docs/安全修复报告-v0.9.21-alpha.1.md`.
+
+- 默认绑定 `127.0.0.1`；远程访问是实验性的，默认关闭。
+- `AEGIS_SAFE_MODE=1` 会收口高危命令路径；不要为了“方便”关掉。
+- L3 操作必须人工批准；模型侧工具不能代批；L4 envelope 目前仅为协议。
+- editor/受限令牌不能执行命令、不能提权、不能跨项目。
+- 连接器/模块按能力授权，不按“角色”授权。
+- 发现安全问题请走私密渠道，见 [SECURITY.md](SECURITY.md)。不要在公开 issue 贴利用代码。
+
+P0 关闭证据：[docs/security/P0-CLOSURE.md](docs/security/P0-CLOSURE.md)。
 
 ## Architecture
-`server/` (HTTP API, agent loop, tools, policies, scheduler) · `public/` (local web UI) · `tests/` (Node test runner) · `docs/` (reviews, acceptance, brand) · `skills/` · CLI/SDK/MCP/ACP entrypoints at repo root.
+
+四层：
+
+```text
+Interface   单窗口 / CLI / API / PWA
+Control     会话、任务、审批、调度、审计
+Execution   PrivilegedRunner / ExecutionTarget(local) / 工具
+Data        EventLog / 状态 / 产物 / 连接器 manifest
+```
+
+1.0 目标架构与路线见 `docs/ROADMAP.md`、`docs/内核契约.md`。本版只实现 local 执行目标；远程目标是 1.0.x。
 
 ## Development
+
 ```bash
-npm ci --no-audit --no-fund
+npm ci
 npm test
-node --check server/index.js
+npm run test:security   # 安全子集
+bash scripts/release-check.sh
 ```
-CI: `.github/workflows/ci.yml` (Node 22, full test + safe-mode smoke).
+
+测试要求：Linux Node 22；全量测试约 5–6 分钟。发布前还要跑：
+
+```bash
+bash scripts/release-check.sh --test --start
+```
 
 ## Roadmap
-- `0.9.21-alpha.1` — security preview (this release)
-- `0.9.21` — true P0/P1 hardening (remaining Windows/real-service verification)
-- `1.0.0` — production-ready: P0/P1 complete, 50-task eval, Windows/signing, OAuth connectors, execution targets.
+
+- `v1.0.0-preview.1`：P0 关闭、本地核心闭环、单窗口 MVP、模块契约（连接器协议见 ConnectorHub 目录/文档）。
+- `1.0.x`：OAuth 连接器、SSH/Docker/Cloud、Windows 真机、L4 动作、50 任务基线。
+- `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 
 ## License
-MIT — see `LICENSE`. Copyright © 2026 FromAlpha. Brand assets and third-party names remain subject to their respective notices; see `COPYRIGHT.md`.
+
+MIT。见 [LICENSE](LICENSE)。

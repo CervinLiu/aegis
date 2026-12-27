@@ -124,7 +124,7 @@ import { listTargets } from './kernel/execution-target.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '0.9.22-alpha.2';
+const VERSION = '1.0.0-preview.1';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -217,9 +217,9 @@ const APP_META = {
   rebrandedAt: '2026-12-23',
   versionDate: '2026-12-27',
   license: 'MIT — © 2026 FromAlpha',
-  versionScheme: '0.x.minor for feature batches, patch for fixes; 1.0.0 only for production-ready stable release',
+  versionScheme: '1.0.0-preview.N for preview releases; 1.0.0 only after production acceptance',
   studio: 'FromAlpha',
-  copyright: '© 2026 FromAlpha. All rights reserved.',
+  copyright: '© 2026 FromAlpha (MIT license; see LICENSE)',
   author: { zh: '刘彦辰', en: 'Cervin Liu' },
   released: '2026-12-09',
   version: VERSION,
@@ -229,6 +229,18 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v1.0.0-preview.1：1.0 预览安全点——P0-1..P0-4 关闭、Session API（/api/sessions 创建/列表/详情/消息/事件）、TaskDrawer/ApprovalCard/ArtifactShelf、模块契约 + 启停 audit、L4 Ed25519 协议、审计哈希链、静态 50 任务评估框架',
+        '恢复仓库卫生：不跟踪 node_modules/test-reports/EXE/DLL/密钥；MIT 元数据 + repository/homepage/bugs；README/SECURITY/CONTRIBUTING/P0-CLOSURE/release-check/CI 安全子集 + release job；测试总数以最终报告为准',
+      ],
+      itemsEn: [
+        'v1.0.0-preview.1: 1.0 preview security point — P0-1..P0-4 closed, Session API (/api/sessions create/list/detail/messages/events), TaskDrawer/ApprovalCard/ArtifactShelf, module contract + enable/disable audit, L4 Ed25519 protocol, audit hash chain, static 50-task evaluation framework',
+        'Repo hygiene restored: node_modules/test-reports/EXE/DLL/keys not tracked; MIT metadata + repository/homepage/bugs; README/SECURITY/CONTRIBUTING/P0-CLOSURE/release-check/CI security subset + release job; final test count in the final report',
+      ],
+    },
+    {
+      version: '0.9.22-alpha.2',
       date: '2026-12-27',
       itemsZh: [
         'v0.9.22-alpha.2：50 任务评估框架（15 编码/10 文档/10 研究/10 运维/5 多模态）——evals/50-task-suite.json、validate.mjs、scripts/run-50-task-eval.mjs、npm run eval:50；无真实模型 Key 时仅静态校验，不伪造基线',
@@ -1322,6 +1334,101 @@ app.post('/api/memory/candidates/:id/reject', async (req, res, next) => {
 app.get('/api/memory/dream', async (req, res, next) => { try { res.json({ ok: true, ...(await dreamMemory({ threshold: req.query.threshold })) }); } catch (err) { next(err); } });
 app.get('/api/sessions/search', async (req, res, next) => { try { res.json({ ok: true, ...(await searchSessions({ query: req.query.q || '', limit: req.query.limit })) }); } catch (err) { next(err); } });
 app.get('/api/sessions/:id/trace', async (req, res, next) => { try { res.json({ ok: true, ...(await traceSession({ conversationId: req.params.id, event: req.query.event || '', limit: req.query.limit })) }); } catch (err) { next(err); } });
+
+// Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
+const sessionMessageIdempotency = new Map();
+app.get('/api/sessions', async (req, res, next) => {
+  try {
+    let items = await store.listConversations();
+    if (req.auth && req.auth.kind !== 'local' && req.auth.role !== 'admin') {
+      const visible = [];
+      for (const c of items) {
+        if (!c.projectId) { visible.push(c); continue; }
+        const p = await getProject(c.projectId).catch(() => null);
+        if (!p || canAccessProject(req.auth, p)) visible.push(c);
+      }
+      items = visible;
+    }
+    const status = String(req.query.status || '');
+    if (status) items = items.filter((c) => String(c.status || 'idle') === status);
+    res.json({ ok: true, sessions: items.map((c) => ({ id: c.id, sessionId: c.id, title: c.title, projectId: c.projectId || null, createdAt: c.createdAt, updatedAt: c.updatedAt, status: c.status || 'idle' })), items });
+  } catch (err) { next(err); }
+});
+app.post('/api/sessions', async (req, res, next) => {
+  try {
+    const conv = await store.createConversation({ title: req.body?.title });
+    schedulerKernel.emitEvent('conversation.created', { conversationId: conv.id, title: conv.title }).catch(() => {});
+    res.json({ ok: true, sessionId: conv.id, projectId: conv.projectId || null, createdAt: conv.createdAt, session: publicConversation(conv), conversation: publicConversation(conv) });
+  } catch (err) { next(err); }
+});
+app.get('/api/sessions/:id/events', async (req, res, next) => {
+  try {
+    const conv = await store.getConversation(req.params.id);
+    if (!(await conversationProjectAllowed(req, conv))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+    res.json({ ok: true, ...(await readTrajectoryPage(conv.id, { cursor: Number(req.query.cursor) || 0, limit: Number(req.query.limit) || 500 })) });
+  } catch (err) { next(err); }
+});
+app.get('/api/sessions/:id/events/verify', async (req, res, next) => {
+  try {
+    let conv;
+    try { conv = await store.getConversation(req.params.id); } catch { return res.status(404).json({ ok: false, error: '会话不存在' }); }
+    if (!(await conversationProjectAllowed(req, conv))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+    res.json({ ok: true, ...(await verifyTrajectoryChain(conv.id)) });
+  } catch (err) { next(err); }
+});
+app.post('/api/sessions/:id/messages', requireCapability('chat.run'), async (req, res, next) => {
+  const body = req.body || {};
+  const content = String(body.content ?? body.message ?? '').trim();
+  if (!content) return res.status(400).json({ ok: false, error: 'content 不能为空' });
+  const idemKey = String(req.get('Idempotency-Key') || body.idempotencyKey || '').trim();
+  if (idemKey) {
+    const hit = sessionMessageIdempotency.get(`${req.params.id}:${idemKey}`);
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return res.json(hit.result);
+  }
+  let conversation;
+  try { conversation = await store.getConversation(req.params.id); } catch { return res.status(404).json({ ok: false, error: '会话不存在' }); }
+  if (!(await conversationProjectAllowed(req, conversation))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+  if (busyConversations.has(conversation.id)) return res.status(409).json({ ok: false, error: '该会话正在执行中', busy: true });
+  busyConversations.add(conversation.id);
+  const controller = new AbortController();
+  activeTurnControllers.set(conversation.id, controller);
+  const timer = setTimeout(() => controller.abort(new Error('Session messages 超时')), Math.max(1000, Math.min(30 * 60 * 1000, Number(body.timeoutMs) || 10 * 60 * 1000)));
+  timer.unref?.();
+  const events = [];
+  try {
+    const emit = (event, data = {}) => {
+      events.push({ event, data: event === 'approval_required' ? { id: data?.id, tool: data?.tool, risk: data?.risk } : (event === 'ask_user' ? { id: data?.id, question: String(data?.question || '').slice(0, 200) } : data) });
+      if (event === 'approval_required' && data?.id) { try { resolveApproval(data.id, { decision: 'deny' }, { conversationId: conversation.id }); } catch { /* ignore */ } }
+      if (event === 'ask_user' && data?.id) { try { resolveQuestion(data.id, '（非交互 API 请求：请基于现有信息做合理假设并继续）'); } catch { /* ignore */ } }
+    };
+    const message = await runAgentTurn({ conversation, content, attachments: Array.isArray(body.attachments) ? body.attachments : [], emit, signal: controller.signal });
+    const result = { ok: true, sessionId: conversation.id, turnId: String(message?.id || `turn_${Date.now()}`), message: message || null, text: String(message?.content || ''), events, approvalPolicy: 'deny' };
+    if (idemKey) sessionMessageIdempotency.set(`${conversation.id}:${idemKey}`, { at: Date.now(), result });
+    res.json(result);
+  } catch (err) {
+    const st = Number.isInteger(err?.status) && err.status >= 400 && err.status <= 599 ? err.status : 500;
+    res.status(st).json({ ok: false, error: String(err?.message || err), sessionId: conversation.id, events });
+  } finally {
+    clearTimeout(timer);
+    if (activeTurnControllers.get(conversation.id) === controller) activeTurnControllers.delete(conversation.id);
+    busyConversations.delete(conversation.id);
+  }
+});
+app.post('/api/sessions/:id/cancel', (req, res) => {
+  const controller = activeTurnControllers.get(req.params.id);
+  if (controller) controller.abort(new Error('用户取消'));
+  conversationQueues.delete(req.params.id);
+  try { recordEvent(req.params.id, 'turn_cancelled', { hadRunningTurn: Boolean(controller) }); } catch { /* ignore */ }
+  res.json({ ok: true, cancelled: Boolean(controller) });
+});
+app.get('/api/sessions/:id', async (req, res, next) => {
+  try {
+    let conv;
+    try { conv = await store.getConversation(req.params.id); } catch { return res.status(404).json({ ok: false, error: '会话不存在' }); }
+    if (!(await conversationProjectAllowed(req, conv))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+    res.json({ ok: true, sessionId: conv.id, projectId: conv.projectId || null, createdAt: conv.createdAt, session: publicConversation(conv) });
+  } catch (err) { next(err); }
+});
 
 // 远程访问/配对码（v0.9.6）
 app.get('/api/remote/status', (req, res) => {

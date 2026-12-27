@@ -38,7 +38,7 @@ test('环境自检：报告 Node/canvas/ffmpeg/浏览器/OCR/Office/PowerShell/�
   const { auditEnvironment, formatAuditText } = await import('../server/p0/env-audit.js');
   let a = await auditEnvironment({ includeOffice: false, includeProbes: true });
   assert.equal(a.ok, true);
-  assert.match(a.version, /^0\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  assert.match(a.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
   const byId = Object.fromEntries(a.checks.map((c) => [c.id, c]));
   assert.equal(byId.node.status, 'available');
   assert.equal(byId.canvas.status, 'available', JSON.stringify(byId.canvas));

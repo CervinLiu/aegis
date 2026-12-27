@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "0.9.22-alpha.2",
+  "version": "1.0.0-preview.1",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -11,7 +11,8 @@
     "mcp-server": "node mcp-server.js",
     "acp-server": "node acp-server.js",
     "test:report": "node tests/report.mjs",
-    "eval:50": "node scripts/run-50-task-eval.mjs"
+    "eval:50": "node scripts/run-50-task-eval.mjs",
+    "test:security": "node tests/run-tests.js 10-security-auth 11-security-sandbox 13-emergency-ssrf 77-p0 78-p0 79-p0 80-p0 81-p1-p2-p3 82-modules-events 83-single-window"
   },
   "engines": {
     "node": ">=22.5"
@@ -46,5 +47,13 @@
     "xlsx": "^0.18.5"
   },
   "author": "Cervin Liu (刘彦辰) — FromAlpha",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fromalpha/aegis.git"
+  },
+  "homepage": "https://github.com/fromalpha/aegis#readme",
+  "bugs": {
+    "url": "https://github.com/fromalpha/aegis/issues"
+  }
 }

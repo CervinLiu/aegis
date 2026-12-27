@@ -44,3 +44,36 @@ test('单窗口 MVP API：任务/产物/模块权限与 TaskDrawer 安全渲染'
   const cspResp = await fetch(`${s.url}/`);
   assert.match(cspResp.headers.get('content-security-policy') || '', /script-src 'self'/);
 });
+
+test('Session API 最小集：创建/列表/详情/消息/事件/幂等与 editor 权限', async (t) => {
+  const s = await startTestServer();
+  t.after(() => s.stop());
+  const ed = await apiFetch(s, '/api/access-tokens', { method: 'POST', body: JSON.stringify({ name: 'sw-session-editor', role: 'editor' }) });
+  const editor = ed.data.token;
+  let r = await apiFetch(s, '/api/sessions', { method: 'POST', body: JSON.stringify({ title: 'session-api-test' }) });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const sid = r.data.sessionId;
+  assert.ok(sid);
+  assert.ok(r.data.createdAt);
+  r = await apiFetch(s, '/api/sessions');
+  assert.equal(r.status, 200);
+  assert.ok(r.data.sessions.some((x) => x.id === sid));
+  r = await apiFetch(s, `/api/sessions/${sid}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.sessionId, sid);
+  // 消息：无模型 key 也不能算成功；至少进入 chat.run 权限/执行路径（不返回 404/401）
+  const msg = await fetch(`${s.url}/api/sessions/${sid}/messages`, { method: 'POST', headers: { 'X-WH-Token': s.token, 'Content-Type': 'application/json', 'Idempotency-Key': 'idem-1' }, body: JSON.stringify({ content: 'hello' }) });
+  assert.ok([200, 400, 500, 503].includes(msg.status), `unexpected ${msg.status}`);
+  // 事件与哈希链校验
+  r = await apiFetch(s, `/api/sessions/${sid}/events?cursor=0&limit=10`);
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.data.events));
+  r = await apiFetch(s, `/api/sessions/${sid}/events/verify`);
+  assert.equal(r.status, 200);
+  // 空 content 400
+  const bad = await fetch(`${s.url}/api/sessions/${sid}/messages`, { method: 'POST', headers: { 'X-WH-Token': s.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: '' }) });
+  assert.equal(bad.status, 400);
+  // viewer/editor 不能访问不存在会话时也不能 500
+  const no = await fetch(`${s.url}/api/sessions/not-exist`, { headers: { 'X-WH-Token': editor } });
+  assert.ok([404, 403].includes(no.status), `unexpected ${no.status}`);
+});

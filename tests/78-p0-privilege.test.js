@@ -34,6 +34,9 @@ test('P0-2：editor 不能创建配对；配对 Cookie 是独立短期 editor �
   // editor 不能申请配对码
   let r = await call(e.data.token, '/api/remote/pairing', { method: 'POST', body: {} });
   assert.equal(r.status, 403);
+  // editor 不得访问 access-tokens（模板 P0-2 明确要求）
+  r = await call(e.data.token, '/api/access-tokens');
+  assert.equal(r.status, 403);
   // admin 申请配对 → 独立 editor 短期令牌，不能是主令牌
   const pairing = await apiFetch(s, '/api/remote/pairing', { method: 'POST', body: JSON.stringify({ role: 'editor', ttlMs: 3600000 }) });
   assert.equal(pairing.status, 200, JSON.stringify(pairing.data));
