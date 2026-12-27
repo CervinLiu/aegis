@@ -22,7 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
-2026-12-28 00:05 | rc.2 增量 | A | tests/97 真实 SIGKILL 续跑；tests/98 跨进程会话锁；全量见 P0-CLOSURE | tag v1.0.0-rc.2
+2026-12-27 23:51 | rc.2 收尾 | A（本地） | 全量 193/193（约 466s）；干净克隆 193/193（约 439s）；安全子集 25/25；release-check --start PASS；health 200 | tag v1.0.0-rc.2
 ```
 
 ## Blocked（外部依赖，未做）

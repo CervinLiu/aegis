@@ -1,8 +1,8 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.1）
+# P0 Closure — 发布前证据（v1.0.0-rc.2）
 
-- 版本：1.0.0-rc.1
-- Tag：v1.0.0-rc.1（tag 指向本证据文件所在提交；代码提交为 `dfabcfd`）
-- 代码 Commit：`dfabcfd`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.2
+- Tag：v1.0.0-rc.2（tag 指向本证据文件所在提交；代码提交为 `5c3b17c`）
+- 代码 Commit：`5c3b17c`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-27
@@ -61,14 +61,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.1 候选；commit dfabcfd）
-结果：tests 191 / pass 191 / fail 0 / cancelled 0 / skipped 0 / todo 0
-耗时：393909.299023 ms（完整运行）；干净克隆 401827.072408 ms
+命令：npm test（rc.2；commit 5c3b17c）
+结果：tests 193 / pass 193 / fail 0 / cancelled 0 / skipped 0 / todo 0
+耗时：465877.060335 ms（完整运行）；干净克隆 439100.029488 ms
 ```
 
 ```text
 命令：npm run test:security（含 P1-5/P1-9 回归）
-结果：tests 25 / pass 25 / fail 0 / 耗时 60.13 秒
+结果：tests 25 / pass 25 / fail 0 / 耗时 61.97 秒
 ```
 
 ## 干净克隆启动
@@ -79,7 +79,7 @@
       AEGIS_SAFE_MODE=1 npm start
 健康检查：curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31888/api/health
 结果：
-{"ok":true,"version":"1.0.0-rc.1","name":"aegis","browserAvailable":false,"office":false}
+{"ok":true,"version":"1.0.0-rc.2","name":"aegis","browserAvailable":false,"office":false}
 HTTP 200（scripts/release-check.sh --start：RESULT PASS；端口 31888）
 ```
 
@@ -96,8 +96,8 @@ HTTP 200（scripts/release-check.sh --start：RESULT PASS；端口 31888）
 
 - `[x]` 4 个 P0 全部关闭，且有回归测试（tests/77–80；安全子集 25/25）
 - `[x]` 没有新增 P0（全量 191/191；P0 回归通过）
-- `[x]` 本地发布候选验收通过（干净克隆 191/191、release-check --start PASS、health 200）
-- `[x]` 可打 `v1.0.0-rc.1` 标签；**外部依赖（真实 OAuth/SSH/Cloud、Windows、50 任务真实基线、签名安装器）仍未完成，不宣称 1.0.0 正式版**
+- `[x]` 本地发布候选验收通过（干净克隆 193/193、release-check --start PASS、health 200）
+- `[x]` 可打 `v1.0.0-rc.2` 标签；**外部依赖（真实 OAuth/SSH/Cloud、Windows、50 任务真实基线、签名安装器）仍未完成，不宣称 1.0.0 正式版**
 - `[ ]` 只能发布 `v0.9.22-alpha.3`（不适用：本轮 7 个 Must ship 已按 rc.1 收口，外部项单列）
 
 签名：DSH Go（2026-12-27）
