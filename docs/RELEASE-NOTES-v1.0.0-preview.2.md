@@ -31,7 +31,7 @@
 
 ```text
 npm ci && npm test
-PENDING
+185 / 185 通过 / 0 失败 / 约 367 秒（代码提交 fe12f9f；版本提交 88017a1；干净克隆 commit 88017a1：185/185、349.60 秒；release-check PASS）
 ```
 
 ```text

@@ -10,7 +10,7 @@
 2026-12-27 19:00 | #6 元数据 | A | package.json 1.0.0-preview.1/MIT/repository-homepage-bugs | 后续 preview.2 同步
 2026-12-27 19:00 | #7 文档 | A | README/SECURITY/CONTRIBUTING 按模板 | P0-CLOSURE 已链接
 2026-12-27 19:12 | #8 CI | A（本地验证） | security 子集 23/23；全量 179/179；release job 就绪 | GitHub 未 push，未远端实跑
-2026-12-27 19:12 | #11 发布候选 | A | P0-CLOSURE；干净克隆 179/179 + health 200；release-check PASS | tag v1.0.0-preview.1 @ 923c9a6
+2026-12-27 19:26 | Phase 3 收尾 | A | preview.2 全量 185/185；干净克隆 185/185；release-check PASS；health 200 | tag v1.0.0-preview.2；preview.1 @ 923c9a6 保留
 2026-12-27 19:20 | Phase 1 #17 L4 lockdown | A | tests/87；二次确认/撤销/远程关闭/主令牌轮换/审计 | AEGIS_SAFE_MODE=0 验证远程关闭；安全模式仍可用
 2026-12-27 19:20 | Phase 1 #13 ConnectorHub | A（协议 v0 / mock） | tests/88 install-enable-health-invoke-disable-uninstall + audit | 真实 OAuth 仍为 C；external blocked
 2026-12-27 19:20 | Phase 1 #14 ExecutionTarget | A（mock 接口） | tests/84 mock ssh/docker/cloud：超时/取消/产物 | 真实 SSH/Docker/Cloud 仍为 B/blocked
