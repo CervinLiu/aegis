@@ -53,4 +53,10 @@ test('事件流 append-only + cursor 分页', async () => {
   assert.equal(p2.events.length, 1);
   assert.equal(p2.events[0].event, 'three');
   assert.equal(p2.hasMore, false);
+  // 哈希链：prevHash/hash 可校验
+  assert.match(p1.events[0].prevHash, /^sha256:/);
+  assert.match(p1.events[0].hash, /^sha256:/);
+  const { verifyTrajectoryChain } = await import('../server/p0/trajectory.js');
+  const v = await verifyTrajectoryChain('c_events');
+  assert.equal(v.ok, true, JSON.stringify(v));
 });

@@ -1,6 +1,6 @@
 # aegis
 
-**Developer Preview — not production-ready.** `v0.9.21-alpha.2` is a security preview with a single-window MVP of a local-first autonomous work agent by **FromAlpha**.
+**Developer Preview — not production-ready.** `v0.9.22-alpha.1` is a security preview with a single-window MVP of a local-first autonomous work agent by **FromAlpha**.
 
 > `AEGIS_SAFE_MODE=1` is the default. Remote access, PTC, computer control, shell schedules and code-run are disabled by default. Do not expose it to the public internet.
 
@@ -14,7 +14,7 @@ AEGIS_SAFE_MODE=1 npm start
 # 首次在本机打开 UI 时配置模型 API（或手工编辑 data/config.json；不要提交真实密钥）
 # open http://127.0.0.1:31888
 ```
-- `npm test` — full regression suite (173 tests; existing suite explicitly opts into unsafe mode for legacy capability coverage).
+- `npm test` — full regression suite (177 tests; existing suite explicitly opts into unsafe mode for legacy capability coverage).
 - `npm run test:report` — machine-readable test report.
 - On first local page load a local access token is issued only to a loopback request, and `data/auth-token` is stored with `0600` permissions.
 
@@ -24,13 +24,13 @@ Use the settings UI (or `data/config.json`). API keys stay local; they are never
 ## What works
 - Chat, file/document generation and editing (Word/Excel/PPT/PDF/HTML/Markdown), browser automation, code project tools, scheduled workflows, durable tasks, approvals, MCP client, CLI, SDK/ACP.
 - Local-only security model: role/capability checks, remote pairing with short-lived scoped tokens, project ACL, safeFetch SSRF guard, CSP, sandboxed share/site responses.
-- 173 regression tests including new editor-token P0 tests (`tests/77`–`tests/80`) and P1/P2/P3 tests (`tests/81`) + `tests/82` modules/events + `tests/83` single-window.
+- 177 regression tests including new editor-token P0 tests (`tests/77`–`tests/80`) and P1/P2/P3 tests (`tests/81`) + `tests/82` modules/events + `tests/83` single-window + `tests/84` kernel contracts + `tests/85` L4/audit chain.
 
 ## What's not here yet
 - No plugin marketplace, no 56-module registry, no 10 admin pages, no self-evolving auto-adoption.
 - PTC/run_code is removed from the tool registry in this preview; it needs an isolated worker/container before it can return.
 - Windows installer/signing/auto-update, cloud computer, Docker/SSH execution targets, OAuth connectors, multi-tenant/SSO and 1.0 stability are not included.
-- `v0.9.21-alpha.2` is a preview; target is `1.0.0` only after production acceptance.
+- `v0.9.22-alpha.1` is a preview; target is `1.0.0` only after production acceptance.
 
 ## Security model
 - Default safe mode: remote access, PTC, computer control, shell schedules, code-run disabled.

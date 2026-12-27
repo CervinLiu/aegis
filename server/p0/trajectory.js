@@ -10,14 +10,40 @@ function flowFile(sessionId) {
   return path.join(getWorkspaceRoot(), 'memory', 'conversations', sessionId, 'flow.jsonl');
 }
 
+
+// ── 事件哈希链（1.0 审计最小合同 9.2）：prevHash + sha256(prevHash + body) ──
+const chainCache = new Map(); // sessionId -> { seq, hash }
+function chainSeed(sessionId, ff) {
+  if (chainCache.has(sessionId)) return chainCache.get(sessionId);
+  const st = { seq: 0, hash: 'sha256:' + '0'.repeat(64) };
+  for (const file of [ff, ff + '.1']) {
+    try {
+      const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+      const last = lines.length ? JSON.parse(lines[lines.length - 1]) : null;
+      if (last) { st.seq = Number(last.seq) || lines.length; st.hash = String(last.hash || st.hash); }
+    } catch { /* ignore */ }
+    if (st.seq) break;
+  }
+  chainCache.set(sessionId, st);
+  return st;
+}
+function hashEventBody(prevHash, body) {
+  return 'sha256:' + crypto.createHash('sha256').update(prevHash + '\n' + JSON.stringify(body)).digest('hex');
+}
+
 /** 追加一条事件（同步写，保证顺序与完整性） */
 export function recordEvent(sessionId, event, data = {}) {
   if (!sessionId) return;
   try {
-    const line = JSON.stringify({ ts: Date.now(), event, ...data });
     const ff = flowFile(sessionId);
     try { if (fs.statSync(ff).size > 5 * 1024 * 1024) { fs.renameSync(ff, ff + '.1'); } } catch { /* ignore */ }
-    fs.appendFileSync(ff, `${line}\n`, 'utf8');
+    const state = chainSeed(sessionId, ff);
+    const seq = state.seq + 1;
+    const prevHash = state.hash;
+    const body = { seq, ts: Date.now(), event, ...data, prevHash };
+    const hash = hashEventBody(prevHash, body);
+    state.seq = seq; state.hash = hash;
+    fs.appendFileSync(ff, `${JSON.stringify({ ...body, hash })}\n`, 'utf8');
   } catch {
     /* 轨迹失败不影响主流程 */
   }
@@ -59,6 +85,24 @@ export async function readTrajectoryPage(sessionId, { cursor = 0, limit = 500 } 
   } catch {
     return { events: [], nextCursor: Math.max(0, Number(cursor) || 0), hasMore: false };
   }
+}
+
+
+/** 校验一个会话完整哈希链（返回第一个断点；ok 表示未被篡改） */
+export async function verifyTrajectoryChain(sessionId) {
+  try {
+    const text = await fsp.readFile(flowFile(sessionId), 'utf8');
+    const lines = text.split('\n').filter(Boolean);
+    let prev = 'sha256:' + '0'.repeat(64);
+    for (let i = 0; i < lines.length; i += 1) {
+      const rec = JSON.parse(lines[i]);
+      const { hash, ...body } = rec;
+      const want = hashEventBody(prev, body);
+      if (!hash || hash !== want || body.prevHash !== prev) return { ok: false, index: i, expected: want, actual: hash || '' };
+      prev = hash;
+    }
+    return { ok: true, count: lines.length, head: prev };
+  } catch { return { ok: false, error: 'read_failed' }; }
 }
 
 /** 写入对话摘要（上下文压缩时使用） */

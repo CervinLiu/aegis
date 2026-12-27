@@ -1064,6 +1064,15 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v0.9.22-alpha.1',
+        date: '2026-12-27',
+        items: [
+          '1.0 内核契约适配层（ModelGateway/AgentLoop/ContextEngine/ToolRuntime/PolicyEngine/Scheduler/MultiAgent/Artifacts/ExecutionTarget-local）',
+          '审计哈希链 + /events/verify；审批 L4 Ed25519 envelope；新增 /api/kernel/contracts、/api/targets；测试 177',
+          '保留单窗口 TaskDrawer、模块契约、事件游标与 alpha.1 全部安全修复',
+        ],
+      },
+      {
         version: 'v0.9.21-alpha.2',
         date: '2026-12-27',
         items: [
@@ -1340,6 +1349,15 @@
       },
     ],
     en: [
+      {
+        version: 'v0.9.22-alpha.1',
+        date: '2026-12-27',
+        items: [
+          '1.0 kernel contract adapters (ModelGateway/AgentLoop/ContextEngine/ToolRuntime/PolicyEngine/Scheduler/MultiAgent/Artifacts/ExecutionTarget-local)',
+          'Audit hash chain + /events/verify; approval L4 Ed25519 envelope; new /api/kernel/contracts and /api/targets; 177 tests',
+          'Keeps TaskDrawer, module contract, event cursor and all alpha.1 security fixes',
+        ],
+      },
       {
         version: 'v0.9.21-alpha.2',
         date: '2026-12-27',

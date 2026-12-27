@@ -118,11 +118,13 @@ import { attachBrowserWebSocket, closeBrowserBridge } from './browser-bridge.js'
 import { closePdfBrowser, findBrowserExecutable } from './edge.js';
 import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, denyInSafeMode, isRemoteAccessEnabled } from './security.js';
 import { listModules, getModule, setModuleEnabled } from './p0/modules.js';
-import { readTrajectoryPage } from './p0/trajectory.js';
+import { readTrajectoryPage, verifyTrajectoryChain } from './p0/trajectory.js';
+import { contractStatus } from './kernel/index.js';
+import { listTargets } from './kernel/execution-target.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '0.9.21-alpha.2';
+const VERSION = '0.9.22-alpha.1';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -227,6 +229,20 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v0.9.22-alpha.1：1.0 内核契约最小适配层——ModelGateway/AgentLoop/ContextEngine/ToolRuntime/PolicyEngine/Scheduler/MultiAgent/Artifacts + ExecutionTarget（local 真实可用；ssh/docker/cloud declared planned）',
+        '审计哈希链：事件追加 prevHash/hash（sha256）与 verifyTrajectoryChain + /events/verify；审批 L4 Ed25519 envelope（actor/resource/diffHash/nonce/expires/oneTime，一次性/过期/篡改可拒绝）',
+        '新增 /api/kernel/contracts、/api/targets 与 tests/84、tests/85；保留 alpha.2 单窗口/模块/事件与 alpha.1 全部安全修复；测试总数 177',
+      ],
+      itemsEn: [
+        'v0.9.22-alpha.1: minimal kernel contract adapters — ModelGateway/AgentLoop/ContextEngine/ToolRuntime/PolicyEngine/Scheduler/MultiAgent/Artifacts + ExecutionTarget (local real; ssh/docker/cloud planned)',
+        'Audit hash chain: append-only events get prevHash/hash (sha256), verifyTrajectoryChain + /events/verify; approval L4 Ed25519 envelope (actor/resource/diffHash/nonce/expires/oneTime; replay/expiry/tamper rejected)',
+        'Added /api/kernel/contracts, /api/targets, tests/84 and tests/85; keeps alpha.2 single-window/modules/events and alpha.1 security fixes; 177 tests total',
+      ],
+    },
+    {
+      version: '0.9.21-alpha.2',
       date: '2026-12-27',
       itemsZh: [
         'v0.9.21-alpha.2：单窗口 MVP——任务抽屉（任务/待审批/产物，可取消任务、审批、查看文件），新增 /api/tasks、/api/tasks/:id/cancel、/api/artifacts；复用 durable task，不另建任务表',
@@ -1349,6 +1365,10 @@ app.post('/api/shares', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 app.delete('/api/shares/:token', async (req, res, next) => { try { const ok = await removeShare(req.params.token); if (!ok) return res.status(404).json({ ok: false, error: '不存在' }); res.json({ ok: true }); } catch (err) { next(err); } });
+
+// 1.0 内核契约/执行目标观测（最小真实适配层；见 docs/内核契约.md）
+app.get('/api/kernel/contracts', (req, res) => { res.json({ ok: true, contracts: contractStatus() }); });
+app.get('/api/targets', (req, res) => { res.json({ ok: true, targets: listTargets() }); });
 
 // 模块合同（v0.9.21-alpha.1）：manifest/actions/permissions/health/enable/disable
 app.get('/api/modules', (req, res) => { res.json({ ok: true, modules: listModules() }); });
@@ -2960,6 +2980,13 @@ app.get('/api/workspace', (req, res, next) => {
   }
 });
 
+app.get('/api/conversations/:id/events/verify', async (req, res, next) => {
+  try {
+    const conv = await store.getConversation(req.params.id);
+    if (!(await conversationProjectAllowed(req, conv))) return res.status(403).json({ ok: false, error: '无权访问该会话所属项目', code: 'FORBIDDEN_PROJECT' });
+    res.json({ ok: true, ...(await verifyTrajectoryChain(conv.id)) });
+  } catch (err) { next(err); }
+});
 app.get('/api/conversations/:id/events', async (req, res, next) => {
   try {
     const conv = await store.getConversation(req.params.id);
