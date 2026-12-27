@@ -19,25 +19,27 @@
 
 ```text
 npm ci && npm test
-（待最终 tag 后填入真实输出）
+191 / 191 通过 / 0 失败 / 约 394 秒（代码提交 dfabcfd；干净克隆 191/191，约 402 秒）
 
 npm run test:security
-（同上）
+25 / 25 通过 / 约 60 秒
 
 bash scripts/release-check.sh --start
-（同上）
+RESULT: PASS；health 200 {"ok":true,"version":"1.0.0-rc.1","name":"aegis","browserAvailable":false,"office":false}
 
 npm run audit:gate
 audit gate: critical=0 high=14 moderate=2 low=1 — RESULT: PASS
 
 git bundle create aegis-preview.bundle --all
 git bundle verify aegis-preview.bundle
+（最终 bundle 在 tag 后生成/校验）
 ```
 
 ## Known limitations / B+
 
 - 50 任务真实基线（需模型 Key）、真实 OAuth、真实 SSH/Docker/Cloud、Windows 真机、安装器/签名/自动更新未完成。
 - 内核仍是增量：kill -9 自动恢复未端到端验收；ContextEngine 仍是估算 tokenizer；compact 简化；跨进程锁只覆盖 durable tasks；浏览器 smoke 已通过但未覆盖所有交互。
+- 会话存储仍是每轮整文件原子重写（已有历史上限/归档，未改 append-only/分片）。
 - L4 仅 `lockdown` 具体动作；其他 L4 动作未接。
 - 依赖仍有已记录的 high（见 DEPENDENCY-RISK）；1.0 正式版前需继续升级/替换。
 - 无公开 remote，GitHub Actions 未实际运行；CI workflow 与本地等价检查已通过。
