@@ -47,7 +47,7 @@
 
 ```text
 npm ci && npm test
-PENDING
+179 / 179 通过 / 0 失败 / 约 326 秒（commit 2f1e341）
 
 npm ci && AEGIS_SAFE_MODE=1 npm start
 curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31888/api/health

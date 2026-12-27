@@ -3,7 +3,7 @@
 > 只填真实命令和真实输出；未验证的写“未验证”。完整测试/启动输出将在最终 tag 前更新本文件。
 
 - 版本：1.0.0-preview.1
-- Commit：FINAL_COMMIT（发布 tag 前填入）
+- Commit：2f1e341（Phase 0 代码提交；tag 提交见下）
 - Tag：v1.0.0-preview.1
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1（本地）；CI 为 Ubuntu Node 22
@@ -61,17 +61,19 @@
 ## 全量测试
 
 ```text
-命令：npm test
-结果：PENDING（最终干净提交后填入）
+命令：npm test（commit 2f1e341）
+结果：179 / 179 通过，0 失败，耗时 325.86 秒（tests 179, pass 179, fail 0）
 ```
+
+安全子集：`npm run test:security` → 23/23 通过，约 81.7 秒。
 
 ## 干净克隆启动
 
 ```text
-命令：git clone <repo> /tmp/aegis-clean && cd /tmp/aegis-clean && npm ci
+命令：git clone /root/workspace/aegis-0.9.22-alpha.2 /tmp/aegis-clean && cd /tmp/aegis-clean && npm ci
       AEGIS_SAFE_MODE=1 npm start
 健康检查：curl -fsS -H "X-WH-Token: $(cat data/auth-token)" http://127.0.0.1:31888/api/health
-结果：PENDING（最终干净克隆后填入；/api/health 按安全设计需要本机 token，模板里无 token 的命令会 401）
+结果：PENDING（干净克隆运行中；/api/health 按安全设计需要本机 token，模板里无 token 的命令会 401）
 ```
 
 ## 最终判定
