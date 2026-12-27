@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "0.9.22-alpha.1",
+  "version": "0.9.22-alpha.2",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -10,7 +10,8 @@
     "test": "node tests/run-tests.js",
     "mcp-server": "node mcp-server.js",
     "acp-server": "node acp-server.js",
-    "test:report": "node tests/report.mjs"
+    "test:report": "node tests/report.mjs",
+    "eval:50": "node scripts/run-50-task-eval.mjs"
   },
   "engines": {
     "node": ">=22.5"

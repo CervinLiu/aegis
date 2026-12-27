@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v0.9.22-alpha.2',
+        date: '2026-12-27',
+        items: [
+          '50 任务评估框架：15 编码/10 文档/10 研究/10 运维/5 多模态；npm run eval:50 -- --dry-run 静态校验；真实基线需模型 Key',
+          '新增 tests/86；保留内核契约、审计链、L4、单窗口 TaskDrawer 与 P0-P3 修复；测试 178',
+        ],
+      },
+      {
         version: 'v0.9.22-alpha.1',
         date: '2026-12-27',
         items: [
@@ -1349,6 +1357,14 @@
       },
     ],
     en: [
+      {
+        version: 'v0.9.22-alpha.2',
+        date: '2026-12-27',
+        items: [
+          '50-task evaluation framework: 15 code/10 docs/10 research/10 ops/5 multimodal; `npm run eval:50 -- --dry-run` static validation; real baseline needs model key',
+          'Added tests/86; keeps kernel contracts, audit chain, L4, TaskDrawer and P0-P3 fixes; 178 tests',
+        ],
+      },
       {
         version: 'v0.9.22-alpha.1',
         date: '2026-12-27',

@@ -124,7 +124,7 @@ import { listTargets } from './kernel/execution-target.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '0.9.22-alpha.1';
+const VERSION = '0.9.22-alpha.2';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -229,6 +229,18 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v0.9.22-alpha.2：50 任务评估框架（15 编码/10 文档/10 研究/10 运维/5 多模态）——evals/50-task-suite.json、validate.mjs、scripts/run-50-task-eval.mjs、npm run eval:50；无真实模型 Key 时仅静态校验，不伪造基线',
+        '新增 tests/86；保留 alpha.1 内核契约/审计链/L4、alpha.2 单窗口/模块/事件与 P0-P3 修复；测试总数 178',
+      ],
+      itemsEn: [
+        'v0.9.22-alpha.2: 50-task evaluation framework (15 code/10 docs/10 research/10 ops/5 multimodal) — evals/50-task-suite.json, validate.mjs, scripts/run-50-task-eval.mjs, npm run eval:50; static validation only without real model key (no fabricated baseline)',
+        'Added tests/86; keeps alpha.1 kernel/audit/L4, alpha.2 single-window/modules/events and P0-P3 fixes; 178 tests total',
+      ],
+    },
+    {
+      version: '0.9.22-alpha.1',
       date: '2026-12-27',
       itemsZh: [
         'v0.9.22-alpha.1：1.0 内核契约最小适配层——ModelGateway/AgentLoop/ContextEngine/ToolRuntime/PolicyEngine/Scheduler/MultiAgent/Artifacts + ExecutionTarget（local 真实可用；ssh/docker/cloud declared planned）',

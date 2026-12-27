@@ -1,0 +1,821 @@
+{
+  "name": "aegis-50-task-benchmark",
+  "version": "1.0",
+  "description": "50 tasks: 15 code, 10 docs, 10 research, 10 ops, 5 multimodal; fixed file-level verifier checks; requires a real model API key to run.",
+  "tasks": [
+    {
+      "id": "code-01",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 sum.js，导出 add(a,b) 并支持 node sum.js 2 3 输出 5。文件必须能被 node --check 通过。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/sum.js"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/sum.js",
+          "text": "add"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-02",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 fizzbuzz.js，1..15 输出 FizzBuzz 规则；保存文件。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/fizzbuzz.js"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/fizzbuzz.js",
+          "text": "Fizz"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-03",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 parse-csv.js，用纯 Node 解析简单 CSV 并打印行数；附一个示例 data.csv。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/parse-csv.js"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/code/data.csv"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-04",
+      "category": "code",
+      "prompt": "在 workspace/code 给已有工具写一个 Node 单元测试文件 test.mjs，至少包含 3 个断言。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/test.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/test.mjs",
+          "text": "assert"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-05",
+      "category": "code",
+      "prompt": "检查并修复 workspace/code/buggy.js（若不存在先创建），保证其中没有明显的未定义变量并写出修复说明 notes.md。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/buggy.js"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/code/notes.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-06",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 cli-args.js，解析 --name 和 --count 参数并打印结果。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/cli-args.js"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/cli-args.js",
+          "text": "--name"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-07",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 read-json.js，读取同目录 config.json 并打印 JSON 字段。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/read-json.js"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/read-json.js",
+          "text": "JSON"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-08",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 README.md，说明项目用途、运行方法与测试命令。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/README.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/README.md",
+          "text": "运行"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-09",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 retry.mjs，实现指数退避重试 3 次并带超时上限。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/retry.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/retry.mjs",
+          "text": "retry"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-10",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 debounce.mjs，实现 debounce(fn, ms) 并写一个最小示例。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/debounce.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/debounce.mjs",
+          "text": "setTimeout"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-11",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 http-handler.mjs，实现无依赖的 JSON HTTP handler（GET /health 返回 ok）。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/http-handler.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/http-handler.mjs",
+          "text": "health"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-12",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 email-validate.mjs，用正则校验邮箱并测试几个样例。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/email-validate.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/email-validate.mjs",
+          "text": "test"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-13",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 dedupe.mjs，按 id 对数组去重并保持顺序，附示例。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/dedupe.mjs"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/dedupe.mjs",
+          "text": "id"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-14",
+      "category": "code",
+      "prompt": "在 workspace/code 编写 types.ts，导出一个类型守卫 isUser(value): value is User，并用注释说明。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/types.ts"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/code/types.ts",
+          "text": "isUser"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "code-15",
+      "category": "code",
+      "prompt": "在 workspace/code 检查 package.json 的 scripts，补充一个 test 脚本并在 notes.md 说明改动（若文件不存在则创建）。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/code/package.json"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/code/notes.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-01",
+      "category": "docs",
+      "prompt": "在 workspace/docs 生成 quarterly-report.docx，包含标题、三节正文、结论；可用 create_docx。",
+      "checks": [
+        {
+          "type": "docx_openable",
+          "path": "workspace/docs/quarterly-report.docx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-02",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/budget.xlsx，包含 Sheet1 表格：项目、金额、总计，至少 4 行数据。",
+      "checks": [
+        {
+          "type": "xlsx_openable",
+          "path": "workspace/docs/budget.xlsx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-03",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/deck.pptx，至少 3 页：封面、问题、计划。",
+      "checks": [
+        {
+          "type": "pptx_openable",
+          "path": "workspace/docs/deck.pptx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-04",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/summary.pdf，包含标题和至少 3 段文字。",
+      "checks": [
+        {
+          "type": "pdf_openable",
+          "path": "workspace/docs/summary.pdf"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-05",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/landing.html，包含一个标题、一段说明和一个列表（不引用外部 CDN）。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/docs/landing.html"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/docs/landing.html",
+          "text": "<h"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-06",
+      "category": "docs",
+      "prompt": "在 workspace/docs/guide.md 写一份 300 字以上的安装与使用指南，包含代码块。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/docs/guide.md"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/docs/guide.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-07",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/report-with-header.docx，带页眉「aegis 报告」和正文。",
+      "checks": [
+        {
+          "type": "docx_openable",
+          "path": "workspace/docs/report-with-header.docx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-08",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/formula.xlsx，其中一个单元格使用显式公式 =SUM(B2:B4)。",
+      "checks": [
+        {
+          "type": "xlsx_openable",
+          "path": "workspace/docs/formula.xlsx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-09",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/outline.docx，包含分级标题与项目符号列表。",
+      "checks": [
+        {
+          "type": "docx_openable",
+          "path": "workspace/docs/outline.docx"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "docs-10",
+      "category": "docs",
+      "prompt": "生成 workspace/docs/data.csv 和 workspace/docs/data.html：CSV 至少 3 列 5 行，HTML 能展示同一表格。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/docs/data.csv"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/docs/data.html"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-01",
+      "category": "research",
+      "prompt": "调研 MCP（Model Context Protocol）的核心概念与两类传输方式，将带来源链接的 200 字摘要保存到 workspace/research/mcp.md。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/mcp.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/mcp.md",
+          "text": "来源"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-02",
+      "category": "research",
+      "prompt": "调研浏览器自动化中 Playwright 与 Puppeteer 的差异，写 workspace/research/browser.md，包含结论与来源。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/browser.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/browser.md",
+          "text": "结论"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-03",
+      "category": "research",
+      "prompt": "调研开源许可证 MIT 与 Apache-2.0 的差异，保存 workspace/research/license.md，至少列出 3 点。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/license.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/license.md",
+          "text": "Apache"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-04",
+      "category": "research",
+      "prompt": "调研 OAuth2 授权码 + PKCE 流程，写 workspace/research/oauth.md，说明 state/nonce 用途。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/oauth.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/oauth.md",
+          "text": "PKCE"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-05",
+      "category": "research",
+      "prompt": "调研 Ed25519 签名与重放攻击防护，写 workspace/research/ed25519.md，包含来源。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/ed25519.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/ed25519.md",
+          "text": "Ed25519"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-06",
+      "category": "research",
+      "prompt": "调研 Node.js 22 的 AsyncLocalStorage 用途，写 workspace/research/als.md，给一个最小示例。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/als.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/als.md",
+          "text": "AsyncLocalStorage"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-07",
+      "category": "research",
+      "prompt": "比较 MCP stdio 与 Streamable HTTP 传输，写 workspace/research/mcp-transports.md，含使用场景。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/mcp-transports.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/mcp-transports.md",
+          "text": "stdio"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-08",
+      "category": "research",
+      "prompt": "调研 SQLite WAL 与普通日志模式差异，写 workspace/research/sqlite.md，注明结论与来源。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/sqlite.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/sqlite.md",
+          "text": "WAL"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-09",
+      "category": "research",
+      "prompt": "调研 Docker 与 SSH 执行目标的隔离边界，写 workspace/research/targets.md，至少 3 行对比。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/targets.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/targets.md",
+          "text": "Docker"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "research-10",
+      "category": "research",
+      "prompt": "调研企业内网代理下的 SSRF 防护要点，写 workspace/research/ssrf.md，包含 DNS rebinding 说明。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/research/ssrf.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/research/ssrf.md",
+          "text": "DNS"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-01",
+      "category": "ops",
+      "prompt": "在 workspace/ops 建立 incoming/ processed/ 两个目录，并把一个示例文件 demo.txt 从 incoming 移动到 processed，最后写 report.md。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/processed/demo.txt"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/report.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-02",
+      "category": "ops",
+      "prompt": "在 workspace/ops 编写 backup-manifest.json，列出至少 3 个备份文件及 sha256 占位字段。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/backup-manifest.json"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/backup-manifest.json",
+          "text": "sha256"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-03",
+      "category": "ops",
+      "prompt": "在 workspace/ops 初始化一个 git 仓库，提交一个 README.md 并保存 git log 到 log.txt。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/README.md"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/log.txt"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-04",
+      "category": "ops",
+      "prompt": "在 workspace/ops 编写 healthcheck.sh，检查一个本地 URL 健康状态并打印 HTTP 码（只写脚本，不实际访问）。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/healthcheck.sh"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/healthcheck.sh",
+          "text": "curl"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-05",
+      "category": "ops",
+      "prompt": "在 workspace/ops 生成 cleanup-plan.md，列出临时文件清理范围、保留项与回滚步骤。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/cleanup-plan.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/cleanup-plan.md",
+          "text": "回滚"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-06",
+      "category": "ops",
+      "prompt": "在 workspace/ops 写 runbook.md：出现会话卡住时如何查看任务、取消任务与恢复服务，至少 4 步。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/runbook.md"
+        },
+        {
+          "type": "manual",
+          "label": "检查 runbook 可执行性"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-07",
+      "category": "ops",
+      "prompt": "在 workspace/ops 写 danger-audit.md，列出 3 个必须人类审批的高风险操作及理由。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/danger-audit.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/danger-audit.md",
+          "text": "审批"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-08",
+      "category": "ops",
+      "prompt": "在 workspace/ops 写 log-triage.md，描述如何从 tool_end/approval_required 事件定位失败原因。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/log-triage.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/log-triage.md",
+          "text": "approval"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-09",
+      "category": "ops",
+      "prompt": "在 workspace/ops 写 env-inventory.md，列出本机安全相关环境变量（不要写真实密钥）与建议默认值。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/env-inventory.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/env-inventory.md",
+          "text": "AEGIS"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "ops-10",
+      "category": "ops",
+      "prompt": "在 workspace/ops 写 key-rotation.md，说明 API Key 轮换、吊销与回滚流程。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/ops/key-rotation.md"
+        },
+        {
+          "type": "file_contains",
+          "path": "workspace/ops/key-rotation.md",
+          "text": "吊销"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "multimodal-01",
+      "category": "multimodal",
+      "prompt": "在 workspace/mm 生成 64x48 的 PNG 图片 solid.png（任意纯色），并写说明.md。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/solid.png"
+        },
+        {
+          "type": "image_probe",
+          "path": "workspace/mm/solid.png",
+          "minWidth": 64,
+          "minHeight": 48
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "multimodal-02",
+      "category": "multimodal",
+      "prompt": "在 workspace/mm 生成 320x200 的 PNG 图片 chart.png，包含至少 3 个色块或简单图形。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/chart.png"
+        },
+        {
+          "type": "image_probe",
+          "path": "workspace/mm/chart.png",
+          "minWidth": 300,
+          "minHeight": 180
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "multimodal-03",
+      "category": "multimodal",
+      "prompt": "在 workspace/mm 生成一张带中文标题的 400x240 PNG 海报.png，并写 caption.md 说明生成方式。",
+      "checks": [
+        {
+          "type": "image_probe",
+          "path": "workspace/mm/海报.png",
+          "minWidth": 400,
+          "minHeight": 240
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/caption.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "multimodal-04",
+      "category": "multimodal",
+      "prompt": "在 workspace/mm 生成两张 128x128 PNG 图片 a.png、b.png，并写出差异说明 diff.md。",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/a.png"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/b.png"
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/diff.md"
+        }
+      ],
+      "timeoutMs": 180000
+    },
+    {
+      "id": "multimodal-05",
+      "category": "multimodal",
+      "prompt": "在 workspace/mm 生成 512x512 的 PNG 缩略图 thumb.png，并写一份可访问性检查清单 checklist.md。",
+      "checks": [
+        {
+          "type": "image_probe",
+          "path": "workspace/mm/thumb.png",
+          "minWidth": 512,
+          "minHeight": 512
+        },
+        {
+          "type": "file_exists",
+          "path": "workspace/mm/checklist.md"
+        }
+      ],
+      "timeoutMs": 180000
+    }
+  ]
+}
