@@ -20,7 +20,8 @@
 2026-12-27 19:20 | Phase 2 token 预算 | A | tests/84：保留 system+最后一条，裁剪较早消息 | 估算非 tokenizer
 2026-12-27 19:20 | Phase 2 durable 重试/幂等 | A | tests/91：同 idempotencyKey 不重复；取消后可重试；retry 幂等 | resume 以 checkpoint/retry 为准，非完整 runner
 2026-12-27 19:20 | Phase 2 跨进程锁 | A | tests/90：两个进程并发写 30 条不丢 | 当前覆盖 durable tasks；其他状态文件未全部覆盖
-2026-12-27 19:20 | Phase 2 多代理原子认领 | A | tests/92：两个进程同时认领仅一个成功 | 每代理预算执行未做（B+）
+2026-12-27 19:20 | Phase 2 多代理原子认领 | A | tests/92：两个进程同时认领仅一个成功 | 每代理预算见 preview.3
+2026-12-27 19:35 | Phase 2 多代理预算/权限 | A | tests/93：maxTurns 预算阻止第二次模型调用；角色 read_only/read_write | preview.3
 ```
 
 ## Blocked（外部依赖，今晚不做）

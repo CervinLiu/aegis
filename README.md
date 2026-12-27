@@ -3,7 +3,7 @@
 本地优先的文档、代码与网页自主工作智能体。
 
 > **Status: developer preview / not production.**
-> 这是 `v1.0.0-preview.2`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
+> 这是 `v1.0.0-preview.3`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
 > 安全边界与未完成项见 [What's not here yet](#whats-not-here-yet) 和 [SECURITY.md](SECURITY.md)。
 
 ## What it is
@@ -51,6 +51,7 @@ curl -fsS -H "X-WH-Token: $(cat data/auth-token)" \
 - [x] 工具：文档读写、代码执行（安全模式下关闭）、网页/研究、MCP、调度器
 - [x] 单窗口 MVP：Session API + EventLog + TaskDrawer + ApprovalCard + ArtifactShelf（文件/产物入口）
 - [x] 模块契约：manifest + actions + health + permissions + enable/disable + audit；3 个示例模块（documents/research/browser）
+- [x] 多代理：角色只读/读写权限元数据 + 每代理 `maxTurns` 预算门禁；团队任务原子认领
 - [x] 审计：事件哈希链 + 关键操作审计日志（含模块启停）
 - [x] 安全模式：`AEGIS_SAFE_MODE=1` 默认收口高危路径
 - [x] 50 任务评估框架：固定 50 任务套件 + 校验器 + dry-run；**真实基线尚未运行**
@@ -116,7 +117,7 @@ bash scripts/release-check.sh --test --start
 ## Roadmap
 
 - `v1.0.0-preview.1`：P0 关闭、本地核心闭环、Session API、单窗口 TaskDrawer、模块契约。
-- `v1.0.0-preview.2`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
+- `v1.0.0-preview.3`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
 - `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 

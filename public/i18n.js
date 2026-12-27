@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-preview.3',
+        date: '2026-12-27',
+        items: [
+          '多代理每代理预算/权限：maxTurns 执行门禁；角色只读/读写元数据；tests/93',
+          '延续 preview.2：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量',
+        ],
+      },
+      {
         version: 'v1.0.0-preview.2',
         date: '2026-12-27',
         items: [
@@ -1373,6 +1381,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-preview.3',
+        date: '2026-12-27',
+        items: [
+          'Per-agent budget/permissions: maxTurns enforcement; role read-only/read-write metadata; tests/93',
+          'Carries preview.2: L4 lockdown, ConnectorHub echo mock, ExecutionTarget mocks, kernel increments',
+        ],
+      },
       {
         version: 'v1.0.0-preview.2',
         date: '2026-12-27',

@@ -33,6 +33,8 @@ function cleanRecord(a) {
     createdAt: a.createdAt || 0, lastActiveAt: a.lastActiveAt || 0,
     lastResult: String(a.lastResult || '').slice(0, 8000), lastError: String(a.lastError || '').slice(0, 1000),
     turns: a.turns || 0, queued: Array.isArray(a.queued) ? a.queued : [],
+    budget: { maxTurns: Math.max(0, Math.min(1000, Number(a.budget?.maxTurns) || 0)) },
+    permissions: Array.isArray(a.permissions) ? a.permissions.slice(0, 20) : [],
   };
 }
 
@@ -98,6 +100,10 @@ async function runTurn(agent, prompt) {
   const { runAgentTurn } = await import('../agent.js');
   const conv = await store.getConversation(agent.conversationId).catch(() => null);
   if (!conv) { agent.status = 'failed'; agent.lastError = '子代理会话不存在'; await save(); return; }
+  if (agent.budget?.maxTurns && (agent.turns || 0) >= agent.budget.maxTurns) {
+    agent.status = 'failed'; agent.lastError = `已达到子代理预算 maxTurns=${agent.budget.maxTurns}`;
+    await save(); notifyRuntime(agent, agent.status); return;
+  }
   const role = ROLES.includes(agent.role) ? agent.role : 'general';
   const readOnly = role !== 'general';
   const controller = new AbortController();
@@ -151,7 +157,7 @@ async function runTurn(agent, prompt) {
 }
 
 /** 启动持久子代理（立即返回；wait=true 时等待首轮完成） */
-export async function spawnAgent({ name = '', prompt = '', role = 'general', apiId = '', model = '', parentConversationId = '', parentDepth = 0, parentAgentId = '', wait = false, idle = false } = {}) {
+export async function spawnAgent({ name = '', prompt = '', role = 'general', apiId = '', model = '', parentConversationId = '', parentDepth = 0, parentAgentId = '', wait = false, idle = false, budget = {} } = {}) {
   await ensureLoaded();
   if (!idle && !String(prompt || '').trim()) throw new Error('prompt 不能为空');
   const r = ROLES.includes(String(role)) ? String(role) : 'general';
@@ -185,6 +191,8 @@ export async function spawnAgent({ name = '', prompt = '', role = 'general', api
     parentConversationId, parentAgentId: String(parentAgentId || ''),
     depth, status: 'running', model: conv.llmOverride?.model || '', apiId: conv.llmOverride?.apiId || '',
     createdAt: Date.now(), lastActiveAt: Date.now(), turns: 0, queued: [],
+    budget: { maxTurns: Math.max(0, Math.min(1000, Number(budget?.maxTurns) || 0)) },
+    permissions: r === 'general' ? ['read_write'] : ['read_only'],
   });
   cache.set(agent.id, agent);
   await save();

@@ -10,11 +10,11 @@
 | 工具运行时 | 2 | 2 | tests/84 ToolRuntime 适配层 | 完整 registry/schema 未重写 |
 | 编码工作流 | 2 | 2 | 现有编码测试 | 不追 Codex repo 级能力 |
 | 长时任务 | 2 | 2.5 | tests/91 retry/idempotency；tests/90 跨进程锁；tests/76 durable runtime | kill -9 resume 端到端未验；重试为派生任务 |
-| 多智能体 | 2 | 2.5 | tests/92 原子认领；现有角色只读/权限 | 每代理预算执行未做 |
+| 多智能体 | 2 | 2.5 | tests/92 原子认领；tests/93 每代理 maxTurns 预算/权限元数据 | 分工/跨代理协调仍有限 |
 | 连接器协议 | 2 | 2.5 | tests/88 ConnectorHub + echo mock 全生命周期 | 真实 OAuth 连接器 = C |
 | 产物共享 | 2 | 2 | 现有分享/产物测试 | 不追分享生态 |
 | 交互分发 | 1 | 2 | tests/83 Session API + TaskDrawer/ApprovalCard/ArtifactShelf | 浏览器 E2E 未做；外观/可访问性待验 |
 | 安全治理 | 1 | 2 | tests/77–80 P0；tests/87 L4 lockdown；P0-CLOSURE | 真实外部验收缺；其他 L4 动作未接 |
 | 可扩展性 | 2 | 2.5 | tests/82 manifest/health/permissions/enable-disable audit + 3 示例 | 签名安装/外部模块/市场未做 |
 
-**合计：27.0 / 36**（保守，不含外部因素）。preview.2 全量测试 185/185；干净克隆 185/185。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。
+**合计：27.0 / 36**（保守，不含外部因素）。preview.2 全量测试 185/185；干净克隆 185/185；preview.3 增 tests/93（待全量确认）。12 产品中位约 31.5，外部依赖项（真实 OAuth/SSH/Windows/50 任务/签名）今晚不做；不承诺 31.5。

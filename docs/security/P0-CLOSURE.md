@@ -2,9 +2,9 @@
 
 > 只填真实命令和真实输出；未验证的写“未验证”。完整测试/启动输出将在最终 tag 前更新本文件。
 
-- 版本：1.0.0-preview.2
+- 版本：1.0.0-preview.3
 - Commit：fe12f9f（Phase 1/2 代码提交）；88017a1（版本/干净克隆验证提交）；tag 指向最终证据文档提交
-- Tag：v1.0.0-preview.2（详见 `git tag`；preview.1 保留在 923c9a6）
+- Tag：v1.0.0-preview.3（详见 `git tag`；preview.1 @ 923c9a6、preview.2 @ 124fe2e 保留）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1（本地）；CI 为 Ubuntu Node 22
 - 日期：2026-12-27

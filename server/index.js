@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-preview.2';
+const VERSION = '1.0.0-preview.3';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-27',
+      itemsZh: [
+        'v1.0.0-preview.3：多代理每代理预算/权限（maxTurns 执行门禁；角色只读/读写元数据）；新增 tests/93；其余延续 preview.2 的 L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks 与内核增量',
+      ],
+      itemsEn: [
+        'v1.0.0-preview.3: per-agent budget/permissions (maxTurns enforcement; read-only/read-write role metadata); tests/93; carries preview.2 L4 lockdown, ConnectorHub echo mock, ExecutionTarget mocks and kernel increments',
+      ],
+    },
+    {
+      version: '1.0.0-preview.2',
       date: '2026-12-27',
       itemsZh: [
         'v1.0.0-preview.2：L4 lockdown 本地动作（撤销全部令牌/配对码、轮换主令牌、关远程、二次确认、审计与回滚说明）；ConnectorHub 协议 v0 + echo mock 全生命周期；ExecutionTarget mock ssh/docker/cloud（超时/取消/产物）',
