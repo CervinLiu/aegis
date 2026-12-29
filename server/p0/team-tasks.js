@@ -45,6 +45,7 @@ export async function createTeamTask({ title = '', description = '', assignee = 
   if (!t) throw new Error('title 不能为空');
   const st = STATUSES.includes(String(status)) ? String(status) : 'pending';
   if (st === 'in_progress' && !String(assignee || '').trim()) throw new Error('in_progress 任务需要 assignee');
+  return withFileLock(path.join(getWorkspaceRoot(), 'teams', 'tasks.lock'), async () => {
   const tasks = await load();
   const task = {
     id: 'task_' + crypto.randomBytes(4).toString('hex'),
@@ -66,6 +67,7 @@ export async function createTeamTask({ title = '', description = '', assignee = 
   tasks.push(task);
   await save(tasks);
   return task;
+  });
 }
 
 
@@ -87,6 +89,7 @@ export async function claimTeamTask({ taskId = '', assignee = '', agentId = '' }
 }
 
 export async function updateTeamTask(id, patch = {}) {
+  return withFileLock(path.join(getWorkspaceRoot(), 'teams', 'tasks.lock'), async () => {
   const tasks = await load();
   const t = tasks.find((x) => x.id === String(id));
   if (!t) throw new Error('任务不存在：' + String(id));
@@ -113,6 +116,7 @@ export async function updateTeamTask(id, patch = {}) {
   t.updatedAt = Date.now();
   await save(tasks);
   return t;
+  });
 }
 
 export async function teamBoardSummary({ all = true } = {}) {

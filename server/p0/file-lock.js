@@ -24,6 +24,8 @@ async function isStale(lockDir, staleMs) {
   if (!owner) {
     try { const st = await fs.stat(lockDir); return Date.now() - st.mtimeMs > staleMs; } catch { return false; }
   }
+  // 同主机且 pid 已死：立即视为陈旧锁（崩溃接管不再等心跳过期）
+  if (owner.host === HOST && !pidAlive(Number(owner.pid))) return true;
   const last = Number(owner.heartbeatAt || owner.createdAt || 0);
   if (!last || Date.now() - last <= staleMs) return false;
   // 同主机且 pid 仍存活：即使心跳过期也不抢锁（避免把暂停中的活进程锁删掉）

@@ -57,6 +57,6 @@ test('文件锁心跳：A 长持有（> staleMs）不被 B 抢；A 崩溃后 B �
     await crashClosed;
     const t1 = Date.now();
     await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 5000 });
-    assert.ok(Date.now() - t1 >= 100, '等待 stale 清理后接管');
+    assert.ok(Date.now() - t1 < 3000, '崩溃后应快速接管（pid 已死）');
   } finally { await fs.rm(base, { recursive: true, force: true }); }
 });

@@ -42,8 +42,9 @@ test('kill -9 后从 checkpoint 续跑：子进程在工具后被杀，父进程
   let releaseSecond;
   const secondGate = new Promise((resolve) => { releaseSecond = resolve; });
   const mock = await startMockLlm(async (body, n) => {
-    if (n === 1) return { toolCalls: [{ id: 'k1', name: 'write_text_file', args: { path: 'workspace/kill9.md', content: 'survived-kill9' } }] };
-    if (n === 2) { await secondGate; return { content: 'should-not-arrive' }; }
+    const isResume = JSON.stringify(body.messages || []).includes('续跑任务');
+    if (n === 1 && !isResume) return { toolCalls: [{ id: 'k1', name: 'write_text_file', args: { path: 'workspace/kill9.md', content: 'survived-kill9' } }] };
+    if (!isResume) { await secondGate; return { content: 'should-not-arrive' }; }
     return { content: 'resumed-kill9-ok' };
   });
   const { saveConfig } = await import('../server/config.js');
@@ -70,6 +71,7 @@ test('kill -9 后从 checkpoint 续跑：子进程在工具后被杀，父进程
     assert.ok(cp && cp.lastTool === 'write_text_file', `kill 前应看到 step checkpoint；requests=${mock.requests.length} childOut=${childOut.slice(0,300)} childErr=${childErr.slice(0,500)}`);
     child.kill('SIGKILL');
     await closed;
+    releaseSecond();
     // 模拟进程重启：重新读取会话/检查点，用 resume 语义续跑
     const latest = await store.getConversation(conv.id);
     const message = await runAgentTurn({ conversation: latest, content: '', attachments: [], skipUserTurn: true, systemContext: '【续跑任务】\n请从中断处继续完成原始任务，不要重复已经完成的步骤。' });

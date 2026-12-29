@@ -96,7 +96,7 @@ async function refreshSessionTools(name, cfg, client) {
 async function connectOne(name, cfg) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const client = new Client(
-    { name: 'aegis', version: '1.0.0-rc.2' },
+    { name: 'aegis', version: '1.0.0-rc.3' },
     {
       capabilities: { tools: { listChanged: true }, elicitation: {} },
       // 服务端发 notifications/tools/list_changed 时自动刷新该服务器工具列表并重建动态工具

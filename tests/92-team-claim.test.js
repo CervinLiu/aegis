@@ -29,3 +29,22 @@ test('team task 原子认领：两个并发进程只有一个成功', async () =
     assert.equal(tasks.find((x) => x.id === t.id).status, 'in_progress');
   } finally { await fs.rm(dataDir, { recursive: true, force: true }); }
 });
+
+test('团队任务创建跨进程锁：两个进程同时创建各 10 条不丢', async () => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'aegis-teamcreate-'));
+  const ws = path.join(dataDir, 'ws');
+  process.env.WH_DATA_DIR = dataDir; process.env.WH_WORKSPACE_ROOT = ws;
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const mod = path.join(root, 'server/p0/team-tasks.js');
+    const code = (tag) => `import { createTeamTask } from ${JSON.stringify(mod)}; for (let i=0;i<10;i+=1) await createTeamTask({ title: '${tag}-'+i, status: 'pending' }); console.log('ok');`;
+    const run = (tag) => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', code(tag)], { env: { ...process.env, WH_DATA_DIR: dataDir, WH_WORKSPACE_ROOT: ws }, stdio: ['ignore', 'pipe', 'pipe'] });
+      let err = ''; child.stderr.on('data', (d) => (err += d)); child.on('error', reject); child.on('close', (c) => c === 0 ? resolve() : reject(new Error(err)));
+    });
+    await Promise.all([run('a'), run('b')]);
+    const { listTeamTasks } = await import('../server/p0/team-tasks.js');
+    const tasks = await listTeamTasks({ limit: 1000 });
+    assert.equal(tasks.length, 20, '两个进程各创建 10 条，应保留 20 条');
+  } finally { await fs.rm(dataDir, { recursive: true, force: true }); }
+});

@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.3',
+        date: '2026-12-29',
+        items: [
+          'ContextEngine：gpt-tokenizer 真实 token 计数；抽取式 compact（保留目标/验收/未完成/结论）；检索置信度/作用域边界',
+          '团队任务创建/更新跨进程文件锁（tests/99）；继承 rc.2 kill -9 恢复/跨进程会话锁与 rc.1 发布工程收尾',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.2',
         date: '2026-12-27',
         items: [
@@ -1397,6 +1405,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.3',
+        date: '2026-12-29',
+        items: [
+          'ContextEngine: gpt-tokenizer real token counts; extractive compact retaining goal/acceptance/unfinished/conclusion; retrieval confidence/scope bounds',
+          'Team task create/update cross-process file lock (tests/99); carries rc.2 kill -9 recovery/cross-process conversation lock and rc.1 release engineering',
+        ],
+      },
       {
         version: 'v1.0.0-rc.2',
         date: '2026-12-27',

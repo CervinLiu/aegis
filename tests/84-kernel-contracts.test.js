@@ -29,6 +29,14 @@ test('内核契约目录：8 接口方法齐全，ToolRuntime/ContextEngine/Poli
   assert.ok(tb.estimatedTokens <= 800, `estimated ${tb.estimatedTokens}`);
   assert.ok(tb.trimmed > 0);
   assert.equal(tb.messages[tb.messages.length - 1].content.startsWith('message-29-'), true);
+  // 真实 tokenizer（gpt-tokenizer）与 compact 抽取摘要
+  const { countTokens } = await import('gpt-tokenizer');
+  assert.equal(kernel.contextEngine.estimateTokens([{ role: 'user', content: 'hello world' }]), countTokens(JSON.stringify([{ role: 'user', content: 'hello world' }])));
+  const comp = await kernel.contextEngine.compact({ transcript: '目标：发布\n无关内容'.repeat(300) + '\n验收：health 200\n未完成：kill -9\n结论：通过', maxTokens: 200 });
+  assert.equal(comp.source, 'det-extractive');
+  assert.match(comp.summary, /目标：发布/);
+  assert.match(comp.summary, /未完成：kill -9/);
+  assert.ok(comp.tokens <= 200, `compact tokens ${comp.tokens}`);
   // PolicyEngine
   const pol = kernel.policyEngine.evaluate({ tool: 'delete_file' }, { conversationId: 'c_test' });
   assert.equal(pol.decision, 'ask');

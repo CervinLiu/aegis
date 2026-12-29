@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.2';
+const VERSION = '1.0.0-rc.3';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-29',
+      itemsZh: [
+        'v1.0.0-rc.3：ContextEngine 改用 gpt-tokenizer 真实计数 + 抽取式 compact/检索边界；团队任务创建/更新跨进程文件锁；新增 tests/99 并发创建；保留 rc.2 kill -9 恢复与跨进程会话锁',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.3: ContextEngine uses gpt-tokenizer for real token counts + extractive compact/retrieval bounds; team task create/update cross-process file lock; tests/99 concurrent creation; carries rc.2 kill -9 recovery and cross-process conversation lock',
+      ],
+    },
+    {
+      version: '1.0.0-rc.2',
       date: '2026-12-27',
       itemsZh: [
         'v1.0.0-rc.2：kill -9 自动恢复端到端回归（真实子进程 SIGKILL + step checkpoint 续跑）；withConversationLock 增加跨进程文件锁（两进程读改写同一会话不丢更新）；新增 tests/97–98',
