@@ -11,7 +11,7 @@
 ## Verification
 ```text
 npm ci && npm test
-（最终 tag 真实输出见 docs/security/P0-CLOSURE.md）
+194 / 194 通过 / 0 失败 / 约 579 秒（干净克隆 commit 84a783f）；安全子集 25/25（约 110 秒）；release-check --start PASS；health 200（version=1.0.0-rc.3）
 
 npm run test:security
 bash scripts/release-check.sh --start

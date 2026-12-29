@@ -1,4 +1,4 @@
-# 升级与回滚（v1.0.0-preview.3 → v1.0.0-rc.2）
+# 升级与回滚（v1.0.0-preview.3 → v1.0.0-rc.3）
 
 ## 升级
 1. 停止旧进程；备份 `data/`（含 `data/config.json`、`data/conversations/`、`data/workspace/`、`data/durable/`）和旧 release tag 的源码。
