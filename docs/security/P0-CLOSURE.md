@@ -1,15 +1,22 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.12）
+# P0 Closure — 发布前证据（v1.0.0-rc.13）
 
-- 版本：1.0.0-rc.12
-- Tag：v1.0.0-rc.12（tag 指向本证据文件所在提交；代码提交为 ebb7281）
-- 代码 Commit：`ebb7281`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.13
+- Tag：v1.0.0-rc.13（tag 指向本证据文件所在提交；代码提交为 123ba62）
+- 代码 Commit：`123ba62`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.11 → rc.12）
+## 本轮完成（rc.12 → rc.13）
+
+- 通用 OAuth2 连接器：state/PKCE/callback/token/refresh/授权 GET；token 0600+锁；本地 mock OAuth 测试（tests/125）。
+- AgentGroup 冲突自动裁决：规则优先/多数决/平局升级；持久化 adjudications + 群消息（tests/126）。
+- durable task/产物写入锁；takeover 快照锁（tests/41/75/76/91 回归）。
+- 模态焦点陷阱/焦点恢复/aria-live 播报（tests/123）。
+
+## rc.11 → rc.12 完成
 
 - 本地学习型 PPMI 共现 embedding：`mode=semantic/embedding` 使用共现词表向量；测试“规范/模板”共现命中（tests/109）。
 - `context_search` 历史事件上限 200000；20005 条事件测试仍找到最早 seq=1（tests/109）。
@@ -86,14 +93,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.12 clean clone commit ebb7281）
-结果：tests 228 / pass 228 / fail 0 / skipped 0
-耗时：596526.535035 ms（clean clone）；主工作树 547360.277187 ms
+命令：npm test（rc.13 clean clone commit 123ba62）
+结果：tests 230 / pass 230 / fail 0 / skipped 0
+耗时：537758.816724 ms（clean clone）；主工作树 601792.829190 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 61.02 秒
+结果：25/25 通过；耗时 64.87 秒
 ```
 
 ```text
@@ -102,11 +109,11 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 228/228；release-check --start 清理旧端口后 PASS；rc.12 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 230/230；release-check --start 清理旧端口后 PASS；rc.13 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
-- 本轮之后仍可能有非外部改进：学习型 embedding 是小型 PPMI 共现（非神经网络）；a11y 是自动化 axe+键盘，不是完整人工 WCAG/屏幕阅读器认证；群聊有轮次/成员/消息上限；真实 OAuth 数据源/外部 3D 模型未验证。
+- 本轮之后仍可能有非外部改进：OAuth2 是通用协议，未内置 Gmail/GitHub/Notion/飞书 provider 特化与真实凭证；学习型 embedding 是小型 PPMI 共现；a11y 是自动化测试不是人工 WCAG/屏幕阅读器认证；状态锁覆盖主要持久化状态，进程内单例由租约限制；真实外部 3D 模型未验证。
 
 - 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
 - Only Ask/AgentGroup 页面为最小版；AgentGroup 自动派发按顺序执行，不做自由群聊。
@@ -117,6 +124,6 @@ clean clone 228/228；release-check --start 清理旧端口后 PASS；rc.12 heal
 
 ## 最终判定
 
-- `[x]` rc.11 之后新增项已收口（学习型 PPMI embedding、200000 事件、多轮群聊、MCP state 锁、设置/任务抽屉 axe、键盘、路由审计）
-- `[x]` 全量 228、clean clone 228、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.12 之后新增项已收口（OAuth2 通用连接器、群冲突裁决、durable/takeover 锁、模态焦点陷阱/aria-live）
+- `[x]` 全量 230、clean clone 230、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
