@@ -26,4 +26,4 @@
 - 3D 预览依赖本机 three.js 静态资源；未做模型生成端到端（mock 保存/预览已测）。
 
 ## Verification
-主工作树：212/212 通过（741.3 秒）；安全子集 25/25；audit gate critical=0 high=0 moderate=6 low=1；release-check --start PASS；health 200（version=1.0.0-rc.6, browserAvailable=true）；clean clone 结果见 P0-CLOSURE。
+主工作树：212/212 通过（741.3 秒）；安全子集 25/25；audit gate critical=0 high=0 moderate=6 low=1；release-check --start PASS；health 200（version=1.0.0-rc.6, browserAvailable=true）；clean clone commit a47f919：212/212（约 515 秒）；release-check --start PASS；health 200。

@@ -1,8 +1,8 @@
 # P0 Closure — 发布前证据（v1.0.0-rc.6）
 
 - 版本：1.0.0-rc.6
-- Tag：v1.0.0-rc.6（tag 指向本证据文件所在提交；代码提交待最终 tag 后写入）
-- 代码 Commit：见最终 tag 的代码提交；clean clone 验证提交将在最终打包前更新
+- Tag：v1.0.0-rc.6（tag 指向本证据文件所在提交；代码提交为 a47f919）
+- 代码 Commit：`a47f919`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
@@ -28,9 +28,9 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.6；见最终 tag 的 clean clone 日志）
-结果：tests 212 / pass 212 / fail 0（提交前主工作树）
-耗时：741309.513352 ms（主工作树）
+命令：npm test（rc.6 clean clone commit a47f919）
+结果：tests 212 / pass 212 / fail 0 / skipped 0
+耗时：515011.825569 ms（clean clone）；主工作树 741309.513352 ms
 ```
 
 ```text
@@ -44,7 +44,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-见最终 tag 后更新；rc.6 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 212/212；release-check --start 清理旧端口后 PASS；rc.6 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -58,5 +58,5 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 ## 最终判定
 
 - `[x]` rc.5 之后列出的非外部项已实现/收口（含上述最小可验收版）
-- `[x]` 全量 212、clean clone、audit high=0、release-check PASS、bundle 校验
+- `[x]` 全量 212、clean clone 212、audit high=0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
