@@ -6,6 +6,12 @@ import { auditLog } from '../p0/audit-log.js';
 import { withFileLockSync } from '../p0/file-lock.js';
 
 const BUILTINS = {
+  webhook: {
+    id: 'webhook', name: 'HTTP Webhook Connector', version: '1.0.0', kind: 'connector',
+    auth: { type: 'apiKey' }, tools: [{ name: 'send', risk: 'L1', description: '向指定 https/http URL POST 文本；需要 token；SSRF 校验；本机/私网默认拒绝（测试可显式 WH_ALLOW_PRIVATE_FETCH=1）' }],
+    permissions: ['network.outbound'], health: { type: 'local', check: 'webhook-handler' }, configSchema: { type: 'object', properties: { url: { type: 'string' }, token: { type: 'string' } } },
+    builtIn: true, signature: 'builtin:fromalpha', checksum: '',
+  },
   echo: {
     id: 'echo', name: 'Echo Mock Connector', version: '1.0.0', kind: 'connector',
     auth: { type: 'none' }, tools: [{ name: 'echo', risk: 'L0', description: '原样返回输入文本（本地 mock，用于验证协议）' }],
@@ -100,7 +106,24 @@ export function healthConnector(id) {
   auditLog('connector.health', { connectorId: c.id, healthy, enabled: c.enabled }, { source: 'connector-hub' });
   return { ok: true, connectorId: c.id, healthy, enabled: c.enabled, type: c.health.type, installed: c.installed };
 }
-export function invokeConnector(id, action, args = {}) {
+async function invokeWebhook(args = {}) {
+  const url = String(args?.url || '').trim();
+  const text = String(args?.text ?? '').slice(0, 8000);
+  const token = String(args?.token || '').trim();
+  if (!url) return { ok: false, error: 'webhook 需要 url' };
+  if (!token) return { ok: false, error: 'webhook 需要 token（apiKey 授权）' };
+  try {
+    const { assertPublicUrl } = await import('../net-guard.js');
+    await assertPublicUrl(url);
+    const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ text, source: 'aegis-webhook' }), signal: AbortSignal.timeout(10000) });
+    const body = (await resp.text()).slice(0, 2000);
+    auditLog('connector.invoke', { connectorId: 'webhook', tool: 'send', status: resp.status, bytes: text.length }, { source: 'connector-hub' });
+    if (!resp.ok) return { ok: false, error: `webhook HTTP ${resp.status}: ${body.slice(0, 200)}` };
+    return { ok: true, result: { action: 'send', status: resp.status, body, connectorId: 'webhook', risk: 'L1' } };
+  } catch (err) { return { ok: false, error: 'webhook 调用失败：' + String(err?.message || err).slice(0, 300) }; }
+}
+
+export async function invokeConnector(id, action, args = {}) {
   const c = getConnector(id);
   if (!c || !c.installed) return { ok: false, error: '连接器未安装' };
   if (!c.enabled) return { ok: false, error: '连接器未启用' };
@@ -111,6 +134,9 @@ export function invokeConnector(id, action, args = {}) {
     const result = { action: 'echo', text: String(args?.text ?? '').slice(0, 4000), connectorId: c.id, risk: tool.risk };
     auditLog('connector.invoke', { connectorId: c.id, tool: tool.name }, { source: 'connector-hub' });
     return { ok: true, result };
+  }
+  if (c.id === 'webhook' && tool.name === 'send') {
+    return invokeWebhook(args);
   }
   return { ok: false, error: '该 connector 没有真实 handler（protocol mock only）' };
 }

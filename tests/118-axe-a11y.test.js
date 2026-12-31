@@ -14,7 +14,18 @@ test('axe-core WCAG 审计：首页无违规', { skip: exe ? false : 'no local C
   browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage'] });
   const page = await browser.newPage();
   await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForTimeout(800);
   await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
-  const res = await page.evaluate(async () => await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa'] } }));
-  assert.equal(res.violations.length, 0, JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  const runAxe = async () => page.evaluate(async () => await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa'] } }));
+  let res = await runAxe();
+  assert.equal(res.violations.length, 0, 'home-zh ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  await page.click('#languageBtn'); await page.waitForTimeout(800); await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
+  res = await runAxe();
+  assert.equal(res.violations.length, 0, 'home-en ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  for (const p of ['/groups.html', '/ask.html']) {
+    await page.goto(s.url + p, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
+    res = await runAxe();
+    assert.equal(res.violations.length, 0, p + ' ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  }
 });

@@ -34,10 +34,11 @@ test('AgentGroup 自动派发：3 成员各完成子任务，成员间群消息/
     r = await apiFetch(s, `/api/groups/${g.id}/tasks`, { method: 'POST', body: JSON.stringify({ title, assignee: who }) });
     assert.equal(r.status, 200);
   }
-  r = await apiFetch(s, `/api/groups/${g.id}/dispatch`, { method: 'POST', body: JSON.stringify({ maxTasks: 3 }) });
+  r = await apiFetch(s, `/api/groups/${g.id}/dispatch`, { method: 'POST', body: JSON.stringify({ maxTasks: 3, parallel: true }) });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.dispatched, 3);
   assert.equal(r.data.results.every((x) => x.ok), true, JSON.stringify(r.data));
+  assert.equal(r.data.parallel, true);
   r = await apiFetch(s, `/api/groups/${g.id}/review`, { method: 'POST', body: '{}' });
   assert.equal(r.data.review.tasks.completed, 3, JSON.stringify(r.data.review));
   assert.ok(r.data.review.members.every((m) => m.conversationId));

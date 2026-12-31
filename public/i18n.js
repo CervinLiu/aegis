@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.10',
+        date: '2026-12-31',
+        items: [
+          '真实 Webhook ExternalConnector；L4 release signing；AgentGroup 并行派发；axe 覆盖 ask/groups/英文首页',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.9',
         date: '2026-12-31',
         items: [
@@ -1450,6 +1457,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.10',
+        date: '2026-12-31',
+        items: [
+          'Real webhook ExternalConnector; L4 release signing; AgentGroup parallel dispatch; axe covers ask/groups/English home',
+        ],
+      },
       {
         version: 'v1.0.0-rc.9',
         date: '2026-12-31',

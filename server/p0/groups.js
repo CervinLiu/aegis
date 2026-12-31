@@ -93,15 +93,14 @@ export async function reviewGroup(groupId) {
 }
 
 /** 群任务自动派发：按 assignee 在成员独立会话里运行 AgentLoop，结果回写任务/群消息；有上限，不无限互聊 */
-export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = false } = {}) {
+export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = false, parallel = false } = {}) {
   const store = await import('../store.js');
   const { runAgentTurn } = await import('../agent.js');
   const g = await getGroup(groupId);
   const pending = g.tasks.filter((t) => t.status === 'pending').slice(0, Math.max(1, Math.min(8, Number(maxTasks) || 3)));
-  const out = [];
-  for (const task of pending) {
+  async function runOne(task) {
     const member = g.members.find((m) => m.name === task.assignee) || g.members.find((m) => m.name === 'alice') || g.members[0];
-    if (!member) { out.push({ taskId: task.id, ok: false, error: 'no_member' }); continue; }
+    if (!member) return { taskId: task.id, ok: false, error: 'no_member' };
     try {
       const conv = await store.getConversation(member.conversationId);
       const msg = await runAgentTurn({ conversation: conv, content: `【群任务 ${task.id}】${task.title}\n请先查看群线程，可用 group_messages/group_send_message 与其他成员就接口约定发消息；完成后在本次回复中给出结果与产物路径。`, attachments: [], emit: () => {}, systemContext: `【AgentGroup】群组ID: ${g.id}；你是成员 ${member.name}（角色 ${member.role}）；群线程：/api/groups/${g.id}/messages。只能通过群工具与其他成员协作，不直接读写他们的私有会话。` });
@@ -109,11 +108,13 @@ export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = 
       const artifacts = Array.isArray(msg?.files) ? msg.files.map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean) : [];
       await updateGroupTask(g.id, task.id, { status: 'completed', assignee: member.name, result: text, artifacts });
       await postGroupMessage(g.id, { sender: member.name, content: text || '（空回复）', artifactRefs: artifacts, threadId: task.id });
-      out.push({ taskId: task.id, ok: true, assignee: member.name, artifacts });
+      return { taskId: task.id, ok: true, assignee: member.name, artifacts };
     } catch (err) {
       try { await updateGroupTask(g.id, task.id, { status: 'failed', result: String(err?.message || err).slice(0, 1000) }); } catch { /* ignore */ }
-      out.push({ taskId: task.id, ok: false, error: String(err?.message || err).slice(0, 300) });
+      return { taskId: task.id, ok: false, error: String(err?.message || err).slice(0, 300) };
     }
   }
-  return { ok: out.every((r) => r.ok), dispatched: out.length, results: out };
+  const out = parallel ? await Promise.all(pending.map(runOne)) : [];
+  if (!parallel) for (const task of pending) out.push(await runOne(task));
+  return { ok: out.every((r) => r.ok), dispatched: out.length, parallel: Boolean(parallel), results: out };
 }

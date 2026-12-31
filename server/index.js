@@ -131,7 +131,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.9';
+const VERSION = '1.0.0-rc.10';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -236,6 +236,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.10：真实本地 HTTP Webhook ExternalConnector（token/SSRF/审计）；L4 release signing rotate/sign；AgentGroup 并行派发；axe WCAG 扩展到 ask/groups/英文首页；L4 共 11 动作',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.10: real local HTTP webhook ExternalConnector (token/SSRF/audit); L4 release signing rotate/sign; AgentGroup parallel dispatch; axe WCAG expanded to ask/groups/en home; 11 L4 actions',
+      ],
+    },
+    {
+      version: '1.0.0-rc.9',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.9：文件 API 强制 conversationId 作用域+前端传参；Group 成员群消息工具/派发使用；context_search 全量 flow 事件/更长工具输出；goal.criteria 结构化转可执行 verifier；readability/uuid/css-what 升级，audit 全 0；axe-core WCAG 首页 0 违规；L4 reset-permissions/clear-pairings/deny-pending-approvals；agents 状态锁',
@@ -1522,7 +1532,7 @@ app.post('/api/groups/:id/messages', requireCapability('chat.run'), async (req, 
 app.post('/api/groups/:id/tasks', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await createGroupTask(req.params.id, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.put('/api/groups/:id/tasks/:taskId', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await updateGroupTask(req.params.id, req.params.taskId, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/review', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, review: await reviewGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
-app.post('/api/groups/:id/dispatch', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await dispatchGroupTasks(req.params.id, { maxTasks: req.body?.maxTasks, autoApprove: req.body?.autoApprove })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/dispatch', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await dispatchGroupTasks(req.params.id, { maxTasks: req.body?.maxTasks, autoApprove: req.body?.autoApprove, parallel: req.body?.parallel === true })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 
 // Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
 const sessionMessageIdempotency = new Map();
@@ -1661,7 +1671,7 @@ app.post('/api/l4/:action', requireCapability('remote.enable'), async (req, res,
   const action = String(req.params.action || '');
   if (!L4_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: '未知 L4 动作' });
   try {
-    const r = await performL4Action(action, { challengeId: req.body?.challengeId || '', phrase: req.body?.phrase || '', actor: req.auth?.name || req.auth?.role || 'admin' });
+    const r = await performL4Action(action, { challengeId: req.body?.challengeId || '', phrase: req.body?.phrase || '', actor: req.auth?.name || req.auth?.role || 'admin', payload: req.body?.payload || {} });
     if (!r.ok) return res.status(r.status || 400).json(r);
     if (action === 'lockdown' || action === 'rotate-root-token' || action === 'revoke-all-access') clearSessionCookie(res, { secure: isRemoteAccessEnabled() });
     res.json({ ...r, message: `L4 ${action} 已执行。` });
@@ -1722,7 +1732,7 @@ app.post('/api/connector-hub/:id/enable', requireCapability('config.write'), (re
 app.post('/api/connector-hub/:id/disable', requireCapability('config.write'), (req, res) => connectorManage(req, res, disableConnector));
 app.delete('/api/connector-hub/:id', requireCapability('config.write'), (req, res) => connectorManage(req, res, uninstallConnector));
 app.get('/api/connector-hub/:id/health', (req, res) => { const r = healthConnector(req.params.id); if (!r.ok) return res.status(404).json(r); res.json(r); });
-app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), (req, res) => { const r = invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
+app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), async (req, res) => { const r = await invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
 
 // 模块合同（v0.9.21-alpha.1）：manifest/actions/permissions/health/enable/disable
 app.get('/api/modules', (req, res) => { res.json({ ok: true, modules: listModules() }); });

@@ -20,7 +20,7 @@ function same(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote', 'rotate-l4-keys', 'freeze-outbound', 'clear-pairings', 'deny-pending-approvals', 'reset-permissions'];
+export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote', 'rotate-l4-keys', 'freeze-outbound', 'clear-pairings', 'deny-pending-approvals', 'reset-permissions', 'rotate-release-key', 'sign-release'];
 export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } = {}) {
   prune();
   const act = L4_ACTIONS.includes(String(action)) ? String(action) : 'lockdown';
@@ -30,7 +30,7 @@ export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } 
   const expiresAt = Date.now() + Math.max(30000, Math.min(15 * 60 * 1000, Number(ttlMs) || TTL_MS));
   challenges.set(id, { phrase, expiresAt, attempts: 0, used: false, action: act });
   auditLog('l4.' + act + '.challenge', { challengeId: id, expiresAt, action: act }, { source: 'l4' });
-  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。', 'rotate-l4-keys': '轮换 L4 Ed25519 审批根密钥；旧 L4 签名全部失效。', 'freeze-outbound': '将 network/browser/mcp/process 门禁设为 deny，冻结外发/自动化。', 'clear-pairings': '只清空所有未使用配对码（不撤销 access tokens/主令牌）。', 'deny-pending-approvals': '拒绝当前所有待审批请求（不可恢复为已批）。', 'reset-permissions': '把 gates/等级恢复默认（可回滚为执行前记录）。' };
+  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。', 'rotate-l4-keys': '轮换 L4 Ed25519 审批根密钥；旧 L4 签名全部失效。', 'freeze-outbound': '将 network/browser/mcp/process 门禁设为 deny，冻结外发/自动化。', 'clear-pairings': '只清空所有未使用配对码（不撤销 access tokens/主令牌）。', 'deny-pending-approvals': '拒绝当前所有待审批请求（不可恢复为已批）。', 'reset-permissions': '把 gates/等级恢复默认（可回滚为执行前记录）。', 'rotate-release-key': '轮换本地 Ed25519 发布签名密钥；旧发布签名失效。', 'sign-release': '用本地发布密钥签名 payload（需 payload；返回 signature/publicKey）。' };
   return { risk: 'L4', action: act, challengeId: id, phrase, expiresAt, note: `二次确认：POST /api/l4/${act} {challengeId, phrase}。${notes[act] || ''}` };
 }
 
@@ -68,7 +68,7 @@ export async function performLockdown({ challengeId = '', phrase = '', actor = '
 export function resetLockdownChallengesForTests() { challenges.clear(); }
 
 /** L4 其他动作：rotate-root-token / revoke-all-access / disable-remote；与 lockdown 共用二次确认，绑定 action */
-export async function performL4Action(action, { challengeId = '', phrase = '', actor = 'admin' } = {}) {
+export async function performL4Action(action, { challengeId = '', phrase = '', actor = 'admin', payload = {} } = {}) {
   const act = String(action || '');
   if (act === 'lockdown') return performLockdown({ challengeId, phrase, actor });
   if (!L4_ACTIONS.includes(act)) return { ok: false, status: 400, error: '未知 L4 动作' };
@@ -93,6 +93,19 @@ export async function performL4Action(action, { challengeId = '', phrase = '', a
     const before = pendingPairings(); await revokeAllTokens(); clearPairings();
     const result = { ...base, revoked: 'all access tokens revoked; pairing codes cleared', pairingsCleared: before, rootTokenRotated: false, rollback: '旧 access tokens 无法恢复；重新在本机签发 access tokens；主令牌仍有效。' };
     auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'rotate-release-key') {
+    const { rotateReleaseKey } = await import('./release-signing.js');
+    const k = rotateReleaseKey();
+    const result = { ...base, fingerprint: k.fingerprint, rotatedAt: k.createdAt, rollback: '旧发布签名公钥失效；用新公钥重新签名与分发。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'sign-release') {
+    const { signReleasePayload } = await import('./release-signing.js');
+    if (!payload || typeof payload !== 'object' || !Object.keys(payload).length) return { ok: false, status: 400, error: 'sign-release 需要 payload' };
+    const signed = signReleasePayload(payload);
+    const result = { ...base, signed };
+    auditLog('l4.' + act, { ...base, payloadKeys: Object.keys(payload), signaturePrefix: String(signed.signature).slice(0, 16) }, { source: 'l4' }); return result;
   }
   if (act === 'clear-pairings') {
     const before = pendingPairings(); clearPairings();

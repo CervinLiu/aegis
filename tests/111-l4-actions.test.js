@@ -47,4 +47,12 @@ test('L4 动作：disable-remote、rotate-root-token、challenge 动作不匹配
   assert.equal(r.status, 200); const c6 = r.data;
   r = await apiFetch({ ...s, token: newToken }, '/api/l4/reset-permissions', { method: 'POST', body: JSON.stringify({ challengeId: c6.challengeId, phrase: c6.phrase }) });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.gates.network, 'allow');
+  // release signing
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/sign-release/challenge', { method: 'POST', body: '{}' });
+  assert.equal(r.status, 200); const c7 = r.data;
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/sign-release', { method: 'POST', body: JSON.stringify({ challengeId: c7.challengeId, phrase: c7.phrase, payload: { tag: 'v1.0.0-rc.9', sha256: 'abc' } }) });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(r.data.signed.signature);
+  const { verifyReleaseSignature } = await import('../server/p0/release-signing.js');
+  assert.equal(verifyReleaseSignature(r.data.signed), true);
 });
