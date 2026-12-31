@@ -1,15 +1,19 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.10）
+# P0 Closure — 发布前证据（v1.0.0-rc.11）
 
-- 版本：1.0.0-rc.10
-- Tag：v1.0.0-rc.10（tag 指向本证据文件所在提交；代码提交为 fe073d2）
-- 代码 Commit：`fe073d2`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.11
+- Tag：v1.0.0-rc.11（tag 指向本证据文件所在提交；代码提交为 4d04bf6）
+- 代码 Commit：`4d04bf6`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.9 → rc.10）
+## 本轮完成（rc.10 → rc.11）
+
+- 独立 root 应急身份角色：全部能力 + root.emergency；adminOnly 路径仍只认 admin；L4 只允许本机会话或 root；远程 admin 令牌 L4 403（tests/120）。
+
+## rc.9 → rc.10 完成
 
 - 真实本地 HTTP Webhook ExternalConnector：apiKey token、POST JSON、SSRF 校验、审计（tests/119）。
 - L4 本地发布签名：rotate-release-key、sign-release（Ed25519，独立密钥，可验签）（tests/111）。
@@ -71,14 +75,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.10 clean clone commit fe073d2）
-结果：tests 223 / pass 223 / fail 0 / skipped 0
-耗时：479977.983336 ms（clean clone）；主工作树 451806.445950 ms
+命令：npm test（rc.11 clean clone commit 4d04bf6）
+结果：tests 224 / pass 224 / fail 0 / skipped 0
+耗时：477852.798798 ms（clean clone）；主工作树 509188.597569 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 56.60 秒
+结果：25/25 通过；耗时 60.31 秒
 ```
 
 ```text
@@ -87,11 +91,11 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 223/223；release-check --start 清理旧端口后 PASS；rc.10 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 224/224；release-check --start 清理旧端口后 PASS；rc.11 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
-- 本轮之后仍可能有非外部改进：AgentGroup 已并行派发但非自由群聊；本地向量是 hashed-bigram 而非学习型 embedding；a11y 仅主要页面 axe 自动审计，不是完整人工 WCAG；根权限模型未独立建立；真实 OAuth 数据源/外部 3D 模型未验证。
+- 本轮之后仍可能有非外部改进：AgentGroup 并行派发但非无限自由群聊；本地向量是 hashed-bigram 而非学习型 embedding；a11y 仅主要页面 axe 自动审计，不是完整人工 WCAG；真实 OAuth 数据源/外部 3D 模型未验证。
 
 - 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
 - Only Ask/AgentGroup 页面为最小版；AgentGroup 自动派发按顺序执行，不做自由群聊。
@@ -102,6 +106,6 @@ clean clone 223/223；release-check --start 清理旧端口后 PASS；rc.10 heal
 
 ## 最终判定
 
-- `[x]` rc.9 之后新增项已收口（webhook ExternalConnector、L4 release signing、AgentGroup parallel、axe ask/groups/en）
-- `[x]` 全量 223、clean clone 223、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.10 之后新增项已收口（独立 root 应急身份、L4 本机/root 门禁、远程 admin 不可 L4）
+- `[x]` 全量 224、clean clone 224、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
