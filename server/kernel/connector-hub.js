@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getWorkspaceRoot } from '../p0/workspace.js';
 import { auditLog } from '../p0/audit-log.js';
+import { withFileLockSync } from '../p0/file-lock.js';
 
 const BUILTINS = {
   echo: {
@@ -15,13 +16,12 @@ const BUILTINS = {
 function stateFile() { return path.join(getWorkspaceRoot(), 'config', 'connector-hub.json'); }
 let cache = null;
 function load() {
-  if (cache) return cache;
   try { const raw = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); cache = raw && typeof raw === 'object' && raw.installed && typeof raw.installed === 'object' ? raw : { installed: {} }; } catch { cache = { installed: {} }; }
   if (!cache.installed) cache.installed = {};
   return cache;
 }
 function save() {
-  try { fs.mkdirSync(path.dirname(stateFile()), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify({ version: 1, installed: load().installed, updatedAt: Date.now() }, null, 2), 'utf8'); } catch { /* ignore */ }
+  try { fs.mkdirSync(path.dirname(stateFile()), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify({ version: 1, installed: (cache || load()).installed, updatedAt: Date.now() }, null, 2), 'utf8'); } catch { /* ignore */ }
 }
 function validateManifest(m) {
   const errors = [];
@@ -54,6 +54,7 @@ export function listConnectors() {
 }
 export function getConnector(id) { return listConnectors().find((c) => c.id === String(id || '')) || null; }
 export function installConnector(id, { manifest } = {}) {
+  return withFileLockSync(stateFile() + '.lock', () => {
   const key = String(id || manifest?.id || '').trim();
   const base = manifest || BUILTINS[key];
   if (!base) return { ok: false, error: '连接器 manifest 不存在（真实 OAuth 连接器尚未实现）' };
@@ -66,24 +67,31 @@ export function installConnector(id, { manifest } = {}) {
   save();
   auditLog('connector.install', { connectorId: m.id, name: m.name, auth: m.auth.type }, { source: 'connector-hub' });
   return { ok: true, connector: getConnector(m.id) };
+  });
 }
 export function enableConnector(id) {
+  return withFileLockSync(stateFile() + '.lock', () => {
   const st = load(); const rec = st.installed[String(id || '')];
   if (!rec) return { ok: false, error: '连接器未安装' };
   rec.enabled = true; save(); auditLog('connector.enable', { connectorId: id }, { source: 'connector-hub' });
   return { ok: true, connector: getConnector(id) };
+  });
 }
 export function disableConnector(id) {
+  return withFileLockSync(stateFile() + '.lock', () => {
   const st = load(); const rec = st.installed[String(id || '')];
   if (!rec) return { ok: false, error: '连接器未安装' };
   rec.enabled = false; save(); auditLog('connector.disable', { connectorId: id }, { source: 'connector-hub' });
   return { ok: true, connector: getConnector(id) };
+  });
 }
 export function uninstallConnector(id) {
+  return withFileLockSync(stateFile() + '.lock', () => {
   const st = load(); const key = String(id || '');
   if (!st.installed[key]) return { ok: false, error: '连接器未安装' };
   delete st.installed[key]; save(); auditLog('connector.uninstall', { connectorId: key }, { source: 'connector-hub' });
   return { ok: true, connectorId: key };
+  });
 }
 export function healthConnector(id) {
   const c = getConnector(id);

@@ -1,10 +1,8 @@
 // PDF.js 运行环境：Node 端使用 legacy 构建，并用 @napi-rs/canvas 提供 DOMMatrix/Path2D 等对象
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as napiCanvas from '@napi-rs/canvas';
 
-const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PDFJS_DIST = path.resolve(__dirname, '..', 'node_modules', 'pdfjs-dist');
 
@@ -17,17 +15,22 @@ export function pdfjsAssetOptions() {
   };
 }
 let pdfjsModule = null;
+let pdfjsPromise = null;
 
-export function getPdfjs() {
+export async function getPdfjs() {
   if (pdfjsModule) return pdfjsModule;
+  if (pdfjsPromise) return pdfjsPromise;
+  pdfjsPromise = (async () => {
   // 先补齐 PDF.js 渲染需要的浏览器全局对象
   globalThis.DOMMatrix = globalThis.DOMMatrix || napiCanvas.DOMMatrix;
   globalThis.DOMPoint = globalThis.DOMPoint || napiCanvas.DOMPoint;
   globalThis.DOMRect = globalThis.DOMRect || napiCanvas.DOMRect;
   globalThis.Path2D = globalThis.Path2D || napiCanvas.Path2D;
   globalThis.ImageData = globalThis.ImageData || napiCanvas.ImageData;
-  pdfjsModule = require('pdfjs-dist/legacy/build/pdf.js');
+  pdfjsModule = await import('pdfjs-dist/legacy/build/pdf.mjs');
   return pdfjsModule;
+  })();
+  return pdfjsPromise;
 }
 
 export function getCanvasModule() {

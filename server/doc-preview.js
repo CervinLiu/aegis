@@ -155,7 +155,7 @@ export function sanitizeDocxHtml(html) {
 /** 提取 PDF 文本 */
 export async function pdfExtractText(absPath, { maxPages = 100 } = {}) {
   const data = new Uint8Array(await fs.readFile(absPath));
-  const pdfjs = getPdfjs();
+  const pdfjs = await getPdfjs();
   const loadingTask = pdfjs.getDocument({
     data,
     useSystemFonts: true,

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,9 @@ export function toRelPath(absPath) {
 
 /** 文件接口/工具只允许访问这些数据子目录（config/conversations/approvals/auth-token 等一律不可达） */
 export const DATA_ALLOWED_ROOTS = ['uploads', 'workspace', 'cache', 'screenshots'];
+const projectRootStore = new AsyncLocalStorage();
+export function runWithProjectRoot(rootDir, fn) { return rootDir ? projectRootStore.run(String(rootDir), fn) : fn(); }
+export function getProjectRoot() { return projectRootStore.getStore() || ''; }
 
 function isPathInside(root, target) {
   const rel = path.relative(root, target);
@@ -72,6 +76,12 @@ export function resolveDataPath(relPath, { mustExist = false, allowedRoots = DAT
   let rel = relPath.trim().replace(/\\/g, '/');
   if (/^[a-zA-Z]:/.test(rel) || rel.startsWith('//')) {
     throw new HttpError(400, '请使用相对路径，例如 workspace/报告.docx 或 uploads/文件名');
+  }
+  // P0-08：项目会话的 workspace/ 映射到项目的 rootDir（默认 projects/<projectId>）；uploads 等仍全局
+  const projectRoot = String(getProjectRoot() || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (projectRoot && (rel === 'workspace' || rel.startsWith('workspace/'))) {
+    if (projectRoot.includes('..') || path.isAbsolute(projectRoot)) throw new HttpError(400, '项目工作目录非法');
+    rel = 'workspace/' + projectRoot + (rel === 'workspace' ? '' : rel.slice('workspace'.length));
   }
   const abs = path.resolve(DATA_DIR, rel);
   const relToData = path.relative(DATA_DIR, abs);
@@ -108,6 +118,17 @@ export function resolveDataPath(relPath, { mustExist = false, allowedRoots = DAT
     // 根目录尚未创建：目标若已存在必然经过了符号链接/异常路径；仅允许稍后新建（最近已存在祖先就是 DATA_DIR 本身）
     if (fs.existsSync(abs) || path.resolve(realTarget) !== path.resolve(realDataDir)) {
       throw new HttpError(403, '非法的文件路径（越界）');
+    }
+  }
+  // P0-08：项目会话还要保证真实目标仍在项目 rootDir 内，防止项目内 symlink 跳到其他项目/全局 workspace
+  if (projectRoot && top === 'workspace') {
+    const projAbs = path.join(DATA_DIR, 'workspace', projectRoot);
+    if (fs.existsSync(projAbs)) {
+      let realProj = projAbs;
+      try { realProj = fs.realpathSync(projAbs); } catch { throw new HttpError(403, '项目工作目录非法（越界）'); }
+      if (!isPathInside(realProj, realTarget)) throw new HttpError(403, '禁止访问该文件（不在项目工作目录内）');
+    } else if (!isPathInside(projAbs, abs)) {
+      throw new HttpError(403, '禁止访问该文件（不在项目工作目录内）');
     }
   }
   if (mustExist && !fs.existsSync(abs)) {

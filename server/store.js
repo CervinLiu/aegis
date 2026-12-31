@@ -34,6 +34,32 @@ function convFile(id) {
   if (!/^c_[a-zA-Z0-9]+$/.test(id)) throw new HttpError(400, '非法的会话 ID');
   return path.join(CONVERSATIONS_DIR, `${id}.json`);
 }
+function sidecarFile(id, kind) { return path.join(CONVERSATIONS_DIR, `${id}.${kind}.jsonl`); }
+async function readSidecar(file) {
+  try {
+    const raw = await fs.promises.readFile(file, 'utf8');
+    const out = [];
+    for (const line of raw.split('\n')) { if (!line.trim()) continue; try { out.push(JSON.parse(line)); } catch { /* ignore corrupt */ } }
+    return out;
+  } catch { return []; }
+}
+function isJsonPrefix(prev, next) {
+  if (prev.length > next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) if (JSON.stringify(prev[i]) !== JSON.stringify(next[i])) return false;
+  return true;
+}
+async function appendSidecar(file, prev, next) {
+  if (isJsonPrefix(prev, next)) {
+    const delta = next.slice(prev.length);
+    if (delta.length) await fs.promises.appendFile(file, delta.map((x) => JSON.stringify(x)).join('\n') + '\n', 'utf8');
+    return;
+  }
+  // 非追加变更（rewind/fork/编辑/裁剪）：原子重写侧边日志
+  const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
+  const body = next.map((x) => JSON.stringify(x)).join('\n') + (next.length ? '\n' : '');
+  await fs.promises.writeFile(tmp, body, 'utf8');
+  await fs.promises.rename(tmp, file);
+}
 
 export async function listConversations() {
   let files = [];
@@ -52,7 +78,7 @@ export async function listConversations() {
       title: conv.title || '新对话',
       createdAt: conv.createdAt || 0,
       updatedAt: conv.updatedAt || 0,
-      messageCount: (conv.messages || []).length,
+      messageCount: Number(conv.messageCount ?? (conv.messages || []).length) || 0,
       projectId: conv.projectId || '',
       projectName: conv.projectName || '',
     });
@@ -94,6 +120,10 @@ export async function getConversation(id) {
   const abs = convFile(id);
   const conv = await readJson(abs, null);
   if (!conv) throw new HttpError(404, '会话不存在');
+  if (conv.storageVersion === 2) {
+    conv.messages = await readSidecar(sidecarFile(id, 'messages'));
+    conv.llm = await readSidecar(sidecarFile(id, 'llm'));
+  }
   conv.messages ||= [];
   conv.llm ||= [];
   if (!conv.stats) {
@@ -154,16 +184,23 @@ async function trimConversationHistory(conv) {
 export async function saveConversation(conv) {
   conv.updatedAt = Date.now();
   await trimConversationHistory(conv);
-  await writeJsonAtomic(convFile(conv.id), conv);
+  const messages = Array.isArray(conv.messages) ? conv.messages : [];
+  const llm = Array.isArray(conv.llm) ? conv.llm : [];
+  const prevMessages = await readSidecar(sidecarFile(conv.id, 'messages'));
+  const prevLlm = await readSidecar(sidecarFile(conv.id, 'llm'));
+  await appendSidecar(sidecarFile(conv.id, 'messages'), prevMessages, messages);
+  await appendSidecar(sidecarFile(conv.id, 'llm'), prevLlm, llm);
+  // 元数据 JSON 只保存会话状态（不含完整消息），避免每轮整文件重写历史
+  const meta = { ...conv, storageVersion: 2, messageCount: messages.length, llmCount: llm.length };
+  delete meta.messages; delete meta.llm;
+  await writeJsonAtomic(convFile(conv.id), meta);
   return conv;
 }
 
 export async function deleteConversation(id) {
   const abs = convFile(id);
-  try {
-    await fs.promises.unlink(abs);
-  } catch {
-    /* 已删除 */
+  for (const file of [abs, sidecarFile(id, 'messages'), sidecarFile(id, 'llm'), abs.replace(/\.json$/, '.archive.jsonl')]) {
+    try { await fs.promises.unlink(file); } catch { /* 已删除 */ }
   }
 }
 

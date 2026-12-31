@@ -12,6 +12,7 @@ import {
   readJsonSync,
   writeJsonAtomic,
 } from './util.js';
+import { withFileLock } from './p0/file-lock.js';
 
 const DEFAULT_CONFIG = {
   llm: {
@@ -111,25 +112,25 @@ export function loadConfig({ force = false } = {}) {
 }
 
 export async function saveConfig(patch) {
-  const current = loadConfig();
-  const next = deepMerge(current, patch || {});
-  // 空 apiKey 表示保留旧值
-  if (patch?.llm && (patch.llm.apiKey === undefined || patch.llm.apiKey === '')) {
-    next.llm.apiKey = current.llm.apiKey;
-  }
-  // 服务商变化时自动带出默认协议
-  if (patch?.llm?.provider && !patch.llm.protocol) {
-    const { getProvider } = await import('./providers.js');
-    const preset = getProvider(patch.llm.provider);
-    if (preset) next.llm.protocol = preset.protocol;
-  }
-  if (!['openai', 'anthropic'].includes(next.llm.protocol)) next.llm.protocol = 'openai';
-  next.llm.temperature = clampNumber(next.llm.temperature, 0, 2, 0.7);
-  next.llm.maxTokens = clampNumber(next.llm.maxTokens, 64, 32768, 4096);
-  next.agent.maxToolRounds = clampNumber(next.agent.maxToolRounds, 1, 40, 12);
-  cached = next;
-  await writeJsonAtomic(CONFIG_FILE, next);
-  return next;
+  return withFileLock(CONFIG_FILE + '.lock', async () => {
+    // 锁内重新读盘，避免多进程同时 patch 后缓存覆盖
+    cached = null;
+    const current = loadConfig();
+    const next = deepMerge(current, patch || {});
+    if (patch?.llm && (patch.llm.apiKey === undefined || patch.llm.apiKey === '')) next.llm.apiKey = current.llm.apiKey;
+    if (patch?.llm?.provider && !patch.llm.protocol) {
+      const { getProvider } = await import('./providers.js');
+      const preset = getProvider(patch.llm.provider);
+      if (preset) next.llm.protocol = preset.protocol;
+    }
+    if (!['openai', 'anthropic'].includes(next.llm.protocol)) next.llm.protocol = 'openai';
+    next.llm.temperature = clampNumber(next.llm.temperature, 0, 2, 0.7);
+    next.llm.maxTokens = clampNumber(next.llm.maxTokens, 64, 32768, 4096);
+    next.agent.maxToolRounds = clampNumber(next.agent.maxToolRounds, 1, 40, 12);
+    await writeJsonAtomic(CONFIG_FILE, next);
+    cached = next;
+    return next;
+  });
 }
 
 function clampNumber(value, min, max, fallback) {

@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.5',
+        date: '2026-12-31',
+        items: [
+          '项目 rootDir 工作目录隔离；会话侧边 append-only 日志；项目/配置/模块/连接器跨进程锁',
+          '浏览器 E2E 发送消息；依赖升级后 audit high 15→5（剩余 cheerio/domutils/xlsx 链路已登记）',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.4',
         date: '2026-12-31',
         items: [
@@ -1413,6 +1421,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.5',
+        date: '2026-12-31',
+        items: [
+          'Project rootDir workspace isolation; append-only conversation sidecar logs; cross-process locks for projects/config/modules/connectors',
+          'Browser E2E send-message; dependency upgrades reduce audit high 15→5 (remaining cheerio/domutils/xlsx chain recorded)',
+        ],
+      },
       {
         version: 'v1.0.0-rc.4',
         date: '2026-12-31',

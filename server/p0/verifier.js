@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { DATA_DIR, resolveDataPath, toRelPath } from '../util.js';
+import { DATA_DIR, resolveDataPath, toRelPath, runWithProjectRoot } from '../util.js';
 import { runProcess } from './process.js';
 
 export const VERIFIER_TYPES = [
@@ -227,9 +227,14 @@ export function normalizeChecks(checks) {
 export async function runVerifier(checks, ctx = {}) {
   const startedAt = Date.now();
   const list = Array.isArray(checks) ? checks.slice(0, 30) : [];
+  let projectRoot = String(ctx.projectRoot || '');
+  if (!projectRoot && ctx.conversationId) {
+    try { const store = await import('../store.js'); const conv = await store.getConversation(ctx.conversationId); projectRoot = String(conv.projectRoot || ''); } catch { /* ignore */ }
+  }
   const results = [];
   for (let i = 0; i < list.length; i += 1) {
-    results.push(await verifyCheck(list[i], i, ctx));
+    const run = () => verifyCheck(list[i], i, ctx);
+    results.push(await (projectRoot ? runWithProjectRoot(projectRoot, run) : run()));
   }
   let status = 'passed';
   if (!results.length) status = 'needs_review';

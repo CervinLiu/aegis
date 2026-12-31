@@ -220,7 +220,7 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
       const { getProject } = await import('./p0/projects.js');
       const p = await getProject(conversation.projectId);
       if (p) {
-        projectContext = `【当前项目】${p.name}（${p.id}）${p.description ? `\n${p.description}` : ''}${p.instructions ? `\n【项目共享指令】\n${p.instructions}` : ''}${p.connectors?.length ? `\n【项目连接器】${p.connectors.join('、')}` : ''}${p.members?.length ? `\n【项目成员】${p.members.join('、')}` : ''}`;
+        projectContext = `【当前项目】${p.name}（${p.id}）${p.description ? `\n${p.description}` : ''}${p.instructions ? `\n【项目共享指令】\n${p.instructions}` : ''}${p.connectors?.length ? `\n【项目连接器】${p.connectors.join('、')}` : ''}${p.members?.length ? `\n【项目成员】${p.members.join('、')}` : ''}${p.rootDir ? `\n【项目工作目录】workspace/${p.rootDir}` : ''}`;
       }
     }
   } catch { /* ignore */ }

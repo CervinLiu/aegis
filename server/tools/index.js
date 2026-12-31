@@ -54,6 +54,7 @@ import verifierTools from './verifier.js';
 import { isEmergencyStopped } from '../p0/computer.js';
 import { isToolBlockedBySafeMode } from '../safe-mode.js';
 import { runWithAbortSignal } from '../p0/process.js';
+import { runWithProjectRoot } from '../util.js';
 import { moduleBlockingTool } from '../p0/modules.js';
 
 /** 工具组：懒加载模式下，模型先用 request_tools 加载一组再调用 */
@@ -275,7 +276,9 @@ export async function executeTool(name, args = {}, context = {}) {
     return { ok: false, result: `当前为只读角色，不允许调用工具：${name}（只允许读取/搜索/规划类工具）` };
   }
   try {
-    const outcome = await runWithAbortSignal(context.signal, () => tool.execute(args || {}, context));
+    const projectRoot = String(context.conversation?.projectRoot || '');
+    const invoke = () => runWithAbortSignal(context.signal, () => tool.execute(args || {}, context));
+    const outcome = await (projectRoot ? runWithProjectRoot(projectRoot, invoke) : invoke());
     if (!outcome || typeof outcome !== 'object') {
       return { ok: true, result: String(outcome ?? '') };
     }

@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.4';
+const VERSION = '1.0.0-rc.5';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +231,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.5：项目 rootDir 文件工具/verifier 隔离（tests/101）；会话消息/LLM 侧边 append-only JSONL（tests/102）；项目/配置/模块/连接器跨进程锁（tests/103）；浏览器 E2E 发送消息（tests/95 扩展）；ws/unzipper/image-size/parse5/htmlparser2/pdfjs 升级，audit high 15→5',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.5: project rootDir file-tool/verifier isolation (tests/101); append-only conversation sidecar logs (tests/102); cross-process locks for projects/config/modules/connectors (tests/103); browser send-message E2E; ws/unzipper/image-size/parse5/htmlparser2/pdfjs upgrades, audit high 15→5',
+      ],
+    },
+    {
+      version: '1.0.0-rc.4',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.4：按 rc.3 审阅修复 P0——flow 分段轮转/跨段哈希链/跨段 cursor；主循环接入 ContextEngine/tokenizer；全会话写 API 加锁；自动摘要写 summary.md；Linux/macOS/Playwright 浏览器探测与平台提示；移除 sessions 脚手架；kill -9 明确为手动续跑；移除失真的仓库 URL 占位',

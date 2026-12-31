@@ -81,3 +81,30 @@ export async function withFileLock(lockDir, fn, opts = {}) {
     } catch { /* ignore */ }
   }
 }
+
+// 同步进程锁：给 modules/connector-hub 这类同步状态写函数用；与 async withFileLock 共用 owner/mkdir 语义
+export function withFileLockSync(lockDir, fn, { timeoutMs = 5000, staleMs = 30000 } = {}) {
+  try { fsSync.mkdirSync(path.dirname(lockDir), { recursive: true }); } catch { /* ignore */ }
+  const deadline = Date.now() + Math.max(100, timeoutMs);
+  let acquired = false;
+  while (!acquired) {
+    try {
+      fsSync.mkdirSync(lockDir);
+      fsSync.writeFileSync(path.join(lockDir, 'owner'), JSON.stringify({ pid: process.pid, host: HOST, token: `${process.pid}-${crypto.randomBytes(4).toString('hex')}`, createdAt: Date.now(), heartbeatAt: Date.now() }), 'utf8');
+      acquired = true;
+    } catch (err) {
+      if (err?.code !== 'EEXIST') throw err;
+      let owner = null;
+      try { owner = JSON.parse(fsSync.readFileSync(path.join(lockDir, 'owner'), 'utf8')); } catch { /* ignore */ }
+      if (owner && owner.host === HOST && !pidAlive(Number(owner.pid))) {
+        try { fsSync.rmSync(lockDir, { recursive: true, force: true }); } catch { /* ignore */ }
+        continue;
+      }
+      if (Date.now() >= deadline) throw new Error('state lock timeout: ' + lockDir);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+  try { return fn(); } finally {
+    try { fsSync.rmSync(lockDir, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+}

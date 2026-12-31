@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
 import { auditLog } from './audit-log.js';
+import { withFileLockSync } from './file-lock.js';
 
 export const MODULE_MANIFEST_SCHEMA = 1;
 
 const MODULES = [
   {
-    id: 'tool.documents', name: 'Documents', version: '1.0.0-rc.4', kind: 'tool', entry: 'server/tools/docs.js',
+    id: 'tool.documents', name: 'Documents', version: '1.0.0-rc.5', kind: 'tool', entry: 'server/tools/docs.js',
     actions: [
       { name: 'create_docx', risk: 'L1' }, { name: 'create_xlsx', risk: 'L1' }, { name: 'create_pptx', risk: 'L1' },
       { name: 'create_pdf', risk: 'L1' }, { name: 'convert_document', risk: 'L2' }, { name: 'doc_find_replace', risk: 'L2' },
@@ -19,13 +20,13 @@ const MODULES = [
     builtIn: true, patterns: [/^(create_(docx|xlsx|pptx|pdf|html)|convert_document|doc_|docx_|xlsx_|pptx_|pdf_ops$)/],
   },
   {
-    id: 'tool.research', name: 'Research', version: '1.0.0-rc.4', kind: 'tool', entry: 'server/tools/web.js',
+    id: 'tool.research', name: 'Research', version: '1.0.0-rc.5', kind: 'tool', entry: 'server/tools/web.js',
     actions: [{ name: 'web_fetch', risk: 'L0' }, { name: 'web_search', risk: 'L0' }],
     permissions: ['network.outbound'], health: { type: 'local', check: 'tools-registered' }, configSchema: {},
     builtIn: true, patterns: [/^(web_fetch|web_search)$/],
   },
   {
-    id: 'tool.browser', name: 'Browser', version: '1.0.0-rc.4', kind: 'tool', entry: 'server/tools/browser.js',
+    id: 'tool.browser', name: 'Browser', version: '1.0.0-rc.5', kind: 'tool', entry: 'server/tools/browser.js',
     actions: [{ name: 'browser_open', risk: 'L2' }, { name: 'browser_snapshot', risk: 'L0' }, { name: 'browser_click', risk: 'L2' }, { name: 'browser_fill', risk: 'L1' }, { name: 'browser_evaluate', risk: 'L3' }],
     permissions: ['browser.control', 'network.outbound'], health: { type: 'local', check: 'tools-registered' }, configSchema: {},
     builtIn: true, patterns: [/^browser_/],
@@ -35,7 +36,7 @@ const MODULES = [
 function stateFile() { return path.join(getWorkspaceRoot(), 'config', 'modules.json'); }
 let stateCache = null;
 function loadState() {
-  if (stateCache) return stateCache;
+  // 每次读盘：多进程/本进程 API 修改后不会因旧缓存丢更新
   try {
     const raw = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
     stateCache = raw && typeof raw === 'object' && raw.enabled && typeof raw.enabled === 'object' ? raw.enabled : {};
@@ -45,7 +46,7 @@ function loadState() {
 function saveState() {
   try {
     fs.mkdirSync(path.dirname(stateFile()), { recursive: true });
-    fs.writeFileSync(stateFile(), JSON.stringify({ version: 1, enabled: loadState(), updatedAt: Date.now() }, null, 2), 'utf8');
+    fs.writeFileSync(stateFile(), JSON.stringify({ version: 1, enabled: (stateCache || loadState()), updatedAt: Date.now() }, null, 2), 'utf8');
   } catch { /* 状态写入失败不影响当前进程内存状态 */ }
 }
 export function resetModuleStateForTests() { stateCache = null; }
@@ -67,12 +68,14 @@ export function moduleHealth(id) {
 export function setModuleEnabled(id, enabled) {
   const mod = MODULES.find((m) => m.id === String(id || ''));
   if (!mod) return { ok: false, message: '模块不存在' };
-  const state = loadState();
-  const prev = state[mod.id] !== false;
-  state[mod.id] = Boolean(enabled);
-  saveState();
-  try { auditLog(enabled ? 'module.enable' : 'module.disable', { moduleId: mod.id, name: mod.name, previous: prev, enabled: Boolean(enabled) }, { source: 'module-registry' }); } catch { /* ignore */ }
-  return { ok: true, id: mod.id, enabled: Boolean(enabled) };
+  return withFileLockSync(stateFile() + '.lock', () => {
+    const state = loadState();
+    const prev = state[mod.id] !== false;
+    state[mod.id] = Boolean(enabled);
+    saveState();
+    try { auditLog(enabled ? 'module.enable' : 'module.disable', { moduleId: mod.id, name: mod.name, previous: prev, enabled: Boolean(enabled) }, { source: 'module-registry' }); } catch { /* ignore */ }
+    return { ok: true, id: mod.id, enabled: Boolean(enabled) };
+  });
 }
 /** 工具执行前的模块开关门禁；返回 null 表示允许 */
 export function moduleBlockingTool(toolName) {

@@ -3516,7 +3516,7 @@
       return;
     }
     try {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/build/pdf.worker.js';
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/build/pdf.worker.mjs';
     } catch (err) {
       // 忽略 worker 配置异常
     }

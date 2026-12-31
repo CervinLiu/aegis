@@ -41,3 +41,36 @@ test('浏览器 smoke：首页加载、TaskDrawer 可打开、无页面异常', 
   assert.match(text, /待审批|任务|文件/);
   assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
 });
+
+test('浏览器 E2E 交互：配置 mock 模型后发送消息并收到助手回复', { skip: exe ? false : 'no local Chromium executable' }, async (t) => {
+  const { chromium } = await import('playwright-core');
+  const http = await import('node:http');
+  const mock = http.createServer((req, res) => {
+    let raw = ''; req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' });
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'browser-e2e-ok' }, finish_reason: null }] })}\n\n`);
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 3, completion_tokens: 2 } })}\n\n`);
+      res.end('data: [DONE]\n\n');
+    });
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  mock.unref();
+  const baseUrl = `http://127.0.0.1:${mock.address().port}/v1`;
+  const s = await startTestServer({ WH_ALLOW_PRIVATE_FETCH: '1' });
+  let browser;
+  t.after(async () => { try { await browser?.close(); } catch { /* ignore */ } mock.close(); await s.stop(); });
+  const { apiFetch } = await import('./helpers.js');
+  let r = await apiFetch(s, '/api/config', { method: 'POST', body: JSON.stringify({ llm: { provider: 'custom', protocol: 'openai', baseUrl, apiKey: 'k', model: 'mock' }, agent: { planMode: false, autoApprove: false } }) });
+  assert.equal(r.status, 200);
+  browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e)));
+  await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.fill('#input', 'browser-e2e-question');
+  await page.click('#sendBtn');
+  await page.waitForFunction(() => document.querySelector('#messages')?.innerText.includes('browser-e2e-ok'), null, { timeout: 30000 });
+  assert.match(await page.locator('#messages').innerText(), /browser-e2e-ok/);
+  assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
+});

@@ -127,7 +127,7 @@ Write-Output 'DONE'
 
 /** 用 PDF.js + @napi-rs/canvas 把 PDF 页面渲染为 PNG，返回文件路径 */
 export async function renderPdfPages(absPath, { maxPages = 10, scale = 2 } = {}) {
-  const pdfjs = getPdfjs();
+  const pdfjs = await getPdfjs();
   const napi = getCanvasModule();
   const st = await fs.stat(absPath);
   if (st.size > MAX_PDF_BYTES) throw new Error(`PDF 过大（${Math.round(st.size / 1024 / 1024)}MB），OCR 上限 ${MAX_PDF_BYTES / 1024 / 1024}MB`);
