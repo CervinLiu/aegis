@@ -49,12 +49,14 @@ export async function addGroupMember(groupId, { name = '', role = 'member', maxT
 export async function postGroupMessage(groupId, { sender = '', content = '', mentions = [], threadId = '', artifactRefs = [] } = {}) {
   const g = await getGroup(groupId); const text = String(content || '').trim(); if (!text) throw new Error('消息不能为空');
   const who = String(sender || '').trim(); if (who && who !== 'user' && who !== 'system' && !g.members.some((m) => m.name === who)) throw new Error('发送者不是群成员');
-  const lines = await fs.readFile(msgFile(g.id), 'utf8').catch(() => '');
-  const count = lines.split('\n').filter(Boolean).length;
-  if (count >= g.maxMessages) throw new Error('群消息达到上限，停止发言（无无限互聊）');
-  const rec = { id: 'gm_' + crypto.randomBytes(4).toString('hex'), groupId: g.id, sender: who || 'user', content: text.slice(0, 4000), mentions: Array.isArray(mentions) ? mentions.map(String).slice(0, 12) : [], threadId: String(threadId || '').slice(0, 80), artifactRefs: Array.isArray(artifactRefs) ? artifactRefs.slice(0, 20) : [], ts: Date.now() };
-  await fs.mkdir(root(), { recursive: true }); await fs.appendFile(msgFile(g.id), JSON.stringify(rec) + '\n', 'utf8');
-  return rec;
+  return withFileLock(msgFile(g.id) + '.lock', async () => {
+    const lines = await fs.readFile(msgFile(g.id), 'utf8').catch(() => '');
+    const count = lines.split('\n').filter(Boolean).length;
+    if (count >= g.maxMessages) throw new Error('群消息达到上限，停止发言（无无限互聊）');
+    const rec = { id: 'gm_' + crypto.randomBytes(4).toString('hex'), groupId: g.id, sender: who || 'user', content: text.slice(0, 4000), mentions: Array.isArray(mentions) ? mentions.map(String).slice(0, 12) : [], threadId: String(threadId || '').slice(0, 80), artifactRefs: Array.isArray(artifactRefs) ? artifactRefs.slice(0, 20) : [], ts: Date.now() };
+    await fs.mkdir(root(), { recursive: true }); await fs.appendFile(msgFile(g.id), JSON.stringify(rec) + '\n', 'utf8');
+    return rec;
+  });
 }
 export async function listGroupMessages(groupId, { limit = 200 } = {}) {
   await getGroup(groupId); const raw = await fs.readFile(msgFile(String(groupId)), 'utf8').catch(() => '');

@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.20',
+        date: '2027-01-01',
+        items: [
+          '群消息跨实例锁；双实例并发写测试',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.19',
         date: '2027-01-01',
         items: [
@@ -1520,6 +1527,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.20',
+        date: '2027-01-01',
+        items: [
+          'Cross-instance group message lock; two-instance concurrent write test',
+        ],
+      },
       {
         version: 'v1.0.0-rc.19',
         date: '2027-01-01',

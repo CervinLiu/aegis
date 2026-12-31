@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.19';
+const VERSION = '1.0.0-rc.20';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.20：群消息写入跨实例锁；双实例并发 20 条消息不丢不坏测试',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.20: cross-instance locking for group message append; two-instance concurrent 20-message test',
+      ],
+    },
+    {
+      version: '1.0.0-rc.19',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.19：多实例 leader 故障接管（worker 晋升 + 启动 scheduler/auto-resume/channels）及测试',
