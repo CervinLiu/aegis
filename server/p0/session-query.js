@@ -50,20 +50,25 @@ export async function traceSession({ conversationId = '', event = '', limit = 20
 }
 
 
-/** P1-01：事件级上下文检索——当前会话的 flow 事件（user/tool/thinking/approval/verification）与归档消息，带 seq/citation */
-export async function searchContextEvents({ conversationId = '', query = '', limit = 20, includeArchive = true } = {}) {
+function bigrams(text) { const t = String(text || '').toLowerCase().replace(/\s+/g, ''); const out = []; if (t.length === 1) out.push(t); for (let i = 0; i < t.length - 1; i += 1) out.push(t.slice(i, i + 2)); return [...new Set(out)]; }
+function bigramScore(query, text) { const q = bigrams(query); if (!q.length) return 0; const t = new Set(bigrams(text)); let hit = 0; for (const g of q) if (t.has(g)) hit += 1; return hit / q.length; }
+/** P1-01：事件级上下文检索——当前会话的 flow 事件（user/tool/thinking/approval/verification）与归档消息，带 seq/citation；mode=semantic 用本地 bigram 相似 */
+export async function searchContextEvents({ conversationId = '', query = '', limit = 20, includeArchive = true, mode = 'lexical' } = {}) {
   const id = String(conversationId || '').trim();
   const q = String(query || '').trim();
   if (!id) throw new Error('conversationId 不能为空');
   if (!q) throw new Error('query 不能为空');
   const max = Math.max(1, Math.min(100, Number(limit) || 20));
+  const semantic = mode === 'semantic' || mode === 'hybrid';
   const events = await readTrajectory(id, { limit: 2000 });
   const hits = [];
   for (const e of events) {
     const text = JSON.stringify(e);
-    if (!text.toLowerCase().includes(q.toLowerCase())) continue;
-    hits.push({ source: 'event', conversationId: id, seq: e.seq, event: e.event || '', ts: e.ts || 0, segmentId: e.segmentId || '', snippet: snip(text, q, 110), citation: `${id}#event:${e.seq}` });
-    if (hits.length >= max * 3) break;
+    const lex = text.toLowerCase().includes(q.toLowerCase());
+    const score = semantic ? bigramScore(q, text) : (lex ? 1 : 0);
+    if (!lex && score < 0.3) continue;
+    hits.push({ source: 'event', conversationId: id, seq: e.seq, event: e.event || '', ts: e.ts || 0, segmentId: e.segmentId || '', score: Math.round(score * 100) / 100, snippet: snip(text, q, 110), citation: `${id}#event:${e.seq}` });
+    if (hits.length >= max * 12) break;
   }
   if (includeArchive) {
     try {
@@ -72,11 +77,14 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
       for (let i = 0; i < lines.length; i += 1) {
         let rec; try { rec = JSON.parse(lines[i]); } catch { continue; }
         const content = String(rec?.message?.content ?? '');
-        if (!content.toLowerCase().includes(q.toLowerCase())) continue;
-        hits.push({ source: 'archive', conversationId: id, seq: i + 1, event: rec.kind || 'archive', ts: rec.archivedAt || 0, segmentId: 'archive', snippet: snip(content, q, 110), citation: `${id}#archive:${i + 1}` });
+        const lex = content.toLowerCase().includes(q.toLowerCase());
+        const score = semantic ? bigramScore(q, content) : (lex ? 1 : 0);
+        if (!lex && score < 0.3) continue;
+        hits.push({ source: 'archive', conversationId: id, seq: i + 1, event: rec.kind || 'archive', ts: rec.archivedAt || 0, segmentId: 'archive', score: Math.round(score * 100) / 100, snippet: snip(content, q, 110), citation: `${id}#archive:${i + 1}` });
         if (hits.length >= max * 3) break;
       }
     } catch { /* no archive */ }
   }
-  return { conversationId: id, query: q, total: hits.length, hits: hits.slice(0, max) };
+  if (semantic) hits.sort((a, b) => b.score - a.score || b.ts - a.ts);
+  return { conversationId: id, query: q, mode: semantic ? 'semantic' : 'lexical', total: hits.length, hits: hits.slice(0, max) };
 }

@@ -53,4 +53,10 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.ok(sources.includes('archive'));
   assert.ok(r.data.hits.some((h) => h.event === 'assistant_reasoning'));
   assert.ok(r.data.hits.every((h) => h.citation));
+  // 语义相似：查询词不完全出现在原串，bigram 仍能命中
+  r = await executeTool('context_search', { query: '模板规范', conversationId: conv.id, limit: 10, mode: 'semantic' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(r.data.mode, 'semantic');
+  assert.ok(r.data.hits.some((h) => h.event === 'user_message' || /模板/.test(h.snippet)), '语义模式应命中模板事件');
+  assert.ok(r.data.hits.every((h) => typeof h.score === 'number'));
 });

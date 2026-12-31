@@ -35,7 +35,7 @@ export function moduleApprovalFor(m, actionRisk) {
 
 const MODULES = [
   {
-    id: 'tool.documents', name: 'Documents', version: '1.0.0-rc.6', kind: 'tool', entry: 'server/tools/docs.js', layer: 'execution', capabilities: ['read', 'write', 'execute'], auth: { type: 'none' }, risk: 'L1', signature: 'builtin:fromalpha', checksum: '',
+    id: 'tool.documents', name: 'Documents', version: '1.0.0-rc.7', kind: 'tool', entry: 'server/tools/docs.js', layer: 'execution', capabilities: ['read', 'write', 'execute'], auth: { type: 'none' }, risk: 'L1', signature: 'builtin:fromalpha', checksum: '',
     actions: [
       { name: 'create_docx', risk: 'L1' }, { name: 'create_xlsx', risk: 'L1' }, { name: 'create_pptx', risk: 'L1' },
       { name: 'create_pdf', risk: 'L1' }, { name: 'convert_document', risk: 'L2' }, { name: 'doc_find_replace', risk: 'L2' },
@@ -45,13 +45,13 @@ const MODULES = [
     builtIn: true, patterns: [/^(create_(docx|xlsx|pptx|pdf|html)|convert_document|doc_|docx_|xlsx_|pptx_|pdf_ops$)/],
   },
   {
-    id: 'tool.research', name: 'Research', version: '1.0.0-rc.6', kind: 'tool', entry: 'server/tools/web.js', layer: 'data', capabilities: ['read'], auth: { type: 'none' }, risk: 'L0', signature: 'builtin:fromalpha', checksum: '',
+    id: 'tool.research', name: 'Research', version: '1.0.0-rc.7', kind: 'tool', entry: 'server/tools/web.js', layer: 'data', capabilities: ['read'], auth: { type: 'none' }, risk: 'L0', signature: 'builtin:fromalpha', checksum: '',
     actions: [{ name: 'web_fetch', risk: 'L0' }, { name: 'web_search', risk: 'L0' }],
     permissions: ['network.outbound'], health: { type: 'local', check: 'tools-registered' }, configSchema: {},
     builtIn: true, patterns: [/^(web_fetch|web_search)$/],
   },
   {
-    id: 'tool.browser', name: 'Browser', version: '1.0.0-rc.6', kind: 'tool', entry: 'server/tools/browser.js', layer: 'execution', capabilities: ['read', 'execute'], auth: { type: 'none' }, risk: 'L2', signature: 'builtin:fromalpha', checksum: '',
+    id: 'tool.browser', name: 'Browser', version: '1.0.0-rc.7', kind: 'tool', entry: 'server/tools/browser.js', layer: 'execution', capabilities: ['read', 'execute'], auth: { type: 'none' }, risk: 'L2', signature: 'builtin:fromalpha', checksum: '',
     actions: [{ name: 'browser_open', risk: 'L2' }, { name: 'browser_snapshot', risk: 'L0' }, { name: 'browser_click', risk: 'L2' }, { name: 'browser_fill', risk: 'L1' }, { name: 'browser_evaluate', risk: 'L3' }],
     permissions: ['browser.control', 'network.outbound'], health: { type: 'local', check: 'tools-registered' }, configSchema: {},
     builtIn: true, patterns: [/^browser_/],

@@ -89,6 +89,11 @@ test('浏览器 E2E：上传附件 chip、缩略/下载按钮、基本可访问�
   await page.setInputFiles('#composerFileInput', { name: 'e2e-upload.txt', mimeType: 'text/plain', buffer: Buffer.from('browser-upload-content') });
   await page.waitForSelector('#attachChips .attach-chip', { timeout: 15000 });
   assert.match(await page.locator('#attachChips').innerText(), /e2e-upload\.txt/);
+  // 点击附件 chip 打开预览，再点击下载按钮，验证下载事件
+  await page.click('#attachChips .attach-chip');
+  await page.waitForSelector('#viewerDownloadBtn', { state: 'visible', timeout: 15000 });
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#viewerDownloadBtn')]);
+  assert.match(download.suggestedFilename(), /e2e-upload\.txt/);
   const a11y = await page.evaluate(() => ({
     lang: document.documentElement.lang,
     title: document.title,
@@ -100,4 +105,30 @@ test('浏览器 E2E：上传附件 chip、缩略/下载按钮、基本可访问�
   assert.ok(a11y.landmark, '应有 main/messages 地标');
   assert.equal(a11y.inputs, 0, '可见输入/按钮应有可访问名称');
   assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
+});
+
+
+test('浏览器 E2E 审批卡：触发写文件审批，点击允许后继续完成', { skip: exe ? false : 'no local Chromium executable' }, async (t) => {
+  const { chromium } = await import('playwright-core');
+  const http = await import('node:http');
+  const { apiFetch } = await import('./helpers.js');
+  const requests = [];
+  const mock = http.createServer((req, res) => { let raw=''; req.on('data',(c)=>raw+=c); req.on('end',()=>{ let b={}; try{b=JSON.parse(raw||'{}');}catch{} requests.push(b); const hasTool=(b.messages||[]).some((m)=>m.role==='tool'); res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8'}); if(!hasTool){res.write(`data: ${JSON.stringify({choices:[{delta:{tool_calls:[{index:0,id:'approve1',type:'function',function:{name:'write_text_file',arguments:JSON.stringify({path:'workspace/approval-e2e.txt',content:'approved-by-browser'})}}]},finish_reason:null}]})}\n\n`);res.write(`data: ${JSON.stringify({choices:[{delta:{},finish_reason:'tool_calls'}]})}\n\n`);}else{res.write(`data: ${JSON.stringify({choices:[{delta:{content:'approval-e2e-done'},finish_reason:null}]})}\n\n`);res.write(`data: ${JSON.stringify({choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:2,completion_tokens:2}})})\n\n`);} res.end('data: [DONE]\n\n'); }); });
+  await new Promise((r)=>mock.listen(0,'127.0.0.1',r)); mock.unref();
+  const s = await startTestServer();
+  let browser;
+  t.after(async()=>{ try{await browser?.close();}catch{} mock.close(); await s.stop(); });
+  let r = await apiFetch(s, '/api/config', { method: 'POST', body: JSON.stringify({ llm: { provider: 'custom', protocol: 'openai', baseUrl: `http://127.0.0.1:${mock.address().port}/v1`, apiKey: 'k', model: 'mock' }, agent: { planMode: false, autoApprove: false } }) });
+  assert.equal(r.status, 200);
+  browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+  const page = await browser.newPage();
+  const errors=[]; page.on('pageerror',(e)=>errors.push(String(e.message||e)));
+  await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.fill('#input', '给我写审批文件');
+  await page.click('#sendBtn');
+  await page.waitForSelector('.approval-card', { timeout: 30000 });
+  assert.match(await page.locator('.approval-card').innerText(), /write_text_file/);
+  await page.click('.approval-card [data-approval-act="allow"]');
+  await page.waitForFunction(() => document.querySelector('#messages')?.innerText.includes('approval-e2e-done'), null, { timeout: 30000 });
+  assert.equal(errors.length, 0, errors.join('; '));
 });

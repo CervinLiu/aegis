@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.7',
+        date: '2026-12-31',
+        items: [
+          '非外部边界收口：单实例租约、Only Ask/AgentGroup 页面、语义事件检索、审批卡/下载 E2E、3D 模型调用端到端',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.6',
         date: '2026-12-31',
         items: [
@@ -1429,6 +1436,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.7',
+        date: '2026-12-31',
+        items: [
+          'Non-external boundaries closed: single-instance lease, Only Ask/AgentGroup pages, semantic event search, approval/download E2E, native 3D model-call E2E',
+        ],
+      },
       {
         version: 'v1.0.0-rc.6',
         date: '2026-12-31',

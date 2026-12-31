@@ -107,6 +107,7 @@ import { securityScan } from './p0/security-scan.js';
 import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
 import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
 import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
+import { acquireSingleton } from './p0/singleton.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
 import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup } from './p0/groups.js';
 import { applyHeartbeat, heartbeatStatus } from './p0/heartbeat.js';
@@ -129,7 +130,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.6';
+const VERSION = '1.0.0-rc.7';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -234,6 +235,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.7：非外部边界收口——单实例运行时租约；Only Ask/AgentGroup 专属页面；context_search semantic bigram；浏览器审批卡点击与下载 E2E；mock 模型原生 3D 工具调用端到端；只读工具风险登记',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.7: non-external boundaries closed — single-instance runtime lease; dedicated Only Ask/AgentGroup pages; semantic bigram context_search; browser approval-card click and download E2E; mock-model native 3D tool-call E2E; read-only tool risk entries',
+      ],
+    },
+    {
+      version: '1.0.0-rc.6',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.6：未绑定会话也隔离到 sessions/<id>；L4 其他动作 rotate-root-token/revoke-all-access/disable-remote；剩余 high 依赖 5→0（domutils 兼容补丁、@e965/xlsx、htmlparser2/unzipper/pdfjs 等）；新增事件级 context_search、Only Ask、AgentGroup、四层模块、模型能力注册+3D 产物、Goal 背景/来源/Plan 锚点；浏览器 E2E 上传与可访问性',
@@ -3565,6 +3576,8 @@ function openBrowser(url) {
 }
 
 export async function startServer({ open = false } = {}) {
+  const lease = acquireSingleton('runtime');
+  if (!lease.ok) throw new Error(lease.error);
   const cfg = loadConfig();
   const workspaceRoot = ensureWorkspace();
   migrateLegacyData().catch((err) => console.warn('旧数据迁移失败：', err.message));
@@ -3661,6 +3674,7 @@ if (isMainModule) {
         } catch {
           /* ignore */
         }
+        try { lease.release(); } catch { /* ignore */ }
         server.close(() => process.exit(0));
         setTimeout(() => process.exit(0), 3000).unref();
       };

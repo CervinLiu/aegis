@@ -1,0 +1,5 @@
+const $=(id)=>document.getElementById(id);let askId='';
+$('parent').value=new URLSearchParams(location.search).get('parent')||'';
+async function api(path,opts={}){const r=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j;}
+$('create').onclick=async()=>{try{const r=await api('/api/sessions',{method:'POST',body:JSON.stringify({title:$('title').value||'Only Ask',kind:'ask',parentSessionId:$('parent').value.trim()})});askId=r.sessionId;$('msg').textContent='已创建 '+askId+'（readOnly='+r.readOnly+'）';}catch(e){$('msg').textContent='失败：'+e.message;}};
+$('send').onclick=async()=>{if(!askId){$('msg').textContent='请先创建 Only Ask 会话';return;}try{$('answer').textContent='思考中…';const r=await api('/api/sessions/'+askId+'/messages',{method:'POST',body:JSON.stringify({content:$('question').value})});$('answer').textContent=r.text||JSON.stringify(r);}catch(e){$('answer').textContent='失败：'+e.message;}};
