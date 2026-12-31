@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.18';
+const VERSION = '1.0.0-rc.19';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.19：多实例 leader 故障接管（worker 晋升 + 启动 scheduler/auto-resume/channels）及测试',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.19: multi-instance leader failover (worker promotion + scheduler/auto-resume/channels) and test',
+      ],
+    },
+    {
+      version: '1.0.0-rc.18',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.18：英文 groups/ask axe 0；OAuth state/路径/坏备份 fuzz；word2vec 混合 PPMI 语义命中；修复语言按钮覆盖',
@@ -3756,7 +3766,7 @@ export async function startServer({ open = false } = {}) {
   const lease = multi ? { ok: true, multi: true } : acquireSingleton('runtime');
   if (!lease.ok) throw new Error(lease.error);
   const cluster = multi ? acquireClusterLeader() : { ok: true, isLeader: true };
-  const isLeader = Boolean(cluster.ok);
+  let isLeader = Boolean(cluster.ok);
   const cfg = loadConfig();
   const workspaceRoot = ensureWorkspace();
   migrateLegacyData().catch((err) => console.warn('旧数据迁移失败：', err.message));
@@ -3773,21 +3783,12 @@ export async function startServer({ open = false } = {}) {
       server.headersTimeout = 120 * 1000;
       attachBrowserWebSocket(server);
       await writeRuntime({ port: actualPort, url, pid: process.pid, startedAt: Date.now(), version: VERSION });
-      // 启动自动恢复：多实例只由 leader 执行，避免重复续跑
-      if (isLeader) autoResumePending({ max: 5 }).catch(() => {}); else console.log('   多实例 worker：非 leader，跳过 auto-resume/scheduler/channels');
-      refreshMcpTools()
-        .then((st) => {
-          if (st.servers?.length) console.log(`   MCP 服务器：${st.servers.map((x) => `${x.name}=${x.status}`).join(', ')}，动态工具 ${st.toolCount} 个`);
-        })
-        .catch((err) => console.warn('MCP 初始化失败：', err?.message || err));
-      // 调度内核：多实例只由 leader 启动；worker 只提供 API
-      if (isLeader) initScheduler({
-        runAgentTurn,
-        createConversation: store.createConversation,
-        getConversation: store.getConversation,
-        store,
-      })
-        .then(async (st) => {
+      let leaderBooted = false;
+      const bootLeader = async () => {
+        if (leaderBooted) return; leaderBooted = true;
+        autoResumePending({ max: 5 }).catch(() => {});
+        try {
+          const st = await initScheduler({ runAgentTurn, createConversation: store.createConversation, getConversation: store.getConversation, store });
           console.log(`   调度器：${st.schedules} 个计划（启用 ${st.enabledSchedules}），${st.jobTypes.length} 个任务类型，${st.triggerTypes.length} 个触发器，并发上限 ${st.maxConcurrent}`);
           if (st.extensions?.loaded?.length) console.log(`   调度扩展：已加载 ${st.extensions.loaded.map((e) => e.file).join(', ')}`);
           try { const hb = await applyHeartbeat(); if (hb.enabled) console.log(`   主动助理 Heartbeat：每 ${hb.everyMin} 分钟` + (hb.channel ? `，推送 ${hb.channel}` : '')); } catch (e) { console.warn('Heartbeat 启动失败：', e?.message || e); }
@@ -3795,8 +3796,24 @@ export async function startServer({ open = false } = {}) {
           try { const rec = await recoverInterruptedTasks({ all: true }); if (rec.recovered) console.log(`   统一 durable 任务：启动恢复 ${rec.recovered} 个中断任务`); } catch (e) { console.warn('durable 任务恢复失败：', e?.message || e); }
           if (st.extensions?.errors?.length) console.warn('   调度扩展加载错误：', st.extensions.errors.map((e) => `${e.file}: ${e.error}`).join(' | '));
           if (st.extensions?.trusted === false) console.log('   调度扩展：工作区未信任，扩展模块未加载（受限模式）');
+        } catch (err) { console.warn('调度器初始化失败：', err?.message || err); }
+      };
+      refreshMcpTools()
+        .then((st) => {
+          if (st.servers?.length) console.log(`   MCP 服务器：${st.servers.map((x) => `${x.name}=${x.status}`).join(', ')}，动态工具 ${st.toolCount} 个`);
         })
-        .catch((err) => console.warn('调度器初始化失败：', err?.message || err));
+        .catch((err) => console.warn('MCP 初始化失败：', err?.message || err));
+      // 单实例建立后直接 boot；多实例 leader 直接 boot，worker 每 3s 尝试晋升（leader 进程死后接管）
+      if (isLeader) bootLeader();
+      else {
+        console.log('   多实例 worker：非 leader，等待 leader；提供 API，不启动 auto-resume/scheduler/channels');
+        if (multi) {
+          const promote = setInterval(() => {
+            const r = acquireClusterLeader();
+            if (r.ok) { isLeader = true; clearInterval(promote); console.log('   多实例 worker：leader 失效，已晋升为 leader'); bootLeader(); }
+          }, 3000); promote.unref?.();
+        }
+      }
       // 环境自检（异步，不阻塞启动）：缺失能力在日志中明确提示
       setTimeout(() => {
         auditEnvironment({ includeOffice: process.platform === 'win32', includeProbes: true })

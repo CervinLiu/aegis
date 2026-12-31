@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.19',
+        date: '2027-01-01',
+        items: [
+          '多实例 leader 故障接管：worker 晋升并启动后台任务',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.18',
         date: '2027-01-01',
         items: [
@@ -1513,6 +1520,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.19',
+        date: '2027-01-01',
+        items: [
+          'Multi-instance leader failover: worker promotion and background tasks',
+        ],
+      },
       {
         version: 'v1.0.0-rc.18',
         date: '2027-01-01',
