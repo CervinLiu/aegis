@@ -11,6 +11,12 @@ import { useIsolatedEnv, waitFor } from './helpers.js';
 
 const iso = useIsolatedEnv('wh-acp-');
 process.on('exit', () => iso.cleanup());
+function findFile(name) {
+  const roots = [path.join(iso.dataDir, 'workspace'), iso.workspaceRoot];
+  const walk = (dir) => { let entries = []; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; } for (const e of entries) { const abs = path.join(dir, e.name); if (e.isDirectory()) { const f = walk(abs); if (f) return f; } else if (e.name === name) return abs; } return null; };
+  for (const r of roots) { const f = walk(r); if (f) return f; } return null;
+}
+
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('ACP：initialize/session/new，流式消息，审批请求经 request_permission 后写文件', async (t) => {
@@ -84,11 +90,11 @@ test('ACP：initialize/session/new，流式消息，审批请求经 request_perm
   assert.equal(perm.params.sessionId, sessionId);
   assert.equal(perm.params.toolCall.kind, 'edit');
   assert.ok(perm.params.options.some((o) => o.optionId === 'allow'));
-  assert.ok(!fs.existsSync(path.join(iso.dataDir, 'workspace', 'acp-approved.txt')), '批准前不应写入');
+  assert.equal(findFile('acp-approved.txt'), null, '批准前不应写入');
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: perm.id, result: { outcome: { outcome: 'selected', optionId: 'allow' } } }) + '\n');
   r = await promptPromise;
   assert.equal(r.stopReason, 'end_turn');
-  assert.equal(fs.readFileSync(path.join(iso.dataDir, 'workspace', 'acp-approved.txt'), 'utf8'), 'acp-file');
+  const acpFile = findFile('acp-approved.txt'); assert.ok(acpFile, '批准后应写入会话 workspace'); assert.equal(fs.readFileSync(acpFile, 'utf8'), 'acp-file');
   assert.ok(notifications.some((x) => x.update?.sessionUpdate === 'tool_call'));
   assert.ok(notifications.some((x) => x.update?.sessionUpdate === 'tool_call_update' && x.update?.status === 'completed'));
   assert.ok(notifications.some((x) => /acp-approved/.test(x.update?.content?.text || '')));

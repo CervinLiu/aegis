@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
 import { appendGlobalFact, findDuplicateGlobalFacts, readGlobalFacts } from './trajectory.js';
+import { withFileLock } from './file-lock.js';
 
 const TRIGGER = /(记住|记一下|以后都?|以后不要|从今以后|我喜欢|我不喜欢|我偏好|我的偏好|我习惯|请始终|默认用|默认不要|别再|下次)/;
 const file = () => path.join(getWorkspaceRoot(), 'memory', 'candidates.json');
@@ -66,7 +67,10 @@ export async function listCandidates({ status = 'pending', limit = 100 } = {}) {
   return list.filter((c) => !status || c.status === status).slice(-Math.max(1, Math.min(500, Number(limit) || 100))).reverse();
 }
 
-export async function approveCandidate(id, { fact: overrideFact = '', tags = [], confidence, scope } = {}) {
+export async function approveCandidate(id, args = {}) {
+  return withFileLock(file() + '.lock', () => approveCandidateUnlocked(id, args));
+}
+async function approveCandidateUnlocked(id, { fact: overrideFact = '', tags = [], confidence, scope } = {}) {
   const list = await load();
   const c = list.find((x) => x.id === String(id));
   if (!c) throw new Error('候选不存在：' + String(id));
@@ -83,6 +87,7 @@ export async function approveCandidate(id, { fact: overrideFact = '', tags = [],
 }
 
 export async function rejectCandidate(id) {
+  return withFileLock(file() + '.lock', async () => {
   const list = await load();
   const c = list.find((x) => x.id === String(id));
   if (!c) throw new Error('候选不存在：' + String(id));
@@ -90,6 +95,7 @@ export async function rejectCandidate(id) {
   c.status = 'rejected'; c.updatedAt = Date.now();
   await save(list);
   return { candidate: c, previousStatus: was };
+  });
 }
 
 /** 记忆“做梦”：只输出整理建议，不自动修改；包含重复、过期、待确认候选统计 */

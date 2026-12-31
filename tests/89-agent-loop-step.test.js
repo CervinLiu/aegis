@@ -59,6 +59,6 @@ test('AgentLoop step 级落盘与取消：工具结束后 checkpoint 可见 last
   assert.ok(cp, '取消后应保留 checkpoint');
   assert.equal(cp.lastTool, 'write_text_file');
   assert.equal(cp.status, 'cancelled');
-  assert.ok(fs.existsSync(path.join(iso.workspaceRoot, 'step-check.md')) || fs.existsSync(path.join(iso.dataDir, 'workspace', 'step-check.md')));
+  assert.ok(fs.existsSync(path.join(iso.workspaceRoot, 'sessions', conv.id, 'step-check.md')) || fs.existsSync(path.join(iso.dataDir, 'workspace', 'sessions', conv.id, 'step-check.md')), '会话工具产物应在 sessions/<id>/ 下');
   mock.server.close();
 });

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLockSync } from './file-lock.js';
 
 export const GATE_NAMES = ['file_write', 'file_delete', 'network', 'credentials', 'browser', 'desktop', 'mcp', 'process', 'general'];
 export const DEFAULT_GATE_POLICIES = {
@@ -63,6 +64,7 @@ export function readGatePolicies() {
 
 /** 写入 gate 策略（合并到 permissions.json） */
 export function writeGatePolicies(patch = {}) {
+  return withFileLockSync(permissionsFilePath() + '.lock', () => {
   const raw = readRaw();
   const gates = readGatePolicies();
   for (const [name, value] of Object.entries(patch || {})) {
@@ -76,6 +78,7 @@ export function writeGatePolicies(patch = {}) {
     fs.writeFileSync(permissionsFilePath(), JSON.stringify(next, null, 2), 'utf8');
   } catch { /* ignore */ }
   return gates;
+  });
 }
 
 /** 评估某工具的动作门禁（返回 gate + policy；不读取风险等级） */

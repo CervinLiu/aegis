@@ -1,3 +1,9 @@
+# Dependency Risk（rc.6：high=0）
+
+- rc.6 将 audit gate 的 high 从 15 降到 0：升级 ws/unzipper/image-size/parse5/htmlparser2/pdfjs-dist，将 xlsx 替换为 `@e965/xlsx@0.20.3`，domutils 4 通过 `scripts/patch-deps.mjs` 补 `isTag` 兼容导出。
+- 当前 audit gate：critical=0 high=0 moderate=6 low=1。
+- 仍需关注 moderate/low；升级后回归见 P0-CLOSURE。
+
 # Dependency Risk Acceptance（依赖漏洞风险评估）
 
 日期：2026-12-27。生成环境：Linux arm64 / Node v24.22.3 / npm 11.19.1。

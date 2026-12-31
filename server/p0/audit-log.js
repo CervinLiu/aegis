@@ -49,6 +49,8 @@ export function auditLog(action, data = {}, { source = 'server' } = {}) {
       if (st.size > MAX_LOG_BYTES) fs.renameSync(filePath(), filePath() + '.1');
     } catch { /* 不存在或重命名失败忽略 */ }
     const entry = { ts: new Date().toISOString(), action, source, ...redactAuditData(data) };
+    // data.action 不能覆盖审计动作名（如 L4 result 的 action 字段）
+    if (data && Object.prototype.hasOwnProperty.call(data, 'action')) entry.action = action;
     fs.appendFileSync(filePath(), JSON.stringify(entry) + '\n', 'utf8');
   } catch {
     /* 日志失败不影响操作 */

@@ -74,3 +74,30 @@ test('浏览器 E2E 交互：配置 mock 模型后发送消息并收到助手回
   assert.match(await page.locator('#messages').innerText(), /browser-e2e-ok/);
   assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
 });
+
+test('浏览器 E2E：上传附件 chip、缩略/下载按钮、基本可访问性', { skip: exe ? false : 'no local Chromium executable' }, async (t) => {
+  const { chromium } = await import('playwright-core');
+  const s = await startTestServer();
+  let browser;
+  t.after(async () => { try { await browser?.close(); } catch { /* ignore */ } await s.stop(); });
+  browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message || e)));
+  await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForSelector('#composerFileInput', { state: 'attached', timeout: 15000 });
+  await page.setInputFiles('#composerFileInput', { name: 'e2e-upload.txt', mimeType: 'text/plain', buffer: Buffer.from('browser-upload-content') });
+  await page.waitForSelector('#attachChips .attach-chip', { timeout: 15000 });
+  assert.match(await page.locator('#attachChips').innerText(), /e2e-upload\.txt/);
+  const a11y = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    title: document.title,
+    inputs: [...document.querySelectorAll('input, textarea, button')].filter((el) => el.offsetParent !== null).map((el) => ({ label: el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent.trim() || el.placeholder || '' })).filter((x) => !x.label).length,
+    landmark: Boolean(document.querySelector('main, [role="main"], #messages')),
+  }));
+  assert.match(a11y.lang || '', /zh/i);
+  assert.ok(a11y.title.length > 0);
+  assert.ok(a11y.landmark, '应有 main/messages 地标');
+  assert.equal(a11y.inputs, 0, '可见输入/按钮应有可访问名称');
+  assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
+});

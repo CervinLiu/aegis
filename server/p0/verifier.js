@@ -229,7 +229,7 @@ export async function runVerifier(checks, ctx = {}) {
   const list = Array.isArray(checks) ? checks.slice(0, 30) : [];
   let projectRoot = String(ctx.projectRoot || '');
   if (!projectRoot && ctx.conversationId) {
-    try { const store = await import('../store.js'); const conv = await store.getConversation(ctx.conversationId); projectRoot = String(conv.projectRoot || ''); } catch { /* ignore */ }
+    try { const store = await import('../store.js'); const conv = await store.getConversation(ctx.conversationId); projectRoot = String(conv.projectRoot || `sessions/${conv.id}`); } catch { /* ignore */ }
   }
   const results = [];
   for (let i = 0; i < list.length; i += 1) {

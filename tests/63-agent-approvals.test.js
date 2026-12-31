@@ -8,6 +8,11 @@ import { useIsolatedEnv, sleep } from './helpers.js';
 
 const iso = useIsolatedEnv('wh-agentappr-');
 process.on('exit', () => iso.cleanup());
+function findFile(name) {
+  const bases = [path.join(iso.dataDir, 'workspace'), iso.workspaceRoot];
+  const walk = (dir) => { let entries = []; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; } for (const e of entries) { const abs = path.join(dir, e.name); if (e.isDirectory()) { const f = walk(abs); if (f) return f; } else if (e.name === name) return abs; } return null; };
+  for (const b of bases) { const f = walk(b); if (f) return f; } return null;
+}
 
 test('后台子代理审批：先进入待处理队列，批准后写入文件；拒绝时不执行', async () => {
   let mode = 'approve';
@@ -55,13 +60,13 @@ test('后台子代理审批：先进入待处理队列，批准后写入文件�
   assert.ok(approval, '应出现待审批交互（不再自动拒绝）');
   assert.equal(approval.tool, 'write_text_file');
   assert.match(approval.argsPreview, /agent-approved\.txt/);
-  assert.ok(!fs.existsSync(path.join(iso.dataDir, 'workspace', 'agent-approved.txt')), '批准前不应写入');
+  assert.equal(findFile('agent-approved.txt'), null, '批准前不应写入');
   r = await executeTool('agent_respond', { id: approval.id, decision: 'approve' }, { ...ctx, human: true });
   assert.equal(r.ok, true, r.result);
   r = await executeTool('wait_agent', { agent: 'approval-worker', timeoutMs: 20000 }, ctx);
   assert.equal(r.ok, true, r.result);
   assert.match(r.data.agent.lastResult, /approved-done/);
-  assert.equal(fs.readFileSync(path.join(iso.dataDir, 'workspace', 'agent-approved.txt'), 'utf8'), 'written-by-agent');
+  const approvedFile = findFile('agent-approved.txt'); assert.ok(approvedFile, '批准后应在会话 workspace 写入'); assert.equal(fs.readFileSync(approvedFile, 'utf8'), 'written-by-agent');
   // 拒绝路径
   mode = 'deny';
   r = await executeTool('subagent_spawn', { prompt: '写拒绝文件', name: 'deny-worker', role: 'general' }, ctx);
@@ -78,7 +83,7 @@ test('后台子代理审批：先进入待处理队列，批准后写入文件�
   r = await executeTool('wait_agent', { agent: 'deny-worker', timeoutMs: 20000 }, ctx);
   assert.equal(r.ok, true, r.result);
   assert.match(r.data.agent.lastResult, /denied-done/);
-  assert.ok(!fs.existsSync(path.join(iso.dataDir, 'workspace', 'agent-denied.txt')), '拒绝后不应写入');
+  assert.equal(findFile('agent-denied.txt'), null, '拒绝后不应写入');
   // 再次处理同一 id 应失败
   r = await executeTool('agent_respond', { id: denial.id, decision: 'approve' }, { ...ctx, human: true });
   assert.equal(r.ok, false);

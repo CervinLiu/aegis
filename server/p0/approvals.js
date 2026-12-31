@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../config.js';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLockSync } from './file-lock.js';
 import { evaluatePolicyGate, readGatePolicies } from './policy-gates.js';
 import { getMcpToolMeta } from './mcp-state.js';
 
@@ -263,6 +264,7 @@ function readPermissionsFile() {
 
 /** 写入权限镜像文件（与 config.json 的 autoApprove 保持同步） */
 export function writePermissionsFile(patch = {}) {
+  return withFileLockSync(permissionsFilePath() + '.lock', () => {
   const current = readPermissionsFile();
   const levels = { ...DEFAULT_PERMISSION_LEVELS, ...(current.levels || {}), ...(patch.levels || {}) };
   for (const k of Object.keys(levels)) {
@@ -281,6 +283,7 @@ export function writePermissionsFile(patch = {}) {
     /* ignore */
   }
   return next;
+  });
 }
 
 /** 生效的权限策略：autoApprove 以 config.json 为准，等级矩阵从 permissions.json 读取 */

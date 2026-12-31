@@ -40,6 +40,7 @@ import connectorTools from './connectors.js';
 import codeHostTools from './code-hosts.js';
 import playbookTools from './computer-playbooks.js';
 import sessionQueryTools from './session-query.js';
+import model3dTools from './model3d.js';
 import sandboxTools from './sandbox.js';
 import projectTools from './projects.js';
 import securityTools from './security.js';
@@ -81,7 +82,8 @@ export const TOOL_GROUPS = [
   { name: 'security', label: '安全/审查/CI', description: '静态安全扫描、AI 代码审查、CI 工作流生成', patterns: [/^security_scan$/, /^code_review_ai$/, /^ci_generate$/] },
   { name: 'sites', label: '本地站点发布', description: '发布/列出/删除本机静态站点', patterns: [/^site_/] },
   { name: 'eval', label: 'Agent 评测', description: '评测套件运行与独立断言判分', patterns: [/^eval_/] },
-  { name: 'memory', label: '记忆整理/会话检索', description: '记忆去重/合并/删除/做梦、跨会话检索与轨迹', patterns: [/^(memory_(dream|dedupe|merge|delete)|session_search|session_trace)$/] },
+  { name: 'memory', label: '记忆整理/会话检索', description: '记忆去重/合并/删除/做梦、跨会话检索与轨迹', patterns: [/^(memory_(dream|dedupe|merge|delete)|session_search|session_trace|context_search)$/] },
+  { name: 'model3d', label: '3D 产物', description: 'GLB/GLTF/OBJ/STL/opaque 产物保存与列表', patterns: [/^(model_3d_save|artifact_3d_list)$/] },
   { name: 'codehosts', label: '代码托管', description: 'GitHub PR/评论/checks 与 GitLab MR', patterns: [/^(github_|gitlab_)/] },
   { name: 'knowledge', label: '知识库', description: '本地知识库读写与列表', patterns: [/^knowledge_/] },
   { name: 'spec', label: '规格/任务', description: '规格与任务清单', patterns: [/^spec_/] },
@@ -123,7 +125,7 @@ const requestTools = {
   },
 };
 
-export const ALL_TOOLS = [...fileTools, ...docTools, ...webTools, ...browserTools, ...interactionTools, ...codeTools, ...codeProjectTools, ...anchorTools, ...computerTools, ...backgroundTools, ...subagentTools, ...mediaTools, ...mediaAiTools, ...mediaAdvancedTools, ...imageEditorTools, ...windowsTools, ...docEditTools, ...memoryTools, ...todoTools, ...extensionTools, ...codeRunTools, ...gitTools, ...docxBlockTools, ...pdfOpsTools, ...localSearchTools, ...repoMapTools, ...worktreeTools, ...knowledgeTools, ...specTools, ...schedulerTools, ...verifierTools, ...takeoverTools, ...codeLoopTools, ...xlsxEditTools, ...diagnosticsTools, ...pptxEditTools, ...docxImageTools, ...terminalTools, ...lspTools, ...agentTools, ...teamTaskTools, ...workflowTools, ...connectorTools, ...codeHostTools, ...playbookTools, ...sessionQueryTools, ...sandboxTools, ...projectTools, ...securityTools, ...siteTools, ...externalAgentTools, ...evalTools, requestTools];
+export const ALL_TOOLS = [...fileTools, ...docTools, ...webTools, ...browserTools, ...interactionTools, ...codeTools, ...codeProjectTools, ...anchorTools, ...computerTools, ...backgroundTools, ...subagentTools, ...mediaTools, ...mediaAiTools, ...mediaAdvancedTools, ...imageEditorTools, ...windowsTools, ...docEditTools, ...memoryTools, ...todoTools, ...extensionTools, ...codeRunTools, ...gitTools, ...docxBlockTools, ...pdfOpsTools, ...localSearchTools, ...repoMapTools, ...worktreeTools, ...knowledgeTools, ...specTools, ...schedulerTools, ...verifierTools, ...takeoverTools, ...codeLoopTools, ...xlsxEditTools, ...diagnosticsTools, ...pptxEditTools, ...docxImageTools, ...terminalTools, ...lspTools, ...agentTools, ...teamTaskTools, ...workflowTools, ...connectorTools, ...codeHostTools, ...playbookTools, ...sessionQueryTools, ...model3dTools, ...sandboxTools, ...projectTools, ...securityTools, ...siteTools, ...externalAgentTools, ...evalTools, requestTools];
 const TOOL_MAP = new Map(ALL_TOOLS.map((tool) => [tool.name, tool]));
 /** 动态工具（MCP 等外部注册） */
 const dynamicTools = new Map();
@@ -231,6 +233,8 @@ const READ_ONLY_EXTRA = new Set([
   'gitlab_mr_list',
   'session_search',
   'session_trace',
+  'context_search',
+  'session_trace',
   'memory_dream',
   'sandbox_status',
   'project_list',
@@ -276,7 +280,7 @@ export async function executeTool(name, args = {}, context = {}) {
     return { ok: false, result: `当前为只读角色，不允许调用工具：${name}（只允许读取/搜索/规划类工具）` };
   }
   try {
-    const projectRoot = String(context.conversation?.projectRoot || '');
+    const projectRoot = String(context.conversation?.projectRoot || (context.conversation?.id ? `sessions/${context.conversation.id}` : ''));
     const invoke = () => runWithAbortSignal(context.signal, () => tool.execute(args || {}, context));
     const outcome = await (projectRoot ? runWithProjectRoot(projectRoot, invoke) : invoke());
     if (!outcome || typeof outcome !== 'object') {

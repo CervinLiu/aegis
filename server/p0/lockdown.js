@@ -20,21 +20,25 @@ function same(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-export function createLockdownChallenge({ ttlMs = TTL_MS } = {}) {
+export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote'];
+export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } = {}) {
   prune();
+  const act = L4_ACTIONS.includes(String(action)) ? String(action) : 'lockdown';
   const id = 'l4c_' + crypto.randomBytes(10).toString('hex');
-  // 二次确认短语：人工抄写；一次性、5 分钟过期
-  const phrase = 'LOCKDOWN-' + crypto.randomBytes(4).toString('hex').toUpperCase();
+  const prefix = act === 'lockdown' ? 'LOCKDOWN' : act.toUpperCase().replace(/[^A-Z0-9]+/g, '-');
+  const phrase = prefix + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
   const expiresAt = Date.now() + Math.max(30000, Math.min(15 * 60 * 1000, Number(ttlMs) || TTL_MS));
-  challenges.set(id, { phrase, expiresAt, attempts: 0, used: false });
-  auditLog('l4.lockdown.challenge', { challengeId: id, expiresAt }, { source: 'l4' });
-  return { risk: 'L4', challengeId: id, phrase, expiresAt, note: '二次确认：POST /api/l4/lockdown {challengeId, phrase}。会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。' };
+  challenges.set(id, { phrase, expiresAt, attempts: 0, used: false, action: act });
+  auditLog('l4.' + act + '.challenge', { challengeId: id, expiresAt, action: act }, { source: 'l4' });
+  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。' };
+  return { risk: 'L4', action: act, challengeId: id, phrase, expiresAt, note: `二次确认：POST /api/l4/${act} {challengeId, phrase}。${notes[act] || ''}` };
 }
 
 export async function performLockdown({ challengeId = '', phrase = '', actor = 'admin' } = {}) {
   prune();
   const rec = challenges.get(String(challengeId));
   if (!rec) return { ok: false, status: 400, error: '挑战不存在/已过期/已使用（请重新申请）' };
+  if (rec.action && rec.action !== 'lockdown') return { ok: false, status: 400, error: '挑战动作不匹配' };
   if (!same(phrase, rec.phrase)) {
     rec.attempts += 1;
     if (rec.attempts >= 5) { rec.used = true; challenges.delete(String(challengeId)); }
@@ -62,3 +66,37 @@ export async function performLockdown({ challengeId = '', phrase = '', actor = '
   return result;
 }
 export function resetLockdownChallengesForTests() { challenges.clear(); }
+
+/** L4 其他动作：rotate-root-token / revoke-all-access / disable-remote；与 lockdown 共用二次确认，绑定 action */
+export async function performL4Action(action, { challengeId = '', phrase = '', actor = 'admin' } = {}) {
+  const act = String(action || '');
+  if (act === 'lockdown') return performLockdown({ challengeId, phrase, actor });
+  if (!L4_ACTIONS.includes(act)) return { ok: false, status: 400, error: '未知 L4 动作' };
+  prune();
+  const rec = challenges.get(String(challengeId));
+  if (!rec) return { ok: false, status: 400, error: '挑战不存在/已过期/已使用（请重新申请）' };
+  if ((rec.action || 'lockdown') !== act) return { ok: false, status: 400, error: '挑战动作不匹配' };
+  if (!same(phrase, rec.phrase)) {
+    rec.attempts += 1;
+    if (rec.attempts >= 5) { rec.used = true; challenges.delete(String(challengeId)); }
+    auditLog('l4.' + act + '.confirm_failed', { challengeId: String(challengeId), attempts: rec.attempts }, { source: 'l4' });
+    return { ok: false, status: 403, error: '确认短语不正确' };
+  }
+  rec.used = true; challenges.delete(String(challengeId));
+  const base = { ok: true, risk: 'L4', action: act, actor: String(actor) };
+  if (act === 'rotate-root-token') {
+    rotateAuthToken();
+    const result = { ...base, rotated: 'local auth token rotated; existing cookies/主令牌 invalid; access tokens unchanged', reauthRequired: true, needsRestart: false, rollback: '旧主令牌无法恢复；刷新页面用新主令牌重新认证；如需撤销 access tokens 请另执行 revoke-all-access。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'revoke-all-access') {
+    const before = pendingPairings(); await revokeAllTokens(); clearPairings();
+    const result = { ...base, revoked: 'all access tokens revoked; pairing codes cleared', pairingsCleared: before, rootTokenRotated: false, rollback: '旧 access tokens 无法恢复；重新在本机签发 access tokens；主令牌仍有效。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  // disable-remote
+  const cfg = loadConfig();
+  await saveConfig({ app: { ...(cfg.app || {}), remoteAccess: false, host: '127.0.0.1' } });
+  const result = { ...base, remoteAccess: false, host: '127.0.0.1', envRemoteOverride: process.env.WH_REMOTE_ACCESS === '1' ? 'WH_REMOTE_ACCESS=1 会在重启后继续强制远程访问；请先移除该环境变量' : '', rollback: '本机改回 config.app.host 或通过 /api/remote/enable 重新开启；先确认安全事件已处理。' };
+  auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+}

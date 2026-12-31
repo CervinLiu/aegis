@@ -105,7 +105,10 @@ import { auditLogPath } from './p0/audit-log.js';
 import { sandboxStatus } from './p0/sandbox.js';
 import { securityScan } from './p0/security-scan.js';
 import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
+import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
+import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
+import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup } from './p0/groups.js';
 import { applyHeartbeat, heartbeatStatus } from './p0/heartbeat.js';
 import { channelStatus, startChannels, stopChannels } from './p0/channels.js';
 import { runExtensionAudit } from './p0/extension-audit.js';
@@ -119,14 +122,14 @@ import { closePdfBrowser, findBrowserExecutable } from './edge.js';
 import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, denyInSafeMode, isRemoteAccessEnabled, clearSessionCookie } from './security.js';
 import { listModules, getModule, setModuleEnabled, moduleHealth } from './p0/modules.js';
 import { readTrajectoryPage, verifyTrajectoryChain } from './p0/trajectory.js';
-import { createLockdownChallenge, performLockdown } from './p0/lockdown.js';
+import { createLockdownChallenge, performLockdown, performL4Action, L4_ACTIONS } from './p0/lockdown.js';
 import { contractStatus } from './kernel/index.js';
 import { listTargets } from './kernel/execution-target.js';
 import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.5';
+const VERSION = '1.0.0-rc.6';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,6 +234,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.6：未绑定会话也隔离到 sessions/<id>；L4 其他动作 rotate-root-token/revoke-all-access/disable-remote；剩余 high 依赖 5→0（domutils 兼容补丁、@e965/xlsx、htmlparser2/unzipper/pdfjs 等）；新增事件级 context_search、Only Ask、AgentGroup、四层模块、模型能力注册+3D 产物、Goal 背景/来源/Plan 锚点；浏览器 E2E 上传与可访问性',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.6: unbound sessions isolated under sessions/<id>; L4 rotate-root-token/revoke-all-access/disable-remote; high dependencies 5→0 (domutils shim, @e965/xlsx, htmlparser2/unzipper/pdfjs); event-level context_search, Only Ask, AgentGroup, four-layer modules, model-capability registry + 3D artifacts, Goal background/sourceRefs/plan anchors; browser E2E upload/accessibility',
+      ],
+    },
+    {
+      version: '1.0.0-rc.5',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.5：项目 rootDir 文件工具/verifier 隔离（tests/101）；会话消息/LLM 侧边 append-only JSONL（tests/102）；项目/配置/模块/连接器跨进程锁（tests/103）；浏览器 E2E 发送消息（tests/95 扩展）；ws/unzipper/image-size/parse5/htmlparser2/pdfjs 升级，audit high 15→5',
@@ -987,6 +1000,7 @@ app.use(express.static(PUBLIC_DIR, { index: 'index.html', maxAge: 0 }));
 // 前端使用的两个第三方库（从 node_modules 直接提供，无需 CDN）
 app.use('/vendor/markdown-it', express.static(path.join(ROOT, 'node_modules/markdown-it'), { maxAge: 0 }));
 app.use('/vendor/pdfjs', express.static(path.join(ROOT, 'node_modules/pdfjs-dist'), { maxAge: 0 }));
+app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules/three'), { maxAge: 0 }));
 
 // ───────────────────────────── 上传配置 ─────────────────────────────
 
@@ -1449,6 +1463,25 @@ app.get('/api/memory/dream', async (req, res, next) => { try { res.json({ ok: tr
 app.get('/api/sessions/search', async (req, res, next) => { try { res.json({ ok: true, ...(await searchSessions({ query: req.query.q || '', limit: req.query.limit })) }); } catch (err) { next(err); } });
 app.get('/api/sessions/:id/trace', async (req, res, next) => { try { res.json({ ok: true, ...(await traceSession({ conversationId: req.params.id, event: req.query.event || '', limit: req.query.limit })) }); } catch (err) { next(err); } });
 
+
+
+// P1-05/06：模型能力注册 + 3D 产物注册/预览（GLB/GLTF/OBJ/STL/opaque）
+app.get('/api/model-capabilities', (req, res) => { const cfg = loadConfig(); res.json({ ok: true, capabilities: getModelCapabilities(cfg), registry: capabilityRegistry(), routes: { '3d': routeFor(cfg, '3d') } }); });
+app.get('/api/artifacts3d', async (req, res, next) => { try { res.json({ ok: true, artifacts: await listArtifacts3d(req.query.limit) }); } catch (err) { next(err); } });
+app.get('/api/artifacts3d/:id', async (req, res, next) => { try { const a = await getArtifact3d(req.params.id); if (!a) return res.status(404).json({ ok: false, error: '产物不存在' }); res.json({ ok: true, artifact: a }); } catch (err) { next(err); } });
+app.get('/api/artifacts3d/:id/preview', async (req, res, next) => { try { const a = await getArtifact3d(req.params.id); if (!a) return res.status(404).send('not found'); const html = await buildArtifact3dPreviewHtml(a); res.type('html').send(html); } catch (err) { next(err); } });
+
+// P1-04：AgentGroup（平等群组、独立成员会话、群线程、群任务板、群审）
+app.get('/api/groups', async (req, res, next) => { try { res.json({ ok: true, groups: await listGroups() }); } catch (err) { next(err); } });
+app.post('/api/groups', requireCapability('chat.run'), async (req, res, next) => { try { const g = await createGroup(req.body || {}); res.json({ ok: true, group: g }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.get('/api/groups/:id', async (req, res, next) => { try { res.json({ ok: true, group: await getGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/members', requireCapability('config.write'), async (req, res, next) => { try { res.json({ ok: true, group: await addGroupMember(req.params.id, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.get('/api/groups/:id/messages', async (req, res, next) => { try { res.json({ ok: true, messages: await listGroupMessages(req.params.id, { limit: req.query.limit }) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/messages', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, message: await postGroupMessage(req.params.id, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/tasks', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await createGroupTask(req.params.id, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.put('/api/groups/:id/tasks/:taskId', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await updateGroupTask(req.params.id, req.params.taskId, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/review', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, review: await reviewGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
+
 // Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
 const sessionMessageIdempotency = new Map();
 app.get('/api/sessions', async (req, res, next) => {
@@ -1465,14 +1498,18 @@ app.get('/api/sessions', async (req, res, next) => {
     }
     const status = String(req.query.status || '');
     if (status) items = items.filter((c) => String(c.status || 'idle') === status);
-    res.json({ ok: true, sessions: items.map((c) => ({ id: c.id, sessionId: c.id, title: c.title, projectId: c.projectId || null, createdAt: c.createdAt, updatedAt: c.updatedAt, status: c.status || 'idle' })), items });
+    res.json({ ok: true, sessions: items.map((c) => ({ id: c.id, sessionId: c.id, title: c.title, kind: c.kind || 'chat', parentSessionId: c.parentSessionId || '', projectId: c.projectId || null, createdAt: c.createdAt, updatedAt: c.updatedAt, status: c.status || 'idle' })), items });
   } catch (err) { next(err); }
 });
 app.post('/api/sessions', async (req, res, next) => {
   try {
-    const conv = await store.createConversation({ title: req.body?.title });
+    const kind = req.body?.kind === 'ask' ? 'ask' : 'chat';
+    const parentSessionId = String(req.body?.parentSessionId || '').trim();
+    let parent = null;
+    if (kind === 'ask') { if (!parentSessionId) return res.status(400).json({ ok: false, error: 'Only Ask 需要 parentSessionId' }); try { parent = await store.getConversation(parentSessionId); } catch { return res.status(404).json({ ok: false, error: '父会话不存在' }); } }
+    const conv = await store.createConversation({ title: req.body?.title || (kind === 'ask' ? 'Only Ask' : undefined), kind, parentSessionId, readOnly: kind === 'ask' });
     schedulerKernel.emitEvent('conversation.created', { conversationId: conv.id, title: conv.title }).catch(() => {});
-    res.json({ ok: true, sessionId: conv.id, projectId: conv.projectId || null, createdAt: conv.createdAt, session: publicConversation(conv), conversation: publicConversation(conv) });
+    res.json({ ok: true, sessionId: conv.id, kind: conv.kind || 'chat', parentSessionId: conv.parentSessionId || '', readOnly: Boolean(conv.readOnly), projectId: conv.projectId || null, createdAt: conv.createdAt, session: publicConversation(conv), conversation: publicConversation(conv) });
   } catch (err) { next(err); }
 });
 app.get('/api/sessions/:id/events', async (req, res, next) => {
@@ -1571,6 +1608,24 @@ app.post('/api/remote/enable', denyInSafeMode('远程访问'), requireCapability
   } catch (err) { next(err); }
 });
 // L4 具体本地动作：lockdown（撤销全部会话令牌 + 远程访问关闭 + 强制重新认证；二次确认）
+
+// L4 其他动作（与 lockdown 共用二次确认；动作绑定 challenge）
+app.post('/api/l4/:action/challenge', requireCapability('remote.enable'), (req, res) => {
+  const action = String(req.params.action || '');
+  if (!L4_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: '未知 L4 动作' });
+  try { res.json({ ok: true, ...createLockdownChallenge({ ttlMs: req.body?.ttlMs, action }) }); } catch (err) { res.status(500).json({ ok: false, error: String(err?.message || err) }); }
+});
+app.post('/api/l4/:action', requireCapability('remote.enable'), async (req, res, next) => {
+  const action = String(req.params.action || '');
+  if (!L4_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: '未知 L4 动作' });
+  try {
+    const r = await performL4Action(action, { challengeId: req.body?.challengeId || '', phrase: req.body?.phrase || '', actor: req.auth?.name || req.auth?.role || 'admin' });
+    if (!r.ok) return res.status(r.status || 400).json(r);
+    if (action === 'lockdown' || action === 'rotate-root-token' || action === 'revoke-all-access') clearSessionCookie(res, { secure: isRemoteAccessEnabled() });
+    res.json({ ...r, message: `L4 ${action} 已执行。` });
+  } catch (err) { next(err); }
+});
+
 app.post('/api/l4/lockdown/challenge', requireCapability('remote.enable'), (req, res) => {
   try { res.json({ ok: true, ...createLockdownChallenge({ ttlMs: req.body?.ttlMs }) }); } catch (err) { res.status(500).json({ ok: false, error: String(err?.message || err) }); }
 });
@@ -2009,10 +2064,16 @@ app.post('/api/conversations/:id/goal', async (req, res, next) => {
     }
     const text = String(body.text || '').trim();
     if (!text) throw new HttpError(400, '目标内容不能为空');
+    const sourceRefs = Array.isArray(body.sourceRefs) ? body.sourceRefs.slice(0, 50).map((x) => typeof x === 'string' ? { kind: 'file', ref: x.slice(0, 300) } : { kind: String(x?.kind || 'file').slice(0, 20), ref: String(x?.ref || x?.path || x?.url || '').slice(0, 500), sha256: String(x?.sha256 || '').slice(0, 64), note: String(x?.note || '').slice(0, 200) }).filter((x) => x.ref) : (conv.goal?.sourceRefs || []);
     conv.goal = {
       text: text.slice(0, 1000),
       criteria: Array.isArray(body.criteria) ? body.criteria.map(String).filter(Boolean).slice(0, 12) : [],
       status: ['active', 'done'].includes(body.status) ? body.status : 'active',
+      background: String(body.background ?? conv.goal?.background ?? '').slice(0, 4000),
+      sourceRefs,
+      planId: String(body.planId ?? conv.goal?.planId ?? '').slice(0, 80),
+      planSnapshot: String(body.planSnapshot ?? conv.goal?.planSnapshot ?? '').slice(0, 12000),
+      constraints: Array.isArray(body.constraints) ? body.constraints.map(String).filter(Boolean).slice(0, 20) : (conv.goal?.constraints || []),
       createdAt: conv.goal?.createdAt || Date.now(),
       updatedAt: Date.now(),
       note: String(body.note || '').slice(0, 500),

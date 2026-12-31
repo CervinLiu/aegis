@@ -8,6 +8,12 @@ import { useIsolatedEnv } from './helpers.js';
 
 const iso = useIsolatedEnv('wh-eval-');
 process.on('exit', () => iso.cleanup());
+function findFile(name) {
+  const roots = [path.join(iso.dataDir, 'workspace'), iso.workspaceRoot];
+  const walk = (dir) => { let entries = []; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; } for (const e of entries) { const abs = path.join(dir, e.name); if (e.isDirectory()) { const f = walk(abs); if (f) return f; } else if (e.name === name) return abs; } return null; };
+  for (const r of roots) { const f = walk(r); if (f) return f; } return null;
+}
+
 
 test('eval_run：在全新会话执行任务，独立 verifier 判分，autoApprove 生效并保存报告', async () => {
   const srv = http.createServer((req, res) => {
@@ -55,9 +61,9 @@ test('eval_run：在全新会话执行任务，独立 verifier 判分，autoAppr
   assert.ok(fs.existsSync(reportAbs));
   const report = JSON.parse(fs.readFileSync(reportAbs, 'utf8'));
   assert.equal(report.passed, 2);
-  assert.equal(fs.readFileSync(path.join(iso.dataDir, 'workspace', 'eval-out.txt'), 'utf8'), 'eval-ok');
+  const evalFile = findFile('eval-out.txt'); assert.ok(evalFile, 'eval 应写入会话 workspace'); assert.equal(fs.readFileSync(evalFile, 'utf8'), 'eval-ok');
   // autoApprove=false 时写文件应被拒绝 → 断言失败
-  fs.rmSync(path.join(iso.dataDir, 'workspace', 'eval-out.txt'), { force: true });
+  const evalFile2 = findFile('eval-out.txt'); if (evalFile2) fs.rmSync(evalFile2, { force: true });
   const suite2 = { name: 'deny-eval', tasks: [{ id: 'write-denied', prompt: '写文件到 workspace/eval-out.txt', checks: [{ type: 'file_exists', path: 'workspace/eval-out.txt' }] }] };
   r = await executeTool('eval_run', { suite: suite2, autoApprove: false });
   assert.equal(r.ok, true, r.result);

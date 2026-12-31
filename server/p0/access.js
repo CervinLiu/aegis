@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR } from '../util.js';
+import { withFileLock } from './file-lock.js';
 
 const ROLES = ['admin', 'editor', 'viewer'];
 const file = () => path.join(DATA_DIR, 'access-tokens.json');
@@ -13,7 +14,6 @@ function today() { return new Date().toISOString().slice(0, 10); }
 function sha(token) { return crypto.createHash('sha256').update(String(token)).digest('hex'); }
 function mask(t) { const v = String(t || ''); return v ? v.slice(0, 6) + '****' + v.slice(-4) : ''; }
 async function load() {
-  if (cache) return cache;
   try { const raw = JSON.parse(await fs.readFile(file(), 'utf8')); cache = Array.isArray(raw?.tokens) ? raw.tokens : []; } catch { cache = []; }
   return cache;
 }
@@ -33,7 +33,10 @@ export async function listAccessTokens() {
   });
 }
 
-export async function createAccessToken({ name = '', role = 'editor', ttlMs = 0, requestLimitPerDay = 0, projectIds = [] } = {}) {
+export async function createAccessToken(args = {}) {
+  return withFileLock(file() + '.lock', () => createAccessTokenUnlocked(args));
+}
+async function createAccessTokenUnlocked({ name = '', role = 'editor', ttlMs = 0, requestLimitPerDay = 0, projectIds = [] } = {}) {
   const r = ROLES.includes(String(role)) ? String(role) : '';
   if (!r) throw new Error(`role 必须是 ${ROLES.join('/')}`);
   const plain = 'wh_' + crypto.randomBytes(24).toString('hex');
@@ -54,11 +57,13 @@ export async function createAccessToken({ name = '', role = 'editor', ttlMs = 0,
 }
 
 export async function revokeAccessToken(id) {
+  return withFileLock(file() + '.lock', async () => {
   const list = await load();
   const rec = list.find((t) => t.id === String(id));
   if (!rec) return { ok: false, message: '令牌不存在' };
   if (!rec.revokedAt) { rec.revokedAt = Date.now(); await save(); }
   return { ok: true, id: rec.id };
+  });
 }
 
 /** 验证访问令牌；返回身份或 null；验证会记每日请求计数 */
@@ -78,5 +83,5 @@ export async function verifyAccessToken(token) {
   return { role: rec.role, id: rec.id, name: rec.name, projectIds: Array.isArray(rec.projectIds) ? rec.projectIds : [], kind: 'token' };
 }
 
-export async function revokeAllTokens() { const list = await load(); for (const t of list) if (!t.revokedAt) t.revokedAt = Date.now(); await save(); }
+export async function revokeAllTokens() { return withFileLock(file() + '.lock', async () => { const list = await load(); for (const t of list) if (!t.revokedAt) t.revokedAt = Date.now(); await save(); }); }
 export function resetAccessCacheForTests() { cache = null; usage.clear(); chain = Promise.resolve(); }

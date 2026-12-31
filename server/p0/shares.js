@@ -3,12 +3,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, WORKSPACE_DIR } from '../util.js';
+import { withFileLock } from './file-lock.js';
 
 function file() { return path.join(DATA_DIR, 'shares.json'); }
 async function load() { try { const raw = JSON.parse(await fs.readFile(file(), 'utf8')); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; } }
 async function save(all) { await fs.mkdir(DATA_DIR, { recursive: true }); const tmp = `${file()}.${process.pid}.${Date.now().toString(36)}.tmp`; await fs.writeFile(tmp, JSON.stringify(all, null, 2), 'utf8'); try { await fs.chmod(tmp, 0o600); } catch { /* ignore */ } await fs.rename(tmp, file()); }
 
-export async function createShare({ kind = 'conversation', conversationId = '', path: relPath = '', text = '', title = '', ttlMs = 0 } = {}) {
+async function createShareUnlocked({ kind = 'conversation', conversationId = '', path: relPath = '', text = '', title = '', ttlMs = 0 } = {}) {
   const k = String(kind || 'conversation');
   if (!['conversation', 'file', 'text'].includes(k)) throw new Error('kind 仅支持 conversation/file/text');
   if (k === 'conversation' && !conversationId) throw new Error('conversation 需要 conversationId');
@@ -31,6 +32,9 @@ export async function createShare({ kind = 'conversation', conversationId = '', 
   await save(all);
   return { ok: true, token, url: `/s/${token}`, kind: k, expiresAt: rec.expiresAt, title: rec.title };
 }
+export async function createShare(args = {}) {
+  return withFileLock(file() + '.lock', () => createShareUnlocked(args));
+}
 export async function getShare(token) {
   const all = await load();
   const rec = all[String(token || '')];
@@ -43,9 +47,11 @@ export async function listShares() {
   return Object.values(all).map((r) => ({ token: r.token, kind: r.kind, title: r.title, conversationId: r.conversationId, path: r.path, createdAt: r.createdAt, expiresAt: r.expiresAt, expired: Boolean(r.expiresAt && r.expiresAt <= Date.now()), url: `/s/${r.token}` })).sort((a, b) => b.createdAt - a.createdAt);
 }
 export async function removeShare(token) {
+  return withFileLock(file() + '.lock', async () => {
   const all = await load();
   if (!all[String(token || '')]) return false;
   delete all[token];
   await save(all);
   return true;
+  });
 }

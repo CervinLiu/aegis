@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.6',
+        date: '2026-12-31',
+        items: [
+          '未绑定会话也独立 sessions/<id>；L4 其他动作；high 依赖 5→0',
+          '事件级 context_search、Only Ask、AgentGroup、四层模块、模型能力/3D 产物、Goal 背景/来源/Plan 锚点',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.5',
         date: '2026-12-31',
         items: [
@@ -1421,6 +1429,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.6',
+        date: '2026-12-31',
+        items: [
+          'Unbound sessions isolated under sessions/<id>; L4 additional actions; high dependencies 5→0',
+          'Event-level context_search, Only Ask, AgentGroup, four-layer modules, model capabilities/3D artifacts, Goal background/sourceRefs/plan anchors',
+        ],
+      },
       {
         version: 'v1.0.0-rc.5',
         date: '2026-12-31',

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLock } from './file-lock.js';
 
 function trustFile() {
   return path.join(getWorkspaceRoot(), 'config', 'trust.json');
@@ -77,6 +78,7 @@ export async function getTrustStatus() {
 /** 显式信任当前工作区（记录当前指纹；之后配置文件再被改动会重新进入受限模式） */
 export async function setTrust(trusted = true) {
   const file = trustFile();
+  return withFileLock(file + '.lock', async () => {
   await fsp.mkdir(path.dirname(file), { recursive: true });
   if (!trusted) {
     await fsp.writeFile(file, JSON.stringify({ trusted: false, updatedAt: Date.now() }, null, 2), 'utf8');
@@ -86,6 +88,7 @@ export async function setTrust(trusted = true) {
   const record = { trusted: true, workspaceRoot: path.resolve(getWorkspaceRoot()), fingerprint, fileCount, trustedAt: Date.now() };
   await fsp.writeFile(file, JSON.stringify(record, null, 2), 'utf8');
   return { trusted: true, restricted: false, fileCount };
+  });
 }
 
 export function trustFilePath() {

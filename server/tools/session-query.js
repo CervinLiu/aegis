@@ -1,5 +1,5 @@
 // 会话检索/轨迹工具（v0.9.6）
-import { searchSessions, traceSession } from '../p0/session-query.js';
+import { searchSessions, traceSession, searchContextEvents } from '../p0/session-query.js';
 
 export default [
   {
@@ -22,6 +22,17 @@ export default [
         const r = await traceSession({ conversationId: args.conversationId, event: args.event || '', limit: args.limit });
         return { ok: true, result: r.events.length ? r.events.map((e) => `#${e.seq} ${new Date(e.ts).toLocaleString()} ${e.event} ${JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => !['ts', 'event', 'seq'].includes(k)))).slice(0, 300)}`).join('\n') : '（没有轨迹事件）', data: r };
       } catch (err) { return { ok: false, result: '轨迹读取失败：' + String(err?.message || err) }; }
+    },
+  },
+  {
+    name: 'context_search',
+    description: '事件级上下文检索：搜索当前会话的 flow 事件（用户/工具/审批/思考/验证）与归档消息，返回 seq/segment/citation（只读，覆盖当前上下文与归档，不依赖压缩摘要）。',
+    parameters: { type: 'object', properties: { query: { type: 'string' }, conversationId: { type: 'string' }, limit: { type: 'number' }, includeArchive: { type: 'boolean' } }, required: ['query'] },
+    async execute(args = {}, context = {}) {
+      try {
+        const r = await searchContextEvents({ conversationId: args.conversationId || context.conversationId || context.conversation?.id || '', query: args.query, limit: args.limit, includeArchive: args.includeArchive !== false });
+        return { ok: true, result: r.hits.length ? r.hits.map((h) => `- [${h.source}/${h.event}] ${h.citation} ${new Date(h.ts).toLocaleString()}：${h.snippet}`).join('\n') : '（没有找到匹配上下文事件）', data: r };
+      } catch (err) { return { ok: false, result: '上下文检索失败：' + String(err?.message || err) }; }
     },
   },
 ];

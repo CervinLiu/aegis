@@ -79,7 +79,7 @@ test('kill -9 后从 checkpoint 续跑：子进程在工具后被杀，父进程
     const finalConv = await store.getConversation(conv.id);
     const userMsgs = (finalConv.messages || []).filter((m) => m.role === 'user').map((m) => String(m.content || ''));
     assert.equal(userMsgs.filter((x) => x === 'kill9-me').length, 1, '续跑不得重复追加用户消息');
-    assert.ok(fs.existsSync(path.join(iso.dataDir, 'workspace', 'kill9.md')) || fs.existsSync(path.join(iso.workspaceRoot, 'kill9.md')));
+    assert.ok(fs.existsSync(path.join(iso.dataDir, 'workspace', 'sessions', conv.id, 'kill9.md')) || fs.existsSync(path.join(iso.workspaceRoot, 'sessions', conv.id, 'kill9.md')), '会话工具产物应在 sessions/<id>/ 下');
   } finally {
     releaseSecond();
     try { child.kill('SIGKILL'); } catch { /* ignore */ }

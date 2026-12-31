@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, WORKSPACE_DIR } from '../util.js';
+import { withFileLock } from './file-lock.js';
 
 const sitesRoot = path.join(DATA_DIR, 'sites');
 const metaFile = path.join(DATA_DIR, 'sites.json');
@@ -31,7 +32,8 @@ async function assertNoSymlink(root) {
   }
 }
 
-export async function publishSite({ source = '', name = '' } = {}) {
+export async function publishSite(args = {}) { return withFileLock(metaFile + '.lock', () => publishSiteUnlocked(args)); }
+async function publishSiteUnlocked({ source = '', name = '' } = {}) {
   const srcRel = String(source || '').trim().replace(/\\/g, '/') || 'workspace/site';
   const srcAbs = path.resolve(WORKSPACE_DIR, srcRel.replace(/^workspace\//, ''));
   if (!srcAbs.startsWith(path.resolve(WORKSPACE_DIR) + path.sep)) throw new Error('source 必须在 workspace 内');
@@ -58,10 +60,12 @@ export async function publishSite({ source = '', name = '' } = {}) {
 }
 export async function listSites() { const meta = await loadMeta(); return Object.values(meta).map((s) => ({ ...s, exists: true })); }
 export async function removeSite(name) {
+  return withFileLock(metaFile + '.lock', async () => {
   const n = safeName(name); const meta = await loadMeta();
   if (!meta[n]) return false;
   delete meta[n]; await saveMeta(meta);
   await fs.rm(path.join(sitesRoot, n), { recursive: true, force: true });
   return true;
+  });
 }
 export function sitesDir() { return sitesRoot; }

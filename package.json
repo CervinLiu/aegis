@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "1.0.0-rc.5",
+  "version": "1.0.0-rc.6",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -13,7 +13,8 @@
     "test:report": "node tests/report.mjs",
     "eval:50": "node scripts/run-50-task-eval.mjs",
     "test:security": "node tests/run-tests.js 10-security-auth 11-security-sandbox 13-emergency-ssrf 77-p0 78-p0 79-p0 80-p0 81-p1-p2-p3 82-modules-events 83-single-window 96-p1-concurrency-injection",
-    "audit:gate": "node scripts/audit-gate.mjs"
+    "audit:gate": "node scripts/audit-gate.mjs",
+    "postinstall": "node scripts/patch-deps.mjs"
   },
   "engines": {
     "node": ">=22.5"
@@ -43,11 +44,12 @@
     "pptxgenjs": "^3.12.0",
     "sanitize-html": "^2.14.0",
     "sharp": "^0.35.6",
+    "three": "0.188.0",
     "typescript": "^5.9.3",
     "undici": "^7.30.5",
     "unzipper": "0.12.5",
     "ws": "8.23.4",
-    "xlsx": "^0.18.5"
+    "xlsx": "npm:@e965/xlsx@0.20.3"
   },
   "author": "Cervin Liu (刘彦辰) — FromAlpha",
   "license": "MIT",
@@ -56,6 +58,7 @@
     "image-size": "2.4.0",
     "parse5": "8.1.1",
     "unzipper": "0.12.5",
-    "htmlparser2": "12.0.0"
+    "htmlparser2": "12.0.0",
+    "domutils": "4.1.2"
   }
 }

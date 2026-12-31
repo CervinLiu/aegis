@@ -8,6 +8,12 @@ import { useIsolatedEnv, waitFor, sleep } from './helpers.js';
 
 const iso = useIsolatedEnv('wh-durable-');
 process.on('exit', () => iso.cleanup());
+function findFile(name) {
+  const roots = [path.join(iso.dataDir, 'workspace'), iso.workspaceRoot];
+  const walk = (dir) => { let entries = []; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; } for (const e of entries) { const abs = path.join(dir, e.name); if (e.isDirectory()) { const f = walk(abs); if (f) return f; } else if (e.name === name) return abs; } return null; };
+  for (const r of roots) { const f = walk(r); if (f) return f; } return null;
+}
+
 
 function mockLlm(handler) {
   const srv = http.createServer((req, res) => {
@@ -80,14 +86,14 @@ test('durable runtime：审批等待进入 waiting_approval，批准后运行并
   assert.ok(waiting, JSON.stringify(tasks));
   assert.equal(waiting.waitingOn.type, 'approval');
   assert.equal(waiting.waitingOn.id, approvalId);
-  assert.ok(!fs.existsSync(path.join(iso.dataDir, 'workspace', 'durable-approved.txt')));
+  assert.equal(findFile('durable-approved.txt'), null);
   assert.equal(approvals.resolveApproval(approvalId, { decision: 'allow' }, { conversationId: conv.id }).ok, true);
   await turn;
   tasks = await dt.listTasks({ kind: 'agent_turn', conversationId: conv.id });
   const done = tasks.find((t) => t.id === waiting.id);
   assert.equal(done.status, 'completed');
   assert.match(done.outputs.preview, /approved-durable/);
-  assert.equal(fs.readFileSync(path.join(iso.dataDir, 'workspace', 'durable-approved.txt'), 'utf8'), 'ok');
+  const durableFile = findFile('durable-approved.txt'); assert.ok(durableFile, '批准后应写入会话 workspace'); assert.equal(fs.readFileSync(durableFile, 'utf8'), 'ok');
   // 恢复：手工遗留 running/waiting 任务，all 恢复为 interrupted
   const running = await dt.createTask({ kind: 'agent_turn', conversationId: 'c_stale', status: 'pending' });
   await dt.transitionTask(running.id, 'running', { startedAt: Date.now() });

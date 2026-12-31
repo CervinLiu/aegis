@@ -434,7 +434,7 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
         ? '【当前待办】\n' + conversation.todos.map((t, i) => `${i + 1}. [${t.status === 'completed' ? 'x' : t.status === 'in_progress' ? '~' : ' '}] ${t.content}`).join('\n')
         : '';
       const goalContext = goal
-        ? `【会话目标（目标模式）】\n${goal.text}${goal.criteria?.length ? `\n【验收标准】\n${goal.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}` : ''}\n完成并自检后调用 goal_update(status="done", note="自检说明")。`
+        ? `【会话目标（目标模式）】\n${goal.text}${goal.criteria?.length ? `\n【验收标准】\n${goal.criteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}` : ''}${goal.background ? `\n【背景】\n${goal.background}` : ''}${goal.constraints?.length ? `\n【约束】\n${goal.constraints.join('；')}` : ''}${goal.sourceRefs?.length ? `\n【来源清单】\n${goal.sourceRefs.map((x) => `- ${x.kind}:${x.ref}${x.sha256 ? ` sha256:${x.sha256}` : ''}`).join('\n')}` : ''}${goal.planSnapshot ? `\n【锚点计划${goal.planId ? ` ${goal.planId}` : ''}】\n${goal.planSnapshot}` : ''}\n完成并自检后调用 goal_update(status="done", note="自检说明")。`
         : '';
       const readOnlyContext = readOnly ? '【只读角色】你当前只能读取/搜索/分析，不能修改文件或执行命令；请直接给出分析/审查/计划结论。' : '';
       const lazyContext = lazyTools
@@ -455,6 +455,10 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
       stats.contextTrimmed = builtContext.trimmed;
       let activeToolSchemas = lazyTools ? getToolSchemas({ lazy: true, groups: [...enabledGroups] }) : toolSchemas;
       if (readOnly) activeToolSchemas = activeToolSchemas.filter((t) => isReadOnlyTool(t.function.name));
+      if (conversation.kind === 'ask') {
+        const askAllowed = new Set(['read_file', 'list_files', 'local_search', 'knowledge_search', 'session_search', 'session_trace', 'context_search']);
+        activeToolSchemas = activeToolSchemas.filter((t) => askAllowed.has(t.function.name));
+      }
       let result;
       let emittedDelta = false;
       const onDelta = (text) => { emittedDelta = true; emit('delta', { text }); };
@@ -499,6 +503,9 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
         steps: stats.steps,
         modelCalls: stats.modelCalls,
       });
+      if (result.reasoning) {
+        try { recordEvent(conversation.id, 'assistant_reasoning', { round: rounds, content: truncateText(String(result.reasoning), 2000) }); } catch { /* ignore */ }
+      }
       if (result.content) {
         assistantMessage.content += result.content;
       }
@@ -776,6 +783,10 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
  */
 export async function runAgentTurn(args) {
   const conv = args.conversation;
+  if (conv && conv.kind === 'ask') {
+    args = { ...args, readOnly: true, systemContext: [args.systemContext || '', `【Only Ask 只读问答】父会话：${conv.parentSessionId || ''}。你只能读取/检索/分析，不能写文件或执行命令；父会话被压缩后仍可用 context_search(conversationId=父会话) 查事件/归档并给 citation。`].filter(Boolean).join('\n\n') };
+    conv.readOnly = true;
+  }
   return withConversationLock(conv.id, async () => {
     try {
       const latest = await getConversation(conv.id);

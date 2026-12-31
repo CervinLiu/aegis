@@ -87,11 +87,14 @@ export async function listConversations() {
   return items;
 }
 
-export async function createConversation({ title } = {}) {
+export async function createConversation({ title, kind = 'chat', parentSessionId = '', readOnly = false } = {}) {
   const now = Date.now();
   const conv = {
     id: newId('c'),
     title: title?.trim() || '新对话',
+    kind: ['chat', 'ask'].includes(kind) ? kind : 'chat',
+    parentSessionId: String(parentSessionId || '').slice(0, 80),
+    readOnly: Boolean(readOnly || kind === 'ask'),
     createdAt: now,
     updatedAt: now,
     messages: [],

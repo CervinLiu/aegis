@@ -55,3 +55,15 @@ test('项目 rootDir：项目会话 workspace/ 映射到独立 cwd；跨项目�
   r = await executeTool('project_update', { id: p1.id, rootDir: '../escape' });
   assert.equal(r.ok, false);
 });
+
+test('未绑定项目也按会话隔离 workspace；sessions/<id> 下产物不被另一会话读取', async () => {
+  const { executeTool } = await import('../server/tools/index.js');
+  const store = await import('../server/store.js');
+  const a = await store.createConversation({ title: 'sess-a' });
+  const b = await store.createConversation({ title: 'sess-b' });
+  let r = await executeTool('write_text_file', { path: 'workspace/private.md', content: 'A-only' }, { conversationId: a.id, conversation: a });
+  assert.equal(r.ok, true, r.result);
+  assert.ok(fs.existsSync(path.join(iso.dataDir, 'workspace', 'sessions', a.id, 'private.md')));
+  r = await executeTool('read_file', { path: 'workspace/private.md' }, { conversationId: b.id, conversation: b });
+  assert.equal(r.ok, false, '另一会话不应读到该会话的 workspace');
+});

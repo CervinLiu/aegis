@@ -3,7 +3,7 @@
 本地优先的文档、代码与网页自主工作智能体。
 
 > **Status: developer preview / not production.**
-> 这是 `v1.0.0-rc.5`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
+> 这是 `v1.0.0-rc.6`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
 > 安全边界与未完成项见 [What's not here yet](#whats-not-here-yet) 和 [SECURITY.md](SECURITY.md)。
 
 ## What it is
@@ -68,12 +68,12 @@ curl -fsS -H "X-WH-Token: $(cat data/auth-token)" \
 - **ExecutionTarget 远程适配器**：local 真实可用；ssh/docker/cloud 只有 mock 接口（超时/取消/产物），真实 SSH/Docker/Cloud 仍是 planned。
 - **kill -9 不是自动恢复**：重启后只会标记 interrupted/保留 checkpoint；需要上层调用 `POST /api/conversations/:id/messages {resume:true}`（或自行重新调用续跑）。没有 pending worker，也没有步骤级幂等账本。
 - **内核彻底重写**：已做 step 级 checkpoint、取消传播、gpt-tokenizer 真实 token 预算、抽取式 compact、durable 重试/幂等、跨进程锁、团队任务原子认领等增量，但仍是增量/适配层，不是完全重写（真实子进程 SIGKILL + checkpoint 续跑 tests/97 已验）。
-- **P0-08 工作目录**：项目 `rootDir` 已实现（默认 `projects/<projectId>`）：项目会话的 `workspace/` 经项目级工作目录映射，文件工具与 verifier 隔离，symlink 不能逃出项目根；但**未绑定项目的会话仍共享全局 `workspace/`**，没有每会话独立 cwd。
-- **跨进程锁范围**：durable tasks、会话、团队任务、项目、配置、模块、连接器已有文件锁；调度器/审批/站点/分享/渠道等其他状态文件未全部覆盖。
+- **工作目录**：项目会话的 `workspace/` 映射到项目 `rootDir`（默认 `projects/<projectId>`）；未绑定项目会话映射到 `workspace/sessions/<conversationId>/`；文件工具与 verifier 一致；跨会话/跨项目不可互读，symlink 不能逃出作用域。
+- **跨进程锁范围**：durable tasks、会话、团队任务、项目、配置、模块、连接器、分享、站点、权限 gate、审批权限、access tokens、信任、记忆候选、团队任务等持久化 JSON 已有文件锁；调度器/agents/Telegram 映射等进程内单例不保证多实例共享。
 - **独立工作目录 / 项目 cwd**：文件工具目前使用全局 `workspace/` + 路径沙箱；`sessions/<id>` 脚手架已删除，项目 `rootDir`/每项目独立 cwd 尚未实现；两个会话之间不是文件系统隔离（靠路径与项目 ACL）。
-- **会话存储**：已改为消息/LLM 侧边 append-only JSONL（rc.5）；元数据 JSON 仍每轮原子重写（小文件）；rewind/裁剪时侧边日志原子重写。
+- **会话存储**：消息/LLM 侧边 append-only JSONL；元数据 JSON 仍每轮原子重写（小文件）；rewind/裁剪时侧边日志原子重写。
 - **Windows 真机验收**：Office COM 宏、UIA、杀软/OneDrive 文件锁、便携外壳与签名尚未实测。Windows 用户请先用 WSL/Linux；不要把本版当 Windows 生产版。
-- **L4 其他具体动作**：L4 lockdown 本地动作已实现；改审批协议/根权限/发布签名等其他 L4 动作尚未接入（无具体验收定义）。
+- **L4 动作**：lockdown、rotate-root-token、revoke-all-access、disable-remote（二次确认/动作绑定/审计/回滚）；更广的根权限/发布签名不在现有验收定义内。
 - **安装器/签名/自动更新**：本版只发源码 + `npm` 启动，不提供 EXE/安装器。
 - **多租户/团队权限**：不在本版范围。
 - **插件市场**：不做。
@@ -122,8 +122,8 @@ bash scripts/release-check.sh --test --start
 ## Roadmap
 
 - `v1.0.0-preview.1`：P0 关闭、本地核心闭环、Session API、单窗口 TaskDrawer、模块契约。
-- `v1.0.0-rc.5`（待验收）：发布工程收尾、依赖风险登记、浏览器 smoke、锁心跳、P1 回归补齐。
-- `v1.0.0-rc.5`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
+- `v1.0.0-rc.6`（待验收）：发布工程收尾、依赖风险登记、浏览器 smoke、锁心跳、P1 回归补齐。
+- `v1.0.0-rc.6`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
 - `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 
