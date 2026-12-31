@@ -7,6 +7,13 @@ import { withFileLockSync } from '../p0/file-lock.js';
 import { auditLog } from '../p0/audit-log.js';
 const tokensFile = () => path.join(DATA_DIR, 'connector-tokens.json');
 const pending = new Map(); // state -> pending request
+// 常见 provider 预设（只提供端点/默认 scope；clientId/clientSecret 仍由用户提供，真实凭证外部）
+export const OAUTH_PROVIDERS = {
+  github: { name: 'GitHub', authUrl: 'https://github.com/login/oauth/authorize', tokenUrl: 'https://github.com/login/oauth/access_token', scopes: 'read:user repo' },
+  google: { name: 'Google', authUrl: 'https://accounts.google.com/o/oauth2/v2/auth', tokenUrl: 'https://oauth2.googleapis.com/token', scopes: 'openid email profile https://www.googleapis.com/auth/gmail.readonly' },
+  notion: { name: 'Notion', authUrl: 'https://api.notion.com/v1/oauth/authorize', tokenUrl: 'https://api.notion.com/v1/oauth/token', scopes: '' },
+  feishu: { name: 'Feishu/Lark', authUrl: 'https://open.feishu.cn/open-apis/authen/v1/index', tokenUrl: 'https://open.feishu.cn/open-apis/authen/v1/oidc/access_token', scopes: '' },
+};
 let tokenCache = null;
 function b64u(buf) { return Buffer.from(buf).toString('base64url'); }
 function loadTokens() {
@@ -19,7 +26,8 @@ function saveTokens(all) {
 }
 export function oauthStatus(connectorId) { const rec = loadTokens()[String(connectorId || '')]; return { connected: Boolean(rec && rec.access_token), expiresAt: rec?.expires_at || 0, hasRefresh: Boolean(rec?.refresh_token), scopes: rec?.scopes || '' }; }
 export function resetOAuthForTests() { tokenCache = null; pending.clear(); }
-export function startOAuth(connectorId, { authUrl = '', tokenUrl = '', clientId = '', clientSecret = '', scopes = '', redirectUri = '' } = {}) {
+export function startOAuth(connectorId, { authUrl = '', tokenUrl = '', clientId = '', clientSecret = '', scopes = '', redirectUri = '', provider = '' } = {}) {
+  const preset = OAUTH_PROVIDERS[String(provider || '')]; if (preset) { authUrl = authUrl || preset.authUrl; tokenUrl = tokenUrl || preset.tokenUrl; scopes = scopes || preset.scopes; }
   const id = String(connectorId || ''); const a = String(authUrl || ''); const t = String(tokenUrl || ''); const cid = String(clientId || ''); const ru = String(redirectUri || '');
   if (!id) return { ok: false, error: 'connectorId 必填' };
   if (!/^https?:\/\//.test(a) || !/^https?:\/\//.test(t)) return { ok: false, error: 'authUrl/tokenUrl 必须是 http(s) URL' };

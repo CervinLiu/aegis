@@ -48,6 +48,9 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   const raw = fs.readFileSync(path.join(iso.dataDir, 'workspace', 'cube.glb'));
   assert.equal(raw.subarray(0, 4).toString('ascii'), 'glTF');
   assert.ok(raw.length > 100);
+  r = await executeTool('model_3d_generate', { path: 'workspace/pyramid.glb', name: 'pyramid.glb', shape: 'pyramid' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(fs.readFileSync(path.join(iso.dataDir, 'workspace', 'pyramid.glb')).subarray(0, 4).toString('ascii'), 'glTF');
   // context_search：事件级 + 工具/思考/归档 citation
   const conv = await store.createConversation({ title: 'ctx-search' });
   traj.recordEvent(conv.id, 'user_message', { content: '我们约定使用蓝色模板 alpha-ctx' });
@@ -87,4 +90,8 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.equal(r.ok, true, r.result);
   assert.equal(r.data.mode, 'embedding');
   assert.ok(r.data.hits.some((h) => /蓝色模板/.test(h.snippet)), '学习型 embedding 应通过共现把「规范」关联到只含「模板」的事件');
+  r = await executeTool('context_search', { query: '规范', conversationId: emb.id, limit: 10, mode: 'word2vec' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(r.data.mode, 'word2vec');
+  assert.ok(Array.isArray(r.data.hits));
 });

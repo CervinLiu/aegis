@@ -108,6 +108,7 @@ import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
 import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
 import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
 import { acquireSingleton } from './p0/singleton.js';
+import { multiInstanceEnabled, acquireClusterLeader } from './p0/cluster.js';
 import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
 import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks, runGroupChat, adjudicateGroup } from './p0/groups.js';
@@ -128,11 +129,11 @@ import { createLockdownChallenge, performLockdown, performL4Action, L4_ACTIONS }
 import { contractStatus } from './kernel/index.js';
 import { listTargets } from './kernel/execution-target.js';
 import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
-import { startOAuth, completeOAuth, refreshOAuth, oauthStatus } from './kernel/connector-oauth.js';
+import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS } from './kernel/connector-oauth.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.13';
+const VERSION = '1.0.0-rc.14';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -237,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.14：上下文快照分享（脱敏/目标/事件）；Skip-gram+负采样 word2vec；OAuth provider 预设；AgentGroup 多轮群聊/裁决；多实例 leader 选举；本地更新验签链；程序化 3D 金字塔；备份恢复；groups/ask 响应式+中英文切换',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.14: context snapshot shares (redaction/goal/events); skip-gram+negative-sampling word2vec; OAuth provider presets; AgentGroup multi-round chat/adjudication; multi-instance leader election; local update signature verification; procedural pyramid 3D; backup/restore; responsive bilingual groups/ask pages',
+      ],
+    },
+    {
+      version: '1.0.0-rc.13',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.13：通用 OAuth2 连接器（state/PKCE/callback/token/refresh/授权 GET，本地 mock OAuth 测试）；AgentGroup 冲突自动裁决（规则/多数决/升级人工+持久化）；durable task/产物与 takeover 状态锁；模态焦点陷阱/焦点恢复/aria-live',
@@ -996,6 +1007,14 @@ app.get('/s/:token', async (req, res, next) => {
       res.send(buf);
       return;
     }
+    if (rec.kind === 'context') {
+      const c = rec.context || {};
+      const goal = c.goal ? `<section><h2>目标</h2><pre style="white-space:pre-wrap">${esc(JSON.stringify(c.goal, null, 2))}</pre></section>` : '';
+      const msgs = (c.messages || []).map((m) => `<div style="margin:10px 0;padding:8px 12px;border-radius:8px;background:${m.role === 'user' ? '#eef2ff' : '#f8fafc'};white-space:pre-wrap"><b>${esc(m.role)}</b><br>${esc(String(m.content || '').slice(0, 8000))}</div>`).join('');
+      const evs = (c.events || []).map((e) => `<li>#${esc(e.seq)} ${esc(e.event)}：${esc(String(e.content || '').slice(0, 500))}</li>`).join('');
+      res.type('html; charset=utf-8').send(`<!doctype html><meta charset="utf-8"><title>${esc(rec.title || c.title || '上下文分享')}</title><meta name="robots" content="noindex"><body style="font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;line-height:1.7"><h1>${esc(rec.title || c.title || '上下文分享')}</h1><p>快照时间：${new Date(c.generatedAt || 0).toISOString()}；消息 ${(c.messages || []).length}；事件 ${(c.events || []).length}</p>${c.summary ? `<section><h2>摘要</h2><pre style="white-space:pre-wrap">${esc(c.summary)}</pre></section>` : ''}${goal}<section><h2>消息</h2>${msgs || '<p>（无）</p>'}</section><section><h2>事件</h2><ul>${evs || '<li>（无）</li>'}</ul></section></body>`);
+      return;
+    }
     const conv = await store.getConversation(rec.conversationId);
     const lines = (conv.messages || []).map((m) => `<div style="margin:12px 0;padding:10px 14px;border-radius:10px;background:${m.role === 'user' ? '#eef2ff' : '#f8fafc'};white-space:pre-wrap"><b>${m.role === 'user' ? '用户' : 'aegis'}</b><br>${esc(String(m.content || '').slice(0, 20000))}</div>`).join('');
     res.type('html; charset=utf-8').send(`<!doctype html><meta charset="utf-8"><title>${esc(rec.title || conv.title || '分享会话')}</title><meta name="robots" content="noindex"><body style="font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;line-height:1.7"><h1>${esc(rec.title || conv.title || '分享会话')}</h1>${lines}</body>`);
@@ -1740,12 +1759,12 @@ app.get('/api/shares', async (req, res, next) => {
 app.post('/api/shares', async (req, res, next) => {
   try {
     const b = req.body || {};
-    if (b.kind === 'conversation' && b.conversationId) {
+    if ((b.kind === 'conversation' || b.kind === 'context') && b.conversationId) {
       const c = await store.getConversation(String(b.conversationId)).catch(() => null);
       if (!c) throw new HttpError(404, '会话不存在');
       if (!(await conversationProjectAllowed(req, c))) return res.status(403).json({ ok: false, error: '无权分享该会话所属项目', code: 'FORBIDDEN_PROJECT' });
     }
-    const r = await createShare({ kind: b.kind, conversationId: b.conversationId, path: b.path, text: b.text, title: b.title, ttlMs: b.ttlMs });
+    const r = await createShare({ kind: b.kind, conversationId: b.conversationId, path: b.path, text: b.text, title: b.title, ttlMs: b.ttlMs, contextOptions: b.contextOptions || {} });
     const base = `${req.protocol}://${req.headers.host || ''}`;
     res.json({ ok: true, ...r, fullUrl: base + r.url });
   } catch (err) { next(err); }
@@ -1770,7 +1789,7 @@ app.post('/api/connector-hub/:id/oauth/start', requireCapability('config.write')
   const c = listHubConnectors().find((x) => x.id === req.params.id);
   if (!c || !c.installed || c.auth?.type !== 'oauth2') return res.status(400).json({ ok: false, error: '需要已安装的 OAuth2 连接器' });
   const host = req.get('host') || `127.0.0.1`; const redirectUri = req.body?.redirectUri || `${req.protocol}://${host}/api/connector-hub/${c.id}/oauth/callback`;
-  const r = startOAuth(c.id, { authUrl: req.body?.authUrl, tokenUrl: req.body?.tokenUrl, clientId: req.body?.clientId, clientSecret: req.body?.clientSecret, scopes: req.body?.scopes, redirectUri });
+  const r = startOAuth(c.id, { provider: req.body?.provider, authUrl: req.body?.authUrl, tokenUrl: req.body?.tokenUrl, clientId: req.body?.clientId, clientSecret: req.body?.clientSecret, scopes: req.body?.scopes, redirectUri });
   if (!r.ok) return res.status(400).json(r); res.json(r);
 });
 app.get('/api/connector-hub/:id/oauth/callback', async (req, res) => {
@@ -1778,6 +1797,7 @@ app.get('/api/connector-hub/:id/oauth/callback', async (req, res) => {
   if (!r.ok) return res.status(400).json(r); res.json(r);
 });
 app.post('/api/connector-hub/:id/oauth/refresh', requireCapability('chat.run'), async (req, res) => { const r = await refreshOAuth(req.params.id); if (!r.ok) return res.status(400).json(r); res.json(r); });
+app.get('/api/connector-hub/oauth/providers', (req, res) => { res.json({ ok: true, providers: Object.fromEntries(Object.entries(OAUTH_PROVIDERS).map(([k, v]) => [k, { name: v.name, authUrl: v.authUrl, tokenUrl: v.tokenUrl, scopes: v.scopes }])) }); });
 app.get('/api/connector-hub/:id/oauth/status', (req, res) => { const c = listHubConnectors().find((x) => x.id === req.params.id); if (!c) return res.status(404).json({ ok: false, error: '连接器不存在' }); res.json({ ok: true, connectorId: c.id, ...oauthStatus(c.id) }); });
 
 
@@ -3692,8 +3712,11 @@ function openBrowser(url) {
 }
 
 export async function startServer({ open = false } = {}) {
-  const lease = acquireSingleton('runtime');
+  const multi = multiInstanceEnabled();
+  const lease = multi ? { ok: true, multi: true } : acquireSingleton('runtime');
   if (!lease.ok) throw new Error(lease.error);
+  const cluster = multi ? acquireClusterLeader() : { ok: true, isLeader: true };
+  const isLeader = Boolean(cluster.ok);
   const cfg = loadConfig();
   const workspaceRoot = ensureWorkspace();
   migrateLegacyData().catch((err) => console.warn('旧数据迁移失败：', err.message));
@@ -3710,15 +3733,15 @@ export async function startServer({ open = false } = {}) {
       server.headersTimeout = 120 * 1000;
       attachBrowserWebSocket(server);
       await writeRuntime({ port: actualPort, url, pid: process.pid, startedAt: Date.now(), version: VERSION });
-      // 启动自动恢复：进程重启后续跑未完成 checkpoint（不重复用户消息；失败保留 checkpoint 供下次）
-      autoResumePending({ max: 5 }).catch(() => {});
+      // 启动自动恢复：多实例只由 leader 执行，避免重复续跑
+      if (isLeader) autoResumePending({ max: 5 }).catch(() => {}); else console.log('   多实例 worker：非 leader，跳过 auto-resume/scheduler/channels');
       refreshMcpTools()
         .then((st) => {
           if (st.servers?.length) console.log(`   MCP 服务器：${st.servers.map((x) => `${x.name}=${x.status}`).join(', ')}，动态工具 ${st.toolCount} 个`);
         })
         .catch((err) => console.warn('MCP 初始化失败：', err?.message || err));
-      // 调度内核：注入智能体运行时并恢复持久化计划/扩展模块
-      initScheduler({
+      // 调度内核：多实例只由 leader 启动；worker 只提供 API
+      if (isLeader) initScheduler({
         runAgentTurn,
         createConversation: store.createConversation,
         getConversation: store.getConversation,

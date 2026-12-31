@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.14',
+        date: '2026-12-31',
+        items: [
+          '上下文快照分享；word2vec；OAuth provider 预设；多实例 leader；更新验签；3D 金字塔；备份恢复；页面双语',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.13',
         date: '2026-12-31',
         items: [
@@ -1478,6 +1485,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.14',
+        date: '2026-12-31',
+        items: [
+          'Context snapshot shares; word2vec; OAuth provider presets; multi-instance leader; update verification; pyramid 3D; backup/restore; bilingual pages',
+        ],
+      },
       {
         version: 'v1.0.0-rc.13',
         date: '2026-12-31',
