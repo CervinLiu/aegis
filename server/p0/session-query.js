@@ -52,6 +52,10 @@ export async function traceSession({ conversationId = '', event = '', limit = 20
 
 function bigrams(text) { const t = String(text || '').toLowerCase().replace(/\s+/g, ''); const out = []; if (t.length === 1) out.push(t); for (let i = 0; i < t.length - 1; i += 1) out.push(t.slice(i, i + 2)); return [...new Set(out)]; }
 function bigramScore(query, text) { const q = bigrams(query); if (!q.length) return 0; const t = new Set(bigrams(text)); let hit = 0; for (const g of q) if (t.has(g)) hit += 1; return hit / q.length; }
+const VEC_DIM = 96;
+function hashToken(t) { let h = 2166136261; for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h) % VEC_DIM; }
+function vectorize(text) { const v = new Float32Array(VEC_DIM); for (const g of bigrams(text)) v[hashToken(g)] += 1; let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < VEC_DIM; i += 1) v[i] /= n; return v; }
+function vectorScore(query, text) { const a = vectorize(query); const b = vectorize(text); let d = 0; for (let i = 0; i < VEC_DIM; i += 1) d += a[i] * b[i]; return d; }
 /** P1-01：事件级上下文检索——当前会话的 flow 事件（user/tool/thinking/approval/verification）与归档消息，带 seq/citation；mode=semantic 用本地 bigram 相似 */
 export async function searchContextEvents({ conversationId = '', query = '', limit = 20, includeArchive = true, mode = 'lexical' } = {}) {
   const id = String(conversationId || '').trim();
@@ -59,14 +63,16 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
   if (!id) throw new Error('conversationId 不能为空');
   if (!q) throw new Error('query 不能为空');
   const max = Math.max(1, Math.min(100, Number(limit) || 20));
-  const semantic = mode === 'semantic' || mode === 'hybrid';
+  const semantic = mode === 'semantic' || mode === 'hybrid' || mode === 'vector';
+  const scoreFn = (q, t) => vectorScore(q, t);
   const events = await readTrajectory(id, { limit: 2000 });
   const hits = [];
   for (const e of events) {
     const text = JSON.stringify(e);
+    const semanticText = [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' ') || text;
     const lex = text.toLowerCase().includes(q.toLowerCase());
-    const score = semantic ? bigramScore(q, text) : (lex ? 1 : 0);
-    if (!lex && score < 0.3) continue;
+    const score = semantic ? scoreFn(q, semanticText) : (lex ? 1 : 0);
+    if (!lex && score < 0.08) continue;
     hits.push({ source: 'event', conversationId: id, seq: e.seq, event: e.event || '', ts: e.ts || 0, segmentId: e.segmentId || '', score: Math.round(score * 100) / 100, snippet: snip(text, q, 110), citation: `${id}#event:${e.seq}` });
     if (hits.length >= max * 12) break;
   }
@@ -78,13 +84,13 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
         let rec; try { rec = JSON.parse(lines[i]); } catch { continue; }
         const content = String(rec?.message?.content ?? '');
         const lex = content.toLowerCase().includes(q.toLowerCase());
-        const score = semantic ? bigramScore(q, content) : (lex ? 1 : 0);
-        if (!lex && score < 0.3) continue;
+        const score = semantic ? scoreFn(q, content) : (lex ? 1 : 0);
+        if (!lex && score < 0.08) continue;
         hits.push({ source: 'archive', conversationId: id, seq: i + 1, event: rec.kind || 'archive', ts: rec.archivedAt || 0, segmentId: 'archive', score: Math.round(score * 100) / 100, snippet: snip(content, q, 110), citation: `${id}#archive:${i + 1}` });
         if (hits.length >= max * 3) break;
       }
     } catch { /* no archive */ }
   }
   if (semantic) hits.sort((a, b) => b.score - a.score || b.ts - a.ts);
-  return { conversationId: id, query: q, mode: semantic ? 'semantic' : 'lexical', total: hits.length, hits: hits.slice(0, max) };
+  return { conversationId: id, query: q, mode: mode === 'vector' ? 'vector' : (semantic ? 'semantic' : 'lexical'), total: hits.length, hits: hits.slice(0, max) };
 }

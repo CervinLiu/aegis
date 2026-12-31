@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.8',
+        date: '2026-12-31',
+        items: [
+          '自动续跑 checkpoint；AgentGroup 自动派发；Only Ask 自动父上下文；本地向量检索；uploads 隔离；L4 更多动作；元数据 append-only',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.7',
         date: '2026-12-31',
         items: [
@@ -1436,6 +1443,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.8',
+        date: '2026-12-31',
+        items: [
+          'Auto-resume checkpoints; AgentGroup auto-dispatch; Only Ask parent context; local vector search; uploads isolation; more L4 actions; append-only metadata',
+        ],
+      },
       {
         version: 'v1.0.0-rc.7',
         date: '2026-12-31',

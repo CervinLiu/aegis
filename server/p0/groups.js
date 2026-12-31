@@ -91,3 +91,29 @@ export async function reviewGroup(groupId) {
   auditLog('group.review', { groupId: g.id, verdict: report.verdict, completed: completed.length, missing: missing.length, conflicts: conflicts.length }, { source: 'group' });
   return report;
 }
+
+/** 群任务自动派发：按 assignee 在成员独立会话里运行 AgentLoop，结果回写任务/群消息；有上限，不无限互聊 */
+export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = false } = {}) {
+  const store = await import('../store.js');
+  const { runAgentTurn } = await import('../agent.js');
+  const g = await getGroup(groupId);
+  const pending = g.tasks.filter((t) => t.status === 'pending').slice(0, Math.max(1, Math.min(8, Number(maxTasks) || 3)));
+  const out = [];
+  for (const task of pending) {
+    const member = g.members.find((m) => m.name === task.assignee) || g.members.find((m) => m.name === 'alice') || g.members[0];
+    if (!member) { out.push({ taskId: task.id, ok: false, error: 'no_member' }); continue; }
+    try {
+      const conv = await store.getConversation(member.conversationId);
+      const msg = await runAgentTurn({ conversation: conv, content: `【群任务 ${task.id}】${task.title}\n请在本次回复中给出结果与产物路径；只完成该子任务，不要执行群外操作。`, attachments: [], emit: () => {} });
+      const text = String(msg?.content || '').slice(0, 4000);
+      const artifacts = Array.isArray(msg?.files) ? msg.files.map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean) : [];
+      await updateGroupTask(g.id, task.id, { status: 'completed', assignee: member.name, result: text, artifacts });
+      await postGroupMessage(g.id, { sender: member.name, content: text || '（空回复）', artifactRefs: artifacts, threadId: task.id });
+      out.push({ taskId: task.id, ok: true, assignee: member.name, artifacts });
+    } catch (err) {
+      try { await updateGroupTask(g.id, task.id, { status: 'failed', result: String(err?.message || err).slice(0, 1000) }); } catch { /* ignore */ }
+      out.push({ taskId: task.id, ok: false, error: String(err?.message || err).slice(0, 300) });
+    }
+  }
+  return { ok: out.every((r) => r.ok), dispatched: out.length, results: out };
+}

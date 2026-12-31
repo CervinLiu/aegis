@@ -30,7 +30,8 @@ test('会话保存：正常回合追加侧边日志，元数据 JSON 不再包�
   assert.equal(lines.length, 2, '消息侧边日志应追加 2 条');
   const llmLines = fs.readFileSync(llmFile, 'utf8').split('\n').filter(Boolean);
   assert.equal(llmLines.length, 2);
-  meta = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
+  const metaLines = fs.readFileSync(path.join(dir, `${conv.id}.meta.jsonl`), 'utf8').split('\n').filter(Boolean);
+  meta = JSON.parse(metaLines[metaLines.length - 1]);
   assert.equal(meta.messages, undefined);
   assert.equal(meta.messageCount, 2);
   const back = await store.getConversation(conv.id);
@@ -46,4 +47,25 @@ test('会话保存：正常回合追加侧边日志，元数据 JSON 不再包�
   assert.equal(fs.readFileSync(llmFile, 'utf8').split('\n').filter(Boolean).length, 1);
   const again = await store.getConversation(conv.id);
   assert.equal(again.messages.length, 1);
+});
+
+test('元数据 append-only 日志 + 快照：stats 变化不重写 JSON 快照；标题/摘要变化才写', async () => {
+  const store = await import('../server/store.js');
+  const conv = await store.createConversation({ title: 'meta-test' });
+  await store.saveConversation(conv);
+  const dir = path.join(iso.dataDir, 'conversations');
+  const jsonFile = path.join(dir, `${conv.id}.json`);
+  const metaFile = path.join(dir, `${conv.id}.meta.jsonl`);
+  const before = fs.readFileSync(jsonFile, 'utf8');
+  const beforeLines = fs.readFileSync(metaFile, 'utf8').split('\n').filter(Boolean).length;
+  conv.stats.turns = (conv.stats.turns || 0) + 1;
+  await store.saveConversation(conv);
+  const after = fs.readFileSync(jsonFile, 'utf8');
+  assert.equal(after, before, '只有 stats 变化不应重写 JSON 快照');
+  assert.ok(fs.readFileSync(metaFile, 'utf8').split('\n').filter(Boolean).length > beforeLines, 'meta 日志应追加');
+  const back = await store.getConversation(conv.id);
+  assert.equal(back.stats.turns, conv.stats.turns, '读取应合并最新 meta');
+  conv.title = 'meta-new-title';
+  await store.saveConversation(conv);
+  assert.match(fs.readFileSync(jsonFile, 'utf8'), /meta-new-title/, '关键字段变化应写快照');
 });

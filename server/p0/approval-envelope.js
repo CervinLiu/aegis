@@ -28,6 +28,13 @@ export function loadL4Keys() {
   return cached;
 }
 export function resetL4KeyCacheForTests() { cached = null; }
+/** L4 轮换 Ed25519 审批根密钥：旧签名 envelope 全部失效，重新生成并落盘 */
+export function rotateL4Keys() {
+  try { fs.rmSync(KEY_FILE, { force: true }); } catch { /* ignore */ }
+  cached = null;
+  const keys = loadL4Keys();
+  return { createdAt: keys.createdAt, publicKey: keys.publicKey };
+}
 
 export function canonicalEnvelope(env = {}) {
   const fields = {

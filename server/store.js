@@ -35,6 +35,15 @@ function convFile(id) {
   return path.join(CONVERSATIONS_DIR, `${id}.json`);
 }
 function sidecarFile(id, kind) { return path.join(CONVERSATIONS_DIR, `${id}.${kind}.jsonl`); }
+function metaLogFile(id) { return path.join(CONVERSATIONS_DIR, `${id}.meta.jsonl`); }
+async function readLastMeta(id) {
+  try {
+    const raw = await fs.promises.readFile(metaLogFile(id), 'utf8');
+    const lines = raw.split('\n').filter(Boolean);
+    if (lines.length) return JSON.parse(lines[lines.length - 1]);
+  } catch { /* ignore */ }
+  return null;
+}
 async function readSidecar(file) {
   try {
     const raw = await fs.promises.readFile(file, 'utf8');
@@ -71,8 +80,10 @@ export async function listConversations() {
   const items = [];
   for (const file of files) {
     if (!file.endsWith('.json')) continue;
-    const conv = await readJson(path.join(CONVERSATIONS_DIR, file), null);
+    let conv = await readJson(path.join(CONVERSATIONS_DIR, file), null);
     if (!conv) continue;
+    const metaLatest = await readLastMeta(conv.id);
+    if (metaLatest) conv = { ...conv, ...metaLatest };
     items.push({
       id: conv.id,
       title: conv.title || '新对话',
@@ -126,6 +137,12 @@ export async function getConversation(id) {
   if (conv.storageVersion === 2) {
     conv.messages = await readSidecar(sidecarFile(id, 'messages'));
     conv.llm = await readSidecar(sidecarFile(id, 'llm'));
+  }
+  const metaLatest = await readLastMeta(id);
+  if (metaLatest && metaLatest.storageVersion === 2) {
+    const keepMessages = conv.messages; const keepLlm = conv.llm;
+    Object.assign(conv, metaLatest);
+    conv.messages = keepMessages; conv.llm = keepLlm;
   }
   conv.messages ||= [];
   conv.llm ||= [];
@@ -193,16 +210,22 @@ export async function saveConversation(conv) {
   const prevLlm = await readSidecar(sidecarFile(conv.id, 'llm'));
   await appendSidecar(sidecarFile(conv.id, 'messages'), prevMessages, messages);
   await appendSidecar(sidecarFile(conv.id, 'llm'), prevLlm, llm);
-  // 元数据 JSON 只保存会话状态（不含完整消息），避免每轮整文件重写历史
-  const meta = { ...conv, storageVersion: 2, messageCount: messages.length, llmCount: llm.length };
+  // 元数据：每次追加 meta append-only 日志；只有标题/摘要/llmOverride/goal/verifier/项目等关键字段变化才写小快照 JSON
+  const meta = { ...conv, storageVersion: 2, messageCount: messages.length, llmCount: llm.length, metaSeq: (Number(conv.metaSeq) || 0) + 1 };
   delete meta.messages; delete meta.llm;
-  await writeJsonAtomic(convFile(conv.id), meta);
+  await fs.promises.appendFile(metaLogFile(conv.id), JSON.stringify(meta) + '\n', 'utf8').catch(() => {});
+  const snapKeys = ['title', 'summary', 'summaryAt', 'llmOverride', 'goal', 'verifier', 'pendingPlan', 'projectId', 'projectName', 'projectRoot', 'kind', 'parentSessionId', 'readOnly', 'status'];
+  let oldSnap = {};
+  try { oldSnap = JSON.parse(await fs.promises.readFile(convFile(conv.id), 'utf8')); } catch { /* ignore */ }
+  const changed = !oldSnap.storageVersion || snapKeys.some((k) => JSON.stringify(oldSnap[k] ?? null) !== JSON.stringify(meta[k] ?? null));
+  if (changed) await writeJsonAtomic(convFile(conv.id), meta);
+  conv.metaSeq = meta.metaSeq;
   return conv;
 }
 
 export async function deleteConversation(id) {
   const abs = convFile(id);
-  for (const file of [abs, sidecarFile(id, 'messages'), sidecarFile(id, 'llm'), abs.replace(/\.json$/, '.archive.jsonl')]) {
+  for (const file of [abs, sidecarFile(id, 'messages'), sidecarFile(id, 'llm'), metaLogFile(id), abs.replace(/\.json$/, '.archive.jsonl')]) {
     try { await fs.promises.unlink(file); } catch { /* 已删除 */ }
   }
 }

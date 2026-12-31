@@ -83,6 +83,14 @@ export function resolveDataPath(relPath, { mustExist = false, allowedRoots = DAT
     if (projectRoot.includes('..') || path.isAbsolute(projectRoot)) throw new HttpError(400, '项目工作目录非法');
     rel = 'workspace/' + projectRoot + (rel === 'workspace' ? '' : rel.slice('workspace'.length));
   }
+  // uploads 也按会话/项目作用域隔离：uploads/x -> uploads/<scope>/x；已带其他 scope 的路径不得跨作用域读取
+  if (projectRoot && (rel === 'uploads' || rel.startsWith('uploads/'))) {
+    if (projectRoot.includes('..') || path.isAbsolute(projectRoot)) throw new HttpError(400, '项目工作目录非法');
+    const prefix = 'uploads/' + projectRoot;
+    if (rel !== prefix && !rel.startsWith(prefix + '/')) {
+      rel = prefix + (rel === 'uploads' ? '' : '/' + rel.slice('uploads/'.length));
+    }
+  }
   const abs = path.resolve(DATA_DIR, rel);
   const relToData = path.relative(DATA_DIR, abs);
   if (!relToData || relToData.startsWith('..') || path.isAbsolute(relToData)) {

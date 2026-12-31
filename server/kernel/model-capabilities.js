@@ -28,7 +28,7 @@ export function routeFor(cfg, modality = 'text') {
   if (modality === 'text') return { supported: caps.modalities.includes('text'), model: caps.model || 'opaque', fallback: 'none' };
   if (modality === '3d') {
     if (caps.native3d) return { supported: true, model: caps.model || 'opaque', fallback: 'none' };
-    return { supported: false, model: caps.model || 'opaque', fallback: 'opaque' };
+    return { supported: false, model: caps.model || 'opaque', fallback: 'code-render' };
   }
   const supported = caps.modalities.includes(modality);
   return { supported, model: caps.model || 'opaque', fallback: supported ? 'none' : 'opaque' };

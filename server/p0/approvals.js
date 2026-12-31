@@ -5,6 +5,7 @@ import path from 'node:path';
 import { loadConfig } from '../config.js';
 import { getWorkspaceRoot } from './workspace.js';
 import { withFileLockSync } from './file-lock.js';
+import { findModuleByTool, moduleApprovalFor } from './modules.js';
 import { evaluatePolicyGate, readGatePolicies } from './policy-gates.js';
 import { getMcpToolMeta } from './mcp-state.js';
 
@@ -28,6 +29,7 @@ const TOOL_RISK = {
   session_search: 'L0',
   session_trace: 'L0',
   model_3d_save: 'L1',
+  model_3d_generate: 'L1',
   artifact_3d_list: 'L0',
   browser_screenshot: 'L0',
   ocr_file: 'L1',
@@ -338,7 +340,12 @@ export function classifyToolRisk(toolName, args = {}) {
 /** 判断某个工具调用是否需要用户批准 */
 export function needsApproval(toolName, { conversationId, args } = {}) {
   const policy = effectivePermissions();
-  const level = classifyToolRisk(toolName, args);
+  let level = classifyToolRisk(toolName, args);
+  // P1-05：模块层策略接入审批：data 层强制 L0，external 层强制 L3，execution/control 保持动作风险
+  try {
+    const mod = findModuleByTool(toolName);
+    if (mod) { const mapped = moduleApprovalFor(mod, level); if (mapped === 'L0' || mapped === 'L3' || mapped === 'L1' || mapped === 'L2') level = mapped; }
+  } catch { /* ignore */ }
   // 动作级 policy gate：deny 直接拒绝；ask 强制进入确认（优先于风险矩阵的自动放行）
   let gateInfo = { gate: 'general', policy: 'allow' };
   try {

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR } from '../util.js';
 import { runGit, hasRepo } from './git.js';
+import { withFileLock } from './file-lock.js';
 
 const file = () => path.join(DATA_DIR, 'code-hosts.json');
 async function load() { try { const raw = JSON.parse(await fs.readFile(file(), 'utf8')); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; } }
@@ -15,7 +16,10 @@ export async function listCodeHosts() {
   for (const [name, c] of Object.entries(all)) out.push({ name, type: c.type, apiBase: c.apiBase || '', repo: c.repo || '', tokenMasked: mask(c.token), hasToken: Boolean(c.token) });
   return out;
 }
-export async function setCodeHost(name, { type = 'github', token = '', apiBase = '', repo = '' } = {}) {
+export async function setCodeHost(name, args = {}) {
+  return withFileLock(file() + '.lock', () => setCodeHostUnlocked(name, args));
+}
+async function setCodeHostUnlocked(name, { type = 'github', token = '', apiBase = '', repo = '' } = {}) {
   const n = String(name || '').trim();
   if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) throw new Error('名称非法');
   const t = String(type || 'github').toLowerCase();
@@ -27,7 +31,7 @@ export async function setCodeHost(name, { type = 'github', token = '', apiBase =
   await save(all);
   return { name: n, type: next.type, apiBase: next.apiBase, repo: next.repo, tokenMasked: mask(next.token), hasToken: Boolean(next.token) };
 }
-export async function removeCodeHost(name) { const all = await load(); if (!all[name]) return false; delete all[name]; await save(all); return true; }
+export async function removeCodeHost(name) { return withFileLock(file() + '.lock', async () => { const all = await load(); if (!all[name]) return false; delete all[name]; await save(all); return true; }); }
 
 async function hostConfig(type) {
   const all = await load();

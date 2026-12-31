@@ -14,7 +14,7 @@ import {
 import { getToolGroups, getToolSchemas, executeTool, isParallelSafeTool, isReadOnlyTool, TOOL_GROUPS } from './tools/index.js';
 import { truncateText } from './util.js';
 import { indexMessage } from './p0/search.js';
-import { readGlobalFacts, readSummary, recordEvent, writeSummary } from './p0/trajectory.js';
+import { readGlobalFacts, readSummary, readTrajectory, recordEvent, writeSummary } from './p0/trajectory.js';
 import { needsApproval, requestApproval } from './p0/approvals.js';
 import { selfCheckConversation } from './p0/selfcheck.js';
 import { runVerifier } from './p0/verifier.js';
@@ -776,6 +776,19 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
 }
 
 
+async function askParentContext(conversation) {
+  const parentId = String(conversation.parentSessionId || '');
+  if (!parentId) return '';
+  try {
+    const store = await import('./store.js');
+    const parent = await store.getConversation(parentId);
+    const summary = String(parent.summary || await readSummary(parentId) || '').slice(0, 2000);
+    const events = await readTrajectory(parentId, { limit: 24 });
+    const lines = events.map((e) => `#${e.seq || '?'} ${e.event || ''}: ${JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => !['seq','event','ts','hash','prevHash','stats'].includes(k)))).slice(0, 280)}`);
+    return `【Only Ask 父会话自动上下文】（父会话已被压缩也不依赖摘要）：${parentId}\n父会话标题：${parent.title || ''}\n父会话摘要：${summary || '（无）'}\n父会话最近事件（带 seq，可在 context_search 里继续查）：\n${lines.join('\n') || '（无事件）'}`;
+  } catch { return `【Only Ask 父会话】${parentId}（读取失败时请用 context_search）`; }
+}
+
 /**
  * P1-5：同一会话的 Agent turn 全局串行（HTTP/调度器/心跳/渠道/eval 共用）。
  * 获取锁后从磁盘重载最新会话；若调用方在锁外追加了新的 user turn，则把新增尾部合并进来，
@@ -804,6 +817,10 @@ export async function runAgentTurn(args) {
       if (extraMsgs.length && localStats) conv.stats = { ...conv.stats, ...localStats };
       if (extraMsgs.length && localTitle) conv.title = localTitle;
     } catch { /* 新会话或读取失败：使用调用方传入对象 */ }
+    if (conv.kind === 'ask' && conv.parentSessionId) {
+      const extra = await askParentContext(conv);
+      if (extra) args = { ...args, systemContext: [args.systemContext || '', extra].filter(Boolean).join('\n\n') };
+    }
     return runAgentTurnUnlocked(args);
   });
 }

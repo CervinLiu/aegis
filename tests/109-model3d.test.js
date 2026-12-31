@@ -12,7 +12,7 @@ test('模型能力：显式 modalities 优先，不用模型名正则；3D fallb
   const none = m.getModelCapabilities({ llm: { model: 'gpt-4o-vision-3d' } });
   assert.deepEqual(none.modalities, ['text']);
   assert.equal(none.native3d, false);
-  assert.equal(m.routeFor({ llm: { model: 'gpt-4o-vision-3d' } }, '3d').fallback, 'opaque');
+  assert.equal(m.routeFor({ llm: { model: 'gpt-4o-vision-3d' } }, '3d').fallback, 'code-render');
   const yes = m.getModelCapabilities({ llm: { model: 'anything', capabilities: { modalities: ['text', '3d'], native3d: true } } });
   assert.equal(yes.native3d, true);
   assert.equal(m.routeFor({ llm: { capabilities: { modalities: ['text', '3d'], native3d: true } } }, '3d').supported, true);
@@ -40,6 +40,14 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.equal(r.data.format, 'opaque');
   assert.equal(r.data.preview, 'none');
   assert.match(await buildArtifact3dPreviewHtml(r.data), /未知格式/);
+  // 本地代码渲染 fallback：无模型 3D 能力时仍生成合法 GLB
+  r = await executeTool('model_3d_generate', { path: 'workspace/cube.glb', name: 'cube.glb' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(r.data.format, 'glb');
+  assert.equal(r.data.source, 'code-render');
+  const raw = fs.readFileSync(path.join(iso.dataDir, 'workspace', 'cube.glb'));
+  assert.equal(raw.subarray(0, 4).toString('ascii'), 'glTF');
+  assert.ok(raw.length > 100);
   // context_search：事件级 + 工具/思考/归档 citation
   const conv = await store.createConversation({ title: 'ctx-search' });
   traj.recordEvent(conv.id, 'user_message', { content: '我们约定使用蓝色模板 alpha-ctx' });
@@ -58,5 +66,10 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.equal(r.ok, true, r.result);
   assert.equal(r.data.mode, 'semantic');
   assert.ok(r.data.hits.some((h) => h.event === 'user_message' || /模板/.test(h.snippet)), '语义模式应命中模板事件');
+  assert.ok(r.data.hits.every((h) => typeof h.score === 'number'));
+  r = await executeTool('context_search', { query: '模板规范', conversationId: conv.id, limit: 10, mode: 'vector' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(r.data.mode, 'vector');
+  assert.ok(r.data.hits.length > 0, '向量模式应命中 bigram 向量相近的事件');
   assert.ok(r.data.hits.every((h) => typeof h.score === 'number'));
 });

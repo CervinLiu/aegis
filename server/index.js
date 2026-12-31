@@ -108,8 +108,9 @@ import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
 import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
 import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
 import { acquireSingleton } from './p0/singleton.js';
+import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
-import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup } from './p0/groups.js';
+import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks } from './p0/groups.js';
 import { applyHeartbeat, heartbeatStatus } from './p0/heartbeat.js';
 import { channelStatus, startChannels, stopChannels } from './p0/channels.js';
 import { runExtensionAudit } from './p0/extension-audit.js';
@@ -130,7 +131,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.7';
+const VERSION = '1.0.0-rc.8';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -235,6 +236,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.8：启动自动续跑 checkpoint（不重复用户消息）；AgentGroup 自动派发成员执行；Only Ask 自动注入父会话摘要/事件；context_search 本地 hashed 向量；data.workspace 模块策略接入审批；3D 本地 GLB code-render fallback；uploads 会话隔离与 files API 作用域；L4 rotate-l4-keys/freeze-outbound；goal.criteria 自动接 verifier；元数据 append-only 日志+快照；更完整 a11y 检查',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.8: startup auto-resume checkpoints (no duplicate user message); AgentGroup auto-dispatch to members; Only Ask auto-injects parent summary/events; local hashed-vector context_search; data.workspace module policy into approvals; local GLB code-render fallback; uploads per-session isolation and scoped files API; L4 rotate-l4-keys/freeze-outbound; goal.criteria to verifier; append-only metadata log + snapshots; expanded a11y checks',
+      ],
+    },
+    {
+      version: '1.0.0-rc.7',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.7：非外部边界收口——单实例运行时租约；Only Ask/AgentGroup 专属页面；context_search semantic bigram；浏览器审批卡点击与下载 E2E；mock 模型原生 3D 工具调用端到端；只读工具风险登记',
@@ -1034,9 +1045,17 @@ function decodeOriginalName(name) {
   return raw;
 }
 
+async function uploadScopeFor(req) {
+  const id = String(req.query.conversationId || req.headers['x-conversation-id'] || '').trim();
+  if (!/^c_[a-zA-Z0-9]+$/.test(id)) return '';
+  try { const conv = await store.getConversation(id); return String(conv.projectRoot || `sessions/${id}`); } catch { return ''; }
+}
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    fsp.mkdir(UPLOADS_DIR, { recursive: true }).then(() => cb(null, UPLOADS_DIR)).catch((err) => cb(err));
+    uploadScopeFor(req).then((scope) => {
+      const dir = scope ? path.join(UPLOADS_DIR, scope) : UPLOADS_DIR;
+      return fsp.mkdir(dir, { recursive: true }).then(() => cb(null, dir));
+    }).catch((err) => cb(err));
   },
   filename: (req, file, cb) => {
     const originalName = decodeOriginalName(file.originalname);
@@ -1492,6 +1511,7 @@ app.post('/api/groups/:id/messages', requireCapability('chat.run'), async (req, 
 app.post('/api/groups/:id/tasks', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await createGroupTask(req.params.id, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.put('/api/groups/:id/tasks/:taskId', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await updateGroupTask(req.params.id, req.params.taskId, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/review', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, review: await reviewGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/dispatch', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await dispatchGroupTasks(req.params.id, { maxTasks: req.body?.maxTasks, autoApprove: req.body?.autoApprove })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 
 // Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
 const sessionMessageIdempotency = new Map();
@@ -2089,8 +2109,12 @@ app.post('/api/conversations/:id/goal', async (req, res, next) => {
       updatedAt: Date.now(),
       note: String(body.note || '').slice(0, 500),
     };
+    // 目标验收标准自动接入 verifier（无 verifier 时转成 manual checks，避免只存文字不验证）
+    if (Array.isArray(conv.goal.criteria) && conv.goal.criteria.length && !conv.verifier) {
+      conv.verifier = { checks: conv.goal.criteria.map((label) => ({ type: 'manual', label })), updatedAt: Date.now(), mode: 'post', source: 'goal.criteria' };
+    }
     await store.saveConversation(conv);
-    res.json({ ok: true, goal: conv.goal });
+    res.json({ ok: true, goal: conv.goal, verifier: conv.verifier || null });
   } catch (err) {
     next(err);
   }
@@ -3183,9 +3207,12 @@ app.get('/api/files', async (req, res, next) => {
   try {
     const folder = req.query.folder || 'all';
     let dirs;
-    if (folder === 'uploads') dirs = [UPLOADS_DIR];
-    else if (folder === 'workspace') dirs = [WORKSPACE_DIR];
-    else dirs = [WORKSPACE_DIR, UPLOADS_DIR];
+    const convId = String(req.query.conversationId || '').trim();
+    let scope = '';
+    if (/^c_[a-zA-Z0-9]+$/.test(convId)) { try { const c = await store.getConversation(convId); scope = String(c.projectRoot || `sessions/${convId}`); } catch { /* ignore */ } }
+    if (folder === 'uploads') dirs = [scope ? path.join(UPLOADS_DIR, scope) : UPLOADS_DIR];
+    else if (folder === 'workspace') dirs = [scope ? path.join(WORKSPACE_DIR, scope) : WORKSPACE_DIR];
+    else dirs = [scope ? path.join(WORKSPACE_DIR, scope) : WORKSPACE_DIR, scope ? path.join(UPLOADS_DIR, scope) : UPLOADS_DIR];
     const files = dirs.flatMap((dir) => listFilesRecursive(dir, { maxFiles: 500 }));
     files.sort((a, b) => b.mtime - a.mtime);
     res.json({ files });
@@ -3194,9 +3221,19 @@ app.get('/api/files', async (req, res, next) => {
   }
 });
 
+async function scopedResolveDataPath(req, relPath, opts = {}) {
+  const id = String(req.query.conversationId || req.body?.conversationId || '').trim();
+  if (!/^c_[a-zA-Z0-9]+$/.test(id)) return resolveDataPath(relPath, opts);
+  let root = '';
+  try { const conv = await store.getConversation(id); root = String(conv.projectRoot || `sessions/${id}`); } catch { /* 会话不存在：不因作用域解析而扩大权限 */ return resolveDataPath(relPath, opts); }
+  const { runWithProjectRoot } = await import('./util.js');
+  // 不捕获 resolveDataPath 的 404/403 后回退全局，否则会话隔离会被绕过
+  return runWithProjectRoot(root, () => resolveDataPath(relPath, opts));
+}
+
 app.get('/api/files/raw', async (req, res, next) => {
   try {
-    const abs = resolveDataPath(String(req.query.path || ''), { mustExist: true });
+    const abs = await scopedResolveDataPath(req, String(req.query.path || ''), { mustExist: true });
     const stat = await fsp.stat(abs);
     const ext = path.extname(abs).toLowerCase();
     const isActiveHtml = ['.html', '.htm', '.xhtml'].includes(ext);
@@ -3226,7 +3263,7 @@ app.get('/api/files/raw', async (req, res, next) => {
 
 app.get('/api/files/download', async (req, res, next) => {
   try {
-    const abs = resolveDataPath(String(req.query.path || ''), { mustExist: true });
+    const abs = await scopedResolveDataPath(req, String(req.query.path || ''), { mustExist: true });
     res.download(abs, path.basename(abs), (err) => {
       if (err && !res.headersSent) next(err);
     });
@@ -3237,7 +3274,7 @@ app.get('/api/files/download', async (req, res, next) => {
 
 app.get('/api/files/preview', async (req, res, next) => {
   try {
-    const abs = resolveDataPath(String(req.query.path || ''), { mustExist: true });
+    const abs = await scopedResolveDataPath(req, String(req.query.path || ''), { mustExist: true });
     const data = await previewFile(abs);
     res.json(data);
   } catch (err) {
@@ -3248,7 +3285,7 @@ app.get('/api/files/preview', async (req, res, next) => {
 app.post('/api/files/save', async (req, res, next) => {
   try {
     const { path: relPath, editKind, html, text, sheets } = req.body || {};
-    const abs = resolveDataPath(String(relPath || ''), { mustExist: true, allowedRoots: ['uploads', 'workspace'] });
+    const abs = await scopedResolveDataPath(req, String(relPath || ''), { mustExist: true, allowedRoots: ['uploads', 'workspace'] });
     let targetRel = toRelPath(abs);
     let targetAbs = abs;
     let copied = false;
@@ -3288,7 +3325,7 @@ app.post('/api/files/save', async (req, res, next) => {
 
 app.delete('/api/files', async (req, res, next) => {
   try {
-    const abs = resolveDataPath(String(req.query.path || ''), { mustExist: true });
+    const abs = await scopedResolveDataPath(req, String(req.query.path || ''), { mustExist: true });
     const rel = toRelPath(abs);
     if (!rel.startsWith('uploads/') && !rel.startsWith('workspace/')) {
       throw new HttpError(400, '只能删除上传文件或生成文件');
@@ -3594,6 +3631,8 @@ export async function startServer({ open = false } = {}) {
       server.headersTimeout = 120 * 1000;
       attachBrowserWebSocket(server);
       await writeRuntime({ port: actualPort, url, pid: process.pid, startedAt: Date.now(), version: VERSION });
+      // 启动自动恢复：进程重启后续跑未完成 checkpoint（不重复用户消息；失败保留 checkpoint 供下次）
+      autoResumePending({ max: 5 }).catch(() => {});
       refreshMcpTools()
         .then((st) => {
           if (st.servers?.length) console.log(`   MCP 服务器：${st.servers.map((x) => `${x.name}=${x.status}`).join(', ')}，动态工具 ${st.toolCount} 个`);

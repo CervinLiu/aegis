@@ -20,7 +20,7 @@ function same(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote'];
+export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote', 'rotate-l4-keys', 'freeze-outbound'];
 export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } = {}) {
   prune();
   const act = L4_ACTIONS.includes(String(action)) ? String(action) : 'lockdown';
@@ -30,7 +30,7 @@ export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } 
   const expiresAt = Date.now() + Math.max(30000, Math.min(15 * 60 * 1000, Number(ttlMs) || TTL_MS));
   challenges.set(id, { phrase, expiresAt, attempts: 0, used: false, action: act });
   auditLog('l4.' + act + '.challenge', { challengeId: id, expiresAt, action: act }, { source: 'l4' });
-  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。' };
+  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。', 'rotate-l4-keys': '轮换 L4 Ed25519 审批根密钥；旧 L4 签名全部失效。', 'freeze-outbound': '将 network/browser/mcp/process 门禁设为 deny，冻结外发/自动化。' };
   return { risk: 'L4', action: act, challengeId: id, phrase, expiresAt, note: `二次确认：POST /api/l4/${act} {challengeId, phrase}。${notes[act] || ''}` };
 }
 
@@ -92,6 +92,19 @@ export async function performL4Action(action, { challengeId = '', phrase = '', a
   if (act === 'revoke-all-access') {
     const before = pendingPairings(); await revokeAllTokens(); clearPairings();
     const result = { ...base, revoked: 'all access tokens revoked; pairing codes cleared', pairingsCleared: before, rootTokenRotated: false, rollback: '旧 access tokens 无法恢复；重新在本机签发 access tokens；主令牌仍有效。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'rotate-l4-keys') {
+    const { rotateL4Keys } = await import('./approval-envelope.js');
+    const keys = rotateL4Keys();
+    const result = { ...base, rotatedAt: Date.now(), publicKeyFingerprint: String(keys.publicKey || '').split('\n').filter(Boolean).slice(-2).join('').slice(0, 32), rollback: '旧 L4 密钥无法恢复；已签发但未使用的旧 envelope 全部失效；请用新公钥重新签名。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'freeze-outbound') {
+    const pg = await import('./policy-gates.js');
+    const previous = pg.readGatePolicies();
+    pg.writeGatePolicies({ network: 'deny', browser: 'deny', mcp: 'deny', process: 'deny' });
+    const result = { ...base, frozen: ['network', 'browser', 'mcp', 'process'], previousGates: previous, rollback: '确认安全事件后，用 /api/permissions/gates 或 writeGatePolicies 恢复 previousGates；不自动恢复。' };
     auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
   }
   // disable-remote

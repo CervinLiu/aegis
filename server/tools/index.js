@@ -83,7 +83,7 @@ export const TOOL_GROUPS = [
   { name: 'sites', label: '本地站点发布', description: '发布/列出/删除本机静态站点', patterns: [/^site_/] },
   { name: 'eval', label: 'Agent 评测', description: '评测套件运行与独立断言判分', patterns: [/^eval_/] },
   { name: 'memory', label: '记忆整理/会话检索', description: '记忆去重/合并/删除/做梦、跨会话检索与轨迹', patterns: [/^(memory_(dream|dedupe|merge|delete)|session_search|session_trace|context_search)$/] },
-  { name: 'model3d', label: '3D 产物', description: 'GLB/GLTF/OBJ/STL/opaque 产物保存与列表', patterns: [/^(model_3d_save|artifact_3d_list)$/] },
+  { name: 'model3d', label: '3D 产物', description: 'GLB/GLTF/OBJ/STL/opaque 产物保存与列表', patterns: [/^(model_3d_save|model_3d_generate|artifact_3d_list)$/] },
   { name: 'codehosts', label: '代码托管', description: 'GitHub PR/评论/checks 与 GitLab MR', patterns: [/^(github_|gitlab_)/] },
   { name: 'knowledge', label: '知识库', description: '本地知识库读写与列表', patterns: [/^knowledge_/] },
   { name: 'spec', label: '规格/任务', description: '规格与任务清单', patterns: [/^spec_/] },

@@ -16,4 +16,13 @@ test('模块分层：数据层不能声明 write/publish；external 默认禁用
   assert.equal(m.moduleApprovalFor(research, 'L3'), 'L0', '数据层只读审批应为 L0');
   assert.equal(m.moduleApprovalFor(ext), 'L3', '外接层默认 L3');
   assert.equal(m.moduleApprovalFor(list.find((x) => x.id === 'tool.documents'), 'L2'), 'L2');
+  const data = list.find((x) => x.id === 'data.workspace');
+  assert.equal(data.layer, 'data'); assert.equal(m.findModuleByTool('read_file').id, 'data.workspace');
+});
+
+test('模块层策略接入审批：data.workspace 文件读取强制 L0', async () => {
+  const ap = await import('../server/p0/approvals.js');
+  const info = ap.needsApproval('read_file', { conversationId: 'c_x', args: { path: 'workspace/a.txt' } });
+  assert.equal(info.level, 'L0');
+  assert.equal(ap.classifyToolRisk('read_file'), 'L0');
 });

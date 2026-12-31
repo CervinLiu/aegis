@@ -99,11 +99,17 @@ test('浏览器 E2E：上传附件 chip、缩略/下载按钮、基本可访问�
     title: document.title,
     inputs: [...document.querySelectorAll('input, textarea, button')].filter((el) => el.offsetParent !== null).map((el) => ({ label: el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent.trim() || el.placeholder || '' })).filter((x) => !x.label).length,
     landmark: Boolean(document.querySelector('main, [role="main"], #messages')),
+    imagesWithoutAlt: [...document.querySelectorAll('img')].filter((img) => !img.hasAttribute('alt')).length,
+    positiveTabindex: [...document.querySelectorAll('[tabindex]')].filter((el) => Number(el.getAttribute('tabindex')) > 0).length,
+    controlLabels: [...document.querySelectorAll('input, select, textarea, button')].filter((el) => el.offsetParent !== null && !(el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent.trim() || el.placeholder || el.labels?.length)).length,
   }));
   assert.match(a11y.lang || '', /zh/i);
   assert.ok(a11y.title.length > 0);
   assert.ok(a11y.landmark, '应有 main/messages 地标');
   assert.equal(a11y.inputs, 0, '可见输入/按钮应有可访问名称');
+  assert.equal(a11y.imagesWithoutAlt, 0, '图片应有 alt 属性');
+  assert.equal(a11y.positiveTabindex, 0, '不应使用正 tabindex');
+  assert.equal(a11y.controlLabels, 0, '表单控件应有标签/aria-label');
   assert.equal(errors.length, 0, `页面异常：${errors.join('; ')}`);
 });
 

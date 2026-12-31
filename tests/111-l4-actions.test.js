@@ -32,4 +32,14 @@ test('L4 动作：disable-remote、rotate-root-token、challenge 动作不匹配
   assert.equal(r.status, 200); const c3 = r.data;
   r = await apiFetch({ ...s, token: newToken }, '/api/l4/revoke-all-access', { method: 'POST', body: JSON.stringify({ challengeId: c3.challengeId, phrase: c3.phrase }) });
   assert.equal(r.status, 200, JSON.stringify(r.data));
+  // rotate-l4-keys
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/rotate-l4-keys/challenge', { method: 'POST', body: '{}' });
+  assert.equal(r.status, 200); const c4 = r.data; assert.match(c4.phrase, /^ROTATE-L4-KEYS-/);
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/rotate-l4-keys', { method: 'POST', body: JSON.stringify({ challengeId: c4.challengeId, phrase: c4.phrase }) });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.ok(r.data.publicKeyFingerprint);
+  // freeze-outbound
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/freeze-outbound/challenge', { method: 'POST', body: '{}' });
+  assert.equal(r.status, 200); const c5 = r.data;
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/freeze-outbound', { method: 'POST', body: JSON.stringify({ challengeId: c5.challengeId, phrase: c5.phrase }) });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.deepEqual(r.data.frozen, ['network','browser','mcp','process']);
 });

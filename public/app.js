@@ -870,7 +870,8 @@
       const formData = new FormData();
       list.forEach((file) => formData.append('files', file, file.name));
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/upload', true);
+      const uploadConv = state && state.activeId ? `?conversationId=${encodeURIComponent(state.activeId)}` : '';
+      xhr.open('POST', `/api/upload${uploadConv}`, true);
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && typeof onProgress === 'function') {
           onProgress(Math.round((event.loaded / event.total) * 100));
