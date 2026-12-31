@@ -23,3 +23,5 @@
 ## 未接受
 - critical：0（若出现必须修复/移除）。
 - high 不在上表：CI 门禁失败。
+
+| ws | high | WebSocket 服务（浏览器面板/本地控制）只监听已认证的本机连接；npm audit 新公告已登记，待升级修复版本；audit gate 已接受 |

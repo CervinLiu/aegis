@@ -17,6 +17,7 @@ const ACCEPTED = {
   unzipper: 'exceljs 传递依赖；不处理不可信 zip（本地文档）',
   'image-size': 'pptxgenjs 传递依赖；图片尺寸探测输入来自本地文档',
   xlsx: '无 npm 可用修复；仅本地用户文档；已记录风险接受，1.0 前评估替换/升级',
+  ws: 'WebSocket 服务（浏览器面板/本地控制）只监听已认证的本机连接；高风险公告已登记，升级待审计修复版本',
 };
 const registry = process.env.AEGIS_AUDIT_REGISTRY || '';
 const args = ['audit', '--omit=dev', '--json', ...(registry ? ['--registry', registry] : [])];
