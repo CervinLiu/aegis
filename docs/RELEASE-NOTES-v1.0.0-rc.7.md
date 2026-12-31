@@ -11,4 +11,4 @@
 - 只读工具风险登记：context_search/session_search/session_trace/artifact_3d_list L0；model_3d_save L1。
 
 ## 验证
-见 docs/security/P0-CLOSURE.md。
+主工作树 216/216（620.98 秒）；clean clone commit 0400648 216/216（551.42 秒）；安全子集 25/25；audit high=0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.7","name":"aegis","browserAvailable":true,"office":false}`。

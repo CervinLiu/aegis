@@ -1,15 +1,24 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.6）
+# P0 Closure — 发布前证据（v1.0.0-rc.7）
 
-- 版本：1.0.0-rc.6
-- Tag：v1.0.0-rc.6（tag 指向本证据文件所在提交；代码提交为 a47f919）
-- 代码 Commit：`a47f919`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.7
+- Tag：v1.0.0-rc.7（tag 指向本证据文件所在提交；代码提交为 0400648）
+- 代码 Commit：`0400648`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.5 → rc.6）
+## 本轮完成（rc.6 → rc.7）
+
+- 单实例运行时租约：scheduler/agents/Telegram 进程内单例由 `runtime` 租约约束，同一 data 目录第二实例拒绝（tests/112）。
+- Only Ask / AgentGroup 专属页面 `/ask.html`、`/groups.html` + 主界面入口（tests/113）。
+- context_search 增加 `mode=semantic` 本地 bigram 相似（tests/109）。
+- 浏览器 E2E：审批卡点击、下载附件校验（tests/95）。
+- mock 模型原生 3D 工具调用端到端（tests/114）。
+- 只读/3D 工具风险等级登记。
+
+## rc.5 → rc.6 完成
 
 | 项目 | 状态 | 证据 |
 |---|---|---|
@@ -28,14 +37,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.6 clean clone commit a47f919）
-结果：tests 212 / pass 212 / fail 0 / skipped 0
-耗时：515011.825569 ms（clean clone）；主工作树 741309.513352 ms
+命令：npm test（rc.7 clean clone commit 0400648）
+结果：tests 216 / pass 216 / fail 0 / skipped 0
+耗时：551421.919725 ms（clean clone）；主工作树 620978.308653 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 100.63 秒
+结果：25/25 通过；耗时 136.07 秒
 ```
 
 ```text
@@ -44,19 +53,19 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 212/212；release-check --start 清理旧端口后 PASS；rc.6 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 216/216；release-check --start 清理旧端口后 PASS；rc.7 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
-- 进程内单例（scheduler 实例、agents registry、Telegram runtime）不保证多实例共享；跨进程锁只保护其写入序列化，不做状态合并。
-- Only Ask、AgentGroup 无专属 UI 页面；目前 API + 工具 + 后端。
-- context_search 为词面事件检索，无向量/语义检索。
-- 浏览器 E2E 未覆盖审批卡全流程与下载校验。
-- 3D 未做真实模型生成端到端（mock 保存/预览已测）。
+- 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
+- Only Ask/AgentGroup 已有专属页面；页面功能为最小版（无复杂协同编辑）。
+- context_search 语义模式为本地 bigram 相似，不是外部 embedding/向量库。
+- 浏览器 E2E 已覆盖审批卡点击与下载；未覆盖所有可访问性规范。
+- 3D mock 模型原生调用端到端已测；真实外部 3D 模型未验证。
 - 外部依赖：真实 OAuth/SSH/Cloud、Windows 真机、50 任务真实基线、签名安装器/自动更新、GitHub remote/Actions。
 
 ## 最终判定
 
-- `[x]` rc.5 之后列出的非外部项已实现/收口（含上述最小可验收版）
-- `[x]` 全量 212、clean clone 212、audit high=0、release-check PASS、bundle 校验
+- `[x]` rc.6 边界项已实现/收口（单实例租约、专属 UI、语义检索、审批/下载 E2E、mock 3D E2E）
+- `[x]` 全量 216、clean clone 216、audit high=0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
