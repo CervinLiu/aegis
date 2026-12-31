@@ -6,7 +6,7 @@
 ## Added since rc.2
 - **ContextEngine**：`gpt-tokenizer` 真实 token 计数（cl100k 风格）；`build` 的 maxTokens 预算基于真实计数；`compact` 改为抽取式摘要（优先目标/验收/未完成/结论）；`retrieve` 增加置信度、limit/maxResults、作用域边界。
 - **团队任务跨进程锁**：`createTeamTask`/`updateTeamTask` 增加文件锁；两个进程各创建 10 条，最终 20 条不丢（测试 tests/92 扩展）。
-- 继承 rc.2：kill -9 端到端恢复、跨进程会话锁、rc.1 发布工程收尾。
+- 继承 rc.2：kill -9 手动续跑（启动不自动恢复）、跨进程会话锁、rc.1 发布工程收尾。
 
 ## Verification
 ```text

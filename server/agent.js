@@ -1,5 +1,6 @@
 // 智能体主循环：调用模型 → 执行工具 → 回填结果 → 继续，直到得到最终回答
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { applyApiById, loadConfig, saveConfig } from './config.js';
 import { LlmError, completeText, streamChat } from './llm.js';
 import {
@@ -13,7 +14,7 @@ import {
 import { getToolGroups, getToolSchemas, executeTool, isParallelSafeTool, isReadOnlyTool, TOOL_GROUPS } from './tools/index.js';
 import { truncateText } from './util.js';
 import { indexMessage } from './p0/search.js';
-import { readGlobalFacts, readSummary, recordEvent } from './p0/trajectory.js';
+import { readGlobalFacts, readSummary, recordEvent, writeSummary } from './p0/trajectory.js';
 import { needsApproval, requestApproval } from './p0/approvals.js';
 import { selfCheckConversation } from './p0/selfcheck.js';
 import { runVerifier } from './p0/verifier.js';
@@ -22,6 +23,7 @@ import { loadProjectRules } from './p0/rules.js';
 import { clearCheckpoint, checkpointSummary, readCheckpoint, writeCheckpoint } from './p0/checkpoint.js';
 import { listCommands, listSkills, runHooks } from './p0/extensions.js';
 import { getTrustStatus } from './p0/trust.js';
+import { build as buildContext, estimateTokens as estimateContextTokens } from './kernel/context-engine.js';
 
 const MAX_TOOL_RESULT_FOR_MODEL = 24000;
 const MAX_TOOL_RESULT_FOR_UI = 1600;
@@ -32,7 +34,7 @@ export function buildSystemPrompt(systemContext = "") {
   return `你是「aegis」（工作室 FromAlpha 出品的本地工作智能体）。当前时间：${dateText}。
 
 【工作环境】
-- 运行环境：Windows 电脑，用户的文件保存在本机。
+- 运行环境：${process.platform === 'win32' ? 'Windows 电脑' : process.platform === 'darwin' ? 'macOS 电脑' : 'Linux 电脑'}，用户的文件保存在本机。
 - 用户上传的文件在 uploads/ 目录（只读，不要覆盖、不要删除用户原文件）。
 - 你生成、修改的文件输出到 workspace/ 目录，用户可在对话界面中预览、下载、编辑。
 - 浏览器自动化使用程序内置的无头浏览器：操作画面会实时投屏到界面右侧「浏览器」面板，用户可随时用鼠标/键盘接管（登录、验证码等），不需要弹出桌面浏览器窗口。
@@ -443,8 +445,14 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
         break;
       }
       const extraContext = [systemContext, projectContext, rulesContext, extensionsContext, goalContext, readOnlyContext, memoryContext, summaryContext, todosContext, lazyContext].filter(Boolean).join('\n\n');
-      const messages = buildLlmMessages(buildSystemPrompt(extraContext), conversation);
+      const contextWindow = Number(cfg.llm?.contextWindow) || 128000;
+      const reserveTokens = Number(cfg.llm?.maxTokens) || 4096;
+      const maxContextTokens = Math.max(2000, Math.min(contextWindow - reserveTokens - 2000, Math.floor(contextWindow * 0.75)));
+      const builtContext = buildContext({ systemPrompt: buildSystemPrompt(extraContext), conversation, maxTokens: maxContextTokens, maxChars: 10_000_000 });
+      const messages = builtContext.messages;
       stats.contextChars = JSON.stringify(messages).length;
+      stats.contextTokens = builtContext.estimatedTokens;
+      stats.contextTrimmed = builtContext.trimmed;
       let activeToolSchemas = lazyTools ? getToolSchemas({ lazy: true, groups: [...enabledGroups] }) : toolSchemas;
       if (readOnly) activeToolSchemas = activeToolSchemas.filter((t) => isReadOnlyTool(t.function.name));
       let result;
@@ -796,7 +804,7 @@ export async function maybeAutoCompress(conversation, cfg, signal) {
     const charsThreshold = Number(cfg.agent?.contextCompressChars) || 90000;
     const tokenThreshold = Number(cfg.agent?.contextCompressTokens) || Math.min(30000, Math.round(contextWindow * 0.35));
     const chars = JSON.stringify(conversation.messages || []).length;
-    const estimatedTokens = Math.ceil(chars / 2.2);
+    const estimatedTokens = estimateContextTokens(conversation.messages || []);
     if (chars < charsThreshold && estimatedTokens < tokenThreshold) return;
     const summaryAge = Date.now() - Number(conversation.summaryAt || 0);
     if (conversation.summary && summaryAge < 5 * 60 * 1000) return;
@@ -842,6 +850,8 @@ ${transcript}`;
     if (!summary) return;
     conversation.summary = summary;
     conversation.summaryAt = Date.now();
+    // P0-05：自动摘要与 summary.md 保持一致
+    try { await writeSummary(conversation.id, summary); } catch { /* ignore */ }
     recordEvent(conversation.id, 'context_auto_compressed', { chars, estimatedTokens, summaryChars: summary.length });
     await saveConversation(conversation);
   } catch (err) {
@@ -852,7 +862,7 @@ ${transcript}`;
 
 function usageSnapshot(conversation) {
   const stats = conversation.stats || {};
-  const contextTokens = Math.ceil((stats.contextChars || 0) / 2.2);
+  const contextTokens = Number(stats.contextTokens) || estimateContextTokens(conversation.llm || []);
   const contextWindow = Number(stats.contextWindow) || 128000;
   return {
     turns: stats.turns || 0,
@@ -876,7 +886,7 @@ function usageSnapshot(conversation) {
 }
 
 function estimateTokens(text) {
-  return Math.max(1, Math.ceil(String(text || '').length / 2.2));
+  return Math.max(1, estimateContextTokens([{ role: 'user', content: String(text || '') }]));
 }
 
 function applyUsage(stats, usage, messages, result) {

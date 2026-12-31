@@ -7,9 +7,9 @@
 | 模型网关 | 2 | 2 | 现有 LLM 测试 | provider 全量能力未全验 |
 | 智能体循环 | 2 | 2.5 | tests/89 step checkpoint + cancel；tests/97 真实子进程 SIGKILL + 续跑；tests/16 取消 | 非彻底重写；崩溃恢复为 checkpoint 续跑 |
 | 上下文记忆 | 2 | 3 | tests/84 gpt-tokenizer 真实预算、抽取式 compact、检索置信度/作用域边界 | 语义摘要需模型；检索仍为本地词面/标签 |
-| 工具运行时 | 2 | 2 | tests/84 ToolRuntime 适配层 | 完整 registry/schema 未重写 |
+| 工具运行时 | 2 | 2 | tests/84 ToolRuntime 适配层 | 完整 registry/schema 未重写；全局 workspace，无项目独立 cwd |
 | 编码工作流 | 2 | 2 | 现有编码测试 | 不追 Codex repo 级能力 |
-| 长时任务 | 2 | 2.5 | tests/91 retry/idempotency；tests/90 跨进程锁；tests/76 durable runtime | kill -9 resume 端到端未验；重试为派生任务 |
+| 长时任务 | 2 | 2.5 | tests/91 retry/idempotency；tests/90/98 跨进程锁；tests/97 SIGKILL 手动续跑；tests/76 durable runtime | 自动恢复/pending worker 未实现；重试为派生任务 |
 | 多智能体 | 2 | 2.5 | tests/92 原子认领；tests/93 每代理 maxTurns 预算/权限元数据 | 分工/跨代理协调仍有限 |
 | 连接器协议 | 2 | 2.5 | tests/88 ConnectorHub + echo mock 全生命周期 | 真实 OAuth 连接器 = C |
 | 产物共享 | 2 | 2 | 现有分享/产物测试 | 不追分享生态 |

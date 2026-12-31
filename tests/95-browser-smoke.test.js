@@ -8,6 +8,7 @@ import { startTestServer } from './helpers.js';
 function findChromium() {
   const env = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   if (env && fs.existsSync(env)) return env;
+  for (const c of ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable']) if (fs.existsSync(c)) return c;
   const base = path.join(process.env.HOME || '/root', '.cache', 'ms-playwright');
   try {
     for (const d of fs.readdirSync(base).filter((x) => x.startsWith('chromium-')).sort().reverse()) {

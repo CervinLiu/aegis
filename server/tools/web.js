@@ -289,21 +289,27 @@ const webFetch = {
     if (text.length < 200) {
       try {
         const browser = await import('./browser.js');
-        const rendered = await browser.runPageExclusive(async () => {
-          const s = await browser.ensureBrowserSession();
-          const page = s.page && !s.page.isClosed() ? s.page : await s.context.newPage();
-          s.page = page;
-          await page.goto(finalUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-          await page.waitForTimeout(1200).catch(() => {});
-          return page.evaluate(() => {
-            const el = document.querySelector('article, main, #content, .content, .markdown-body') || document.body;
-            return { text: (el && el.innerText) || '', title: document.title || '' };
+        const wasOpen = browser.getBrowserSessionInfo?.().open === true;
+        try {
+          const rendered = await browser.runPageExclusive(async () => {
+            const s = await browser.ensureBrowserSession();
+            const page = s.page && !s.page.isClosed() ? s.page : await s.context.newPage();
+            s.page = page;
+            await page.goto(finalUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForTimeout(1200).catch(() => {});
+            return page.evaluate(() => {
+              const el = document.querySelector('article, main, #content, .content, .markdown-body') || document.body;
+              return { text: (el && el.innerText) || '', title: document.title || '' };
+            });
           });
-        });
-        if (rendered.text && rendered.text.trim().length > text.length) {
-          text = rendered.text.trim();
-          via = '浏览器渲染';
-          if (rendered.title) title = rendered.title.slice(0, 200);
+          if (rendered.text && rendered.text.trim().length > text.length) {
+            text = rendered.text.trim();
+            via = '浏览器渲染';
+            if (rendered.title) title = rendered.title.slice(0, 200);
+          }
+        } finally {
+          // 只为 web_fetch 兜底启动的浏览器要关闭，避免子进程让测试/CLI 事件循环悬挂；用户已开着的会话不碰
+          if (!wasOpen) await browser.closeBrowserSession().catch(() => {});
         }
       } catch {
         /* 没有浏览器或失败时保留 Readability/静态提取结果 */

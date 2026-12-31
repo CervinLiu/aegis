@@ -13,15 +13,23 @@ const EDGE_CANDIDATES = [
 ].filter(Boolean);
 
 export function findBrowserExecutable() {
-  if (process.env.DOC_AGENT_BROWSER_PATH && fs.existsSync(process.env.DOC_AGENT_BROWSER_PATH)) {
-    return process.env.DOC_AGENT_BROWSER_PATH;
+  const env = process.env.DOC_AGENT_BROWSER_PATH || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  if (env && fs.existsSync(env)) return env;
+  const candidates = [...EDGE_CANDIDATES];
+  if (process.platform === 'linux') {
+    candidates.push('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/microsoft-edge', '/snap/bin/chromium');
+  } else if (process.platform === 'darwin') {
+    candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Chromium.app/Contents/MacOS/Chromium');
   }
-  for (const candidate of EDGE_CANDIDATES) {
-    try {
-      if (fs.existsSync(candidate)) return candidate;
-    } catch {
-      /* ignore */
+  // 兼容本机 Playwright Chromium 安装（不要求用户再装系统浏览器）
+  try {
+    const cache = path.join(process.env.HOME || '/root', '.cache', 'ms-playwright');
+    for (const d of fs.readdirSync(cache).filter((x) => x.startsWith('chromium-')).sort().reverse()) {
+      for (const sub of ['chrome-linux-arm64', 'chrome-linux', 'chrome-linux64']) candidates.push(path.join(cache, d, sub, 'chrome'));
     }
+  } catch { /* ignore */ }
+  for (const candidate of candidates) {
+    try { if (fs.existsSync(candidate)) return candidate; } catch { /* ignore */ }
   }
   return null;
 }

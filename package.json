@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -50,15 +50,6 @@
   },
   "author": "Cervin Liu (刘彦辰) — FromAlpha",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://example.invalid/fromalpha/aegis",
-    "note": "placeholder: no public remote configured yet"
-  },
-  "homepage": "https://example.invalid/fromalpha/aegis#readme",
-  "bugs": {
-    "url": "https://example.invalid/fromalpha/aegis/issues"
-  },
   "overrides": {
     "canvas": "npm:@napi-rs/canvas@0.1.100"
   }

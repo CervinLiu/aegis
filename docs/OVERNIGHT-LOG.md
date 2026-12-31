@@ -13,7 +13,7 @@
 2026-12-27 19:35 | Phase 2 多代理预算/权限 | A | tests/93 maxTurns 门禁/角色元数据 | 分工/跨代理协调仍有限
 2026-12-27 19:46 | Phase 3 preview.3 | A（本地） | 186/186；干净克隆 186/186；bundle | preview.3 @ e862325；仍有非外部 B+
 2026-12-27 21:55 | P0-CLOSURE 重生成 | A（待最终 tag 写入） | 最终 tag 一次 npm test/干净克隆/release-check/health | 见 docs/security/P0-CLOSURE.md
-2026-12-27 21:55 | SECURITY/社区模板/元数据 | A（本地） | SECURITY 更新；CODE_OF_CONDUCT；Issue/PR 模板；repo 改为 example.invalid 占位 | 无公开 remote（真实仓库 URL 为外部）
+2026-12-27 21:55 | SECURITY/社区模板/元数据 | A（本地） | SECURITY 更新；CODE_OF_CONDUCT；Issue/PR 模板；移除 repository/homepage/bugs 占位（暂无公开 remote） | 无真实 remote，不能直接发布到 GitHub
 2026-12-27 21:55 | Session API 成功 E2E + 浏览器 smoke | A | tests/94 mock LLM 成功回合/幂等/事件；tests/95 Playwright 首页+TaskDrawer | 浏览器 smoke 需本机 Chromium；CI 无浏览器时 skip
 2026-12-27 21:55 | file-lock 心跳/崩溃接管 | A | tests/90 长持有不抢锁、SIGKILL 接管；owner pid/host/token/heartbeat | 锁仍主要覆盖 durable tasks
 2026-12-27 21:55 | P1-5 / P1-9 回归 | A | tests/96 并发 runAgentTurn 消息不丢；记忆/MCP 注入标注+清洗 | 标注是缓解，不是硬隔离
@@ -22,6 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
+2026-12-31 08:55 | rc.4 P0 修复 | A/B+ | P0-01 flow 分段跨段链 tests/99；P0-02 主循环 tokenizer；P0-04 会话写锁；P0-05 summary.md；P0-06 跨平台浏览器；P0-07 文档纠错 | P0-08 仅删除 sessions 脚手架，项目 rootDir 未实现
 2026-12-29 22:43 | rc.3 收尾 | A（本地） | 全量 194/194（干净克隆约 579s）；安全子集 25/25；release-check --start PASS；health 200；audit gate PASS | tag v1.0.0-rc.3
 2026-12-27 23:51 | rc.2 收尾 | A（本地） | 全量 193/193（约 466s）；干净克隆 193/193（约 439s）；安全子集 25/25；release-check --start PASS；health 200 | tag v1.0.0-rc.2
 ```
@@ -35,9 +36,12 @@
 - #18 安装器/签名/自动更新：需要证书/更新服务器。
 - 真实 GitHub Actions 绿勾/公开仓库：需要 remote 与 push（本地 CI 脚本与等价检查已通过）。
 
+## P0-08 仍未完成（如实保留）
+- 文件工具仍使用全局 `workspace/` + 路径沙箱；`sessions/<id>` 脚手架已删除；项目 rootDir/每项目独立 cwd 未实现。两个会话仍共享全局 workspace。
+
 ## 非外部但仍是 B/B+（如实保留）
 
-- kill -9 自动恢复：真实子进程 SIGKILL + checkpoint 续跑 tests/97 已通过（rc.2）。
+- kill -9：真实子进程 SIGKILL + step checkpoint，由上层重新调用续跑 tests/97 已通过（rc.2）；**不是启动自动恢复**，未实现 pending worker。
 - ContextEngine：rc.3 已改用 gpt-tokenizer 真实计数、抽取式 compact、检索置信度/作用域边界；仍非语义摘要（useModel 可选）。
 - 跨进程锁：durable tasks、withConversationLock 会话、团队任务创建/更新已有文件锁（tests/90/98/99）；模块/连接器/配置等其他状态文件未全部覆盖。
 - 内核：增量/适配层，不是彻底重写。

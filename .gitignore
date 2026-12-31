@@ -10,3 +10,5 @@ test-reports/
 .env
 .DS_Store
 Thumbs.db
+
+*.bundle

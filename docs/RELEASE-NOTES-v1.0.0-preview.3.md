@@ -16,4 +16,4 @@ npm ci && npm test
 ```
 
 ## Known limitations
-同 preview.2：真实 OAuth/SSH-Cloud、Windows、50 任务真实基线、安装器/签名、其他 L4 动作未做；kill -9 自动恢复未端到端测。
+同 preview.2：真实 OAuth/SSH-Cloud、Windows、50 任务真实基线、安装器/签名、其他 L4 动作未做；kill -9 手动续跑（未实现自动恢复）未端到端测。

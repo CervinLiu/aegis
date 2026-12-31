@@ -16,7 +16,7 @@
 
 ## 本地 bundle 恢复
 ```bash
-git clone /root/workspace/aegis-preview.bundle aegis
+git clone ./aegis-preview.bundle aegis
 cd aegis
 git tag --sort=version:refname
 ```

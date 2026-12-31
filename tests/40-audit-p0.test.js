@@ -254,6 +254,8 @@ test('人工接管互斥：浏览器工具/桌面输入在接管期间被阻止�
   // 释放后 browser_snapshot 不再被接管拦截（会因本机无浏览器失败，但不是接管错误）
   out = await executeTool('browser_snapshot', {});
   assert.ok(!/人工接管/.test(out.result), `释放后不应再报接管：${out.result}`);
+  // 若本机有 Chromium，browser_snapshot 会启动会话；测试结束前关闭，避免子进程让全量测试悬挂
+  await executeTool('browser_close', {});
 
   // HTTP API：acquire / status / release
   const s = await startTestServer();

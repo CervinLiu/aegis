@@ -19,7 +19,6 @@ const STATIC_DIRS = [
   'memory/global',
   'memory/conversations',
   'memory/index',
-  'sessions',
   'projects',
   'config',
   'cache',
@@ -32,7 +31,7 @@ const WORKSPACE_README = `# aegis workspace
 目录说明：
 - memory/global/        长期记忆：用户偏好、事实、常用路径
 - memory/conversations/ 每个对话的任务流程、锚点计划、摘要
-- sessions/<会话ID>/    每个对话的独立目录（artifacts 生成物、uploads 上传物、code 代码、logs 日志）
+- 工作目录：全局 workspace/；每会话独立 artifact 目录未启用（sessions/ 脚手架已删除；项目 rootDir 未实现）
 - projects/             跨对话的代码工程/交付项目
 - config/               配置（API、权限等）
 - cache/                缓存
@@ -95,10 +94,6 @@ export function ensureWorkspace() {
 export function ensureSessionWorkspace(sessionId) {
   if (!sessionId || !/^[a-zA-Z0-9_-]+$/.test(sessionId)) return null;
   const root = ensureWorkspace();
-  const base = path.join(root, 'sessions', sessionId);
-  for (const sub of ['artifacts', 'uploads', 'code', 'logs']) {
-    fs.mkdirSync(path.join(base, sub), { recursive: true });
-  }
   const memoryDir = path.join(root, 'memory', 'conversations', sessionId);
   fs.mkdirSync(memoryDir, { recursive: true });
   writeIfMissing(path.join(memoryDir, 'flow.jsonl'), '');
@@ -106,7 +101,7 @@ export function ensureSessionWorkspace(sessionId) {
     path.join(memoryDir, 'README.md'),
     '# 本对话记忆\n\n- flow.jsonl：任务流程事件\n- anchor-plan.md：当前目标与步骤（长任务时生成）\n- summary.md：上下文摘要\n',
   );
-  return { base, memoryDir };
+  return { base: null, memoryDir };
 }
 
 /** 工作目录概览（设置页/接口用） */

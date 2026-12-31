@@ -126,7 +126,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.3';
+const VERSION = '1.0.0-rc.4';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -231,22 +231,32 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
-      date: '2026-12-29',
+      date: '2026-12-31',
       itemsZh: [
-        'v1.0.0-rc.3：ContextEngine 改用 gpt-tokenizer 真实计数 + 抽取式 compact/检索边界；团队任务创建/更新跨进程文件锁；新增 tests/99 并发创建；保留 rc.2 kill -9 恢复与跨进程会话锁',
+        'v1.0.0-rc.4：按 rc.3 审阅修复 P0——flow 分段轮转/跨段哈希链/跨段 cursor；主循环接入 ContextEngine/tokenizer；全会话写 API 加锁；自动摘要写 summary.md；Linux/macOS/Playwright 浏览器探测与平台提示；移除 sessions 脚手架；kill -9 明确为手动续跑；移除失真的仓库 URL 占位',
       ],
       itemsEn: [
-        'v1.0.0-rc.3: ContextEngine uses gpt-tokenizer for real token counts + extractive compact/retrieval bounds; team task create/update cross-process file lock; tests/99 concurrent creation; carries rc.2 kill -9 recovery and cross-process conversation lock',
+        'v1.0.0-rc.4: rc.3 review P0 fixes — segmented flow rotation/cross-segment hash chain/cursor; main loop uses ContextEngine/tokenizer; all conversation write APIs locked; auto summary writes summary.md; Linux/macOS/Playwright browser detection and platform prompt; remove sessions scaffold; kill -9 documented as manual resume; remove fake repository URL',
+      ],
+    },
+    {
+      version: '1.0.0-rc.3',
+      date: '2026-12-29',
+      itemsZh: [
+        'v1.0.0-rc.3：ContextEngine 改用 gpt-tokenizer 真实计数 + 抽取式 compact/检索边界；团队任务创建/更新跨进程文件锁；扩展 tests/92 并发创建；保留 rc.2 kill -9 手动续跑与跨进程会话锁',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.3: ContextEngine uses gpt-tokenizer for real token counts + extractive compact/retrieval bounds; team task create/update cross-process file lock; tests/92 concurrent creation; carries rc.2 kill -9 manual resume and cross-process conversation lock',
       ],
     },
     {
       version: '1.0.0-rc.2',
       date: '2026-12-27',
       itemsZh: [
-        'v1.0.0-rc.2：kill -9 自动恢复端到端回归（真实子进程 SIGKILL + step checkpoint 续跑）；withConversationLock 增加跨进程文件锁（两进程读改写同一会话不丢更新）；新增 tests/97–98',
+        'v1.0.0-rc.2：kill -9 手动续跑端到端回归（真实子进程 SIGKILL + step checkpoint，由上层重新调用续跑）；withConversationLock 增加跨进程文件锁（两进程读改写同一会话不丢更新）；新增 tests/97–98',
       ],
       itemsEn: [
-        'v1.0.0-rc.2: end-to-end kill -9 recovery regression (real child SIGKILL + step checkpoint resume); withConversationLock gains cross-process file lock (two processes read-modify-write same conversation without lost updates); tests/97–98',
+        'v1.0.0-rc.2: end-to-end kill -9 manual-resume regression (real child SIGKILL + step checkpoint; upper layer invokes resume); withConversationLock gains cross-process file lock; tests/97–98',
       ],
     },
     {
@@ -945,6 +955,21 @@ app.use('/mcp', apiAuth, async (req, res) => {
   }
 });
 app.use('/api', originGuard, apiAuth);
+
+// P0-04：所有会话写路由共用 withConversationLock（取消/队列除外，避免阻塞取消）；agent turn 自己也在锁内
+app.use('/api/conversations/:id', async (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (!/^c_[A-Za-z0-9]+$/.test(String(req.params.id || ''))) return next();
+  if (/^\/(cancel|queue)(\/|$)/.test(req.path)) return next();
+  try {
+    await store.withConversationLock(req.params.id, () => new Promise((resolve) => {
+      let settled = false;
+      const done = () => { if (settled) return; settled = true; res.off('finish', done); res.off('close', done); resolve(); };
+      res.once('finish', done); res.once('close', done);
+      next();
+    }));
+  } catch (err) { next(err); }
+});
 
 // ───────────────────────────── 静态资源 ─────────────────────────────
 
@@ -3262,8 +3287,10 @@ app.post('/api/conversations/:id/compress', async (req, res, next) => {
 
 app.get('/api/conversations/:id/summary', async (req, res, next) => {
   try {
-    await store.getConversation(req.params.id);
-    res.json({ ok: true, summary: await readSummary(req.params.id) });
+    const conv = await store.getConversation(req.params.id);
+    const fileSummary = await readSummary(req.params.id);
+    const summary = fileSummary || conv.summary || '';
+    res.json({ ok: true, summary, source: fileSummary ? 'summary.md' : (conv.summary ? 'conversation.summary' : '') });
   } catch (err) {
     next(err);
   }

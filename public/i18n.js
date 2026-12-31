@@ -1064,6 +1064,14 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.4',
+        date: '2026-12-31',
+        items: [
+          'rc.3 审阅 P0 修复：flow 分段轮转/跨段哈希链/跨段 cursor；主循环 tokenizer；会话写锁；summary.md；跨平台浏览器/平台提示',
+          '删除 sessions 脚手架；kill -9 改手动续跑表述；移除失真 repo URL；P0-08 项目 rootDir 仍未实现（已写明）',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.3',
         date: '2026-12-29',
         items: [
@@ -1405,6 +1413,14 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.4',
+        date: '2026-12-31',
+        items: [
+          'rc.3 review P0 fixes: segmented flow rotation/cross-segment chain/cursor; main-loop tokenizer; conversation write locks; summary.md; cross-platform browser/platform prompt',
+          'Remove sessions scaffold; document kill -9 as manual resume; remove fake repo URL; project rootDir still not implemented (documented)',
+        ],
+      },
       {
         version: 'v1.0.0-rc.3',
         date: '2026-12-29',
