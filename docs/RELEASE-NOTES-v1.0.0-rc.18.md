@@ -6,6 +6,9 @@
 - word2vec 与 PPMI 混合评分，语义命中断言增强（tests/109）。
 - 英文页面 axe 0（tests/118）。
 
+## 验证
+主工作树 240/240（547.48 秒）；clean clone 696b90a 240/240（544.19 秒）；安全 25/25；audit 全 0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.18","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 人工 WCAG/屏幕阅读器认证。
 - 多实例 leader+文件锁非无主分布式事务。

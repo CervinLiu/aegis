@@ -1,15 +1,21 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.17）
+# P0 Closure — 发布前证据（v1.0.0-rc.18）
 
-- 版本：1.0.0-rc.17
-- Tag：v1.0.0-rc.17（tag 指向本证据文件所在提交；代码提交为 a8cd31d）
-- 代码 Commit：`a8cd31d`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.18
+- Tag：v1.0.0-rc.18（tag 指向本证据文件所在提交；代码提交为 696b90a）
+- 代码 Commit：`696b90a`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.16 → rc.17）
+## 本轮完成（rc.17 → rc.18）
+
+- 英文 groups/ask axe 0（tests/118）；修复 pageLang 被翻译循环覆盖。
+- OAuth state/文件 URL/路径遍历/坏备份 fuzz（tests/136）。
+- word2vec 与 PPMI 混合评分（tests/109）。
+
+## rc.16 → rc.17 完成
 
 - a11y：skip link、groups/ask main landmark、settings/task aria-expanded/controls（tests/135）。
 - OAuth state 重放拒绝测试（tests/125）。
@@ -124,14 +130,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.17 clean clone commit a8cd31d）
-结果：tests 239 / pass 239 / fail 0 / skipped 0
-耗时：540918.336955 ms（clean clone）；主工作树 557358.799494 ms
+命令：npm test（rc.18 clean clone commit 696b90a）
+结果：tests 240 / pass 240 / fail 0 / skipped 0
+耗时：544187.548032 ms（clean clone）；主工作树 547476.207956 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 62.45 秒
+结果：25/25 通过；耗时 57.46 秒
 ```
 
 ```text
@@ -140,7 +146,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 239/239；release-check --start 清理旧端口后 PASS；rc.17 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 240/240；release-check --start 清理旧端口后 PASS；rc.18 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -155,6 +161,6 @@ clean clone 239/239；release-check --start 清理旧端口后 PASS；rc.17 heal
 
 ## 最终判定
 
-- `[x]` rc.16 之后新增项已收口（a11y 语义、OAuth 重放、anchor 锁、人工清单）
-- `[x]` 全量 239、clean clone 239、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.17 之后新增项已收口（英文 axe 0、fuzz、混合语义）
+- `[x]` 全量 240、clean clone 240、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
