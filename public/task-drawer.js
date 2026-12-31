@@ -112,7 +112,7 @@
     addStyle();
     const topbar = document.querySelector('.topbar-right');
     if (!topbar) return;
-    const btn = el('button', 'btn btn-ghost topbar-btn'); btn.type = 'button'; btn.id = 'aegisTaskBtn'; btn.title = '任务 / Tasks';
+    const btn = el('button', 'btn btn-ghost topbar-btn'); btn.type = 'button'; btn.id = 'aegisTaskBtn'; btn.title = '任务 / Tasks'; btn.setAttribute('aria-controls','aegisTaskDrawer'); btn.setAttribute('aria-expanded','false');
     btn.appendChild(document.createTextNode('任务'));
     const dot = el('span', 'atw-dot'); dot.id = 'aegisTaskCount'; dot.textContent = '0'; btn.appendChild(dot);
     topbar.insertBefore(btn, topbar.firstChild);
@@ -124,7 +124,7 @@
     head.appendChild(close); drawer.appendChild(head);
     const body = el('div', 'atw-body'); body.id = 'aegisTaskBody'; drawer.appendChild(body);
     document.body.appendChild(drawer);
-    btn.addEventListener('click', () => { const open = drawer.classList.toggle('open'); if (open) refresh(); });
+    btn.addEventListener('click', () => { const open = drawer.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) refresh(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

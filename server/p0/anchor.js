@@ -59,6 +59,6 @@ ${tree}
 `;
   await fs.mkdir(CODE_ROOT, { recursive: true });
   const file = path.join(CODE_ROOT, 'ANCHOR.md');
-  await fs.writeFile(file, anchor, 'utf8');
+  await withFileLock(file + '.lock', () => fs.writeFile(file, anchor, 'utf8'));
   return { ok: true, path: 'workspace/code/ANCHOR.md', files: files.length, content: anchor };
 }

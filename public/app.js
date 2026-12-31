@@ -757,6 +757,7 @@
       modal._returnFocus = document.activeElement;
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
+      if (modal.id === 'settingsModal') document.getElementById('openSettingsBtn')?.setAttribute('aria-expanded', 'true');
       modalStack.push(modal);
       const live = document.getElementById('a11yLive'); if (live) live.textContent = '已打开：' + (modal.querySelector('h2, [role="heading"]')?.textContent || modal.id);
       setTimeout(() => {
@@ -772,6 +773,7 @@
     if (!modal) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    if (modal.id === 'settingsModal') document.getElementById('openSettingsBtn')?.setAttribute('aria-expanded', 'false');
     const index = modalStack.indexOf(modal);
     if (index >= 0) modalStack.splice(index, 1);
     if (!modalStack.length) document.body.classList.remove('modal-open');

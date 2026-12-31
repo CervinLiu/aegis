@@ -43,6 +43,9 @@ test('OAuth2 connector：authorize state+PKCE → callback token → refresh →
   r = await apiFetch(s, `/api/connector-hub/oauth2/oauth/callback?code=code-1&state=${encodeURIComponent(u.searchParams.get('state'))}`);
   assert.equal(r.status,200,JSON.stringify(r.data));
   assert.equal(r.data.connected,true);
+  // state 一次性：重复 callback 必须失败（防重放）
+  r = await apiFetch(s, `/api/connector-hub/oauth2/oauth/callback?code=code-1&state=${encodeURIComponent(u.searchParams.get('state'))}`);
+  assert.equal(r.status,400, '重复 state/callback 应被拒绝');
   r = await apiFetch(s, '/api/connector-hub/oauth2/oauth/status');
   assert.equal(r.data.connected,true);
   r = await apiFetch(s, '/api/connector-hub/oauth2/invoke', { method:'POST', body:JSON.stringify({ action:'get', args:{ url: base + '/resource' } }) });

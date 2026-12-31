@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.16';
+const VERSION = '1.0.0-rc.17';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.17：a11y skip link/landmark/aria-expanded；OAuth state 重放拒绝测试；anchor 写入异步锁；人工 a11y 核对清单',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.17: a11y skip link/landmark/aria-expanded; OAuth state replay rejection test; anchor write async lock; manual a11y checklist',
+      ],
+    },
+    {
+      version: '1.0.0-rc.16',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.16：groups/ask 动态文案完整 i18n；双实例 server 集成测试（多实例 leader 锁）；自审清单更新',

@@ -1,8 +1,9 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>aegis 群组</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1f2937}header{padding:14px 18px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;gap:12px;align-items:center}a{color:#2563eb}.wrap{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:12px}input,textarea,select,button{font:inherit;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px}button{background:#2563eb;color:#fff;border:0;cursor:pointer}button.ghost{background:#fff;color:#111;border:1px solid #cbd5e1}.msg{padding:8px 0;border-bottom:1px solid #eee}.muted{color:#6b7280;font-size:13px}pre{white-space:pre-wrap;background:#f8fafc;border-radius:6px;padding:8px}li{margin:4px 0}@media(max-width:760px){.wrap{grid-template-columns:1fr}header{flex-wrap:wrap}}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}</style>
 <header><strong>aegis 群组</strong><a href="/">← 返回对话</a><a href="/ask.html">Only Ask</a><button id="pageLang" class="ghost" type="button" aria-label="切换语言 / Switch language">EN</button></header>
-<div class="wrap"><div>
+<main class="wrap"><div>
 <div class="card"><h3>创建群组</h3><input id="gname" placeholder="群组名" style="width:100%"><textarea id="gmembers" rows="2" placeholder="成员名，逗号分隔：alice,bob,carol" style="width:100%;margin-top:6px"></textarea><button id="createGroup" style="margin-top:6px">创建</button><div id="msg" class="muted"></div></div>
 <div class="card"><h3>群组列表</h3><ul id="groups"></ul></div>
 </div><div><div class="card" id="detail"><span class="muted">选择左侧群组查看线程、任务与群审</span></div></div></div>
+</main>
 <script src="/groups.js" defer></script><script src="/pages-i18n.js" defer></script></html>

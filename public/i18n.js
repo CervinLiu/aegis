@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.17',
+        date: '2027-01-01',
+        items: [
+          'a11y 语义：skip link/landmark/aria-expanded；OAuth 重放测试；anchor 锁；人工 a11y 清单',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.16',
         date: '2027-01-01',
         items: [
@@ -1499,6 +1506,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.17',
+        date: '2027-01-01',
+        items: [
+          'a11y semantics: skip link/landmark/aria-expanded; OAuth replay test; anchor lock; manual a11y checklist',
+        ],
+      },
       {
         version: 'v1.0.0-rc.16',
         date: '2027-01-01',

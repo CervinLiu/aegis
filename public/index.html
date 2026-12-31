@@ -14,10 +14,11 @@
   <link rel="stylesheet" href="ui-v08.css">
 <style id="a11y-contrast">/* a11y contrast overrides */
 .brand-by,.conv-empty>span,.sidebar-copyright,.home-sub,.home-cap-status,.home-section-head>p,.home-example-desc,.home-example-meta,.composer-hint,.composer-tip,.topbar-btn,.btn-ghost,.home-cap-config .home-cap-status,#aegisTaskDrawer .atw-empty{color:#374151 !important}
-.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:8px 12px;z-index:9999}.skip-link:focus{left:8px;top:8px}.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#input">跳到输入框 / Skip to input</a>
 
 <!-- ===== v0.8 启动动画 ===== -->
 <div class="splash" id="splash" aria-hidden="true">
@@ -155,7 +156,7 @@
         <button type="button" class="btn btn-ghost btn-sm" id="openFilesBtn" data-i18n-title="topbar.filesTitle">
           <svg class="icon"><use href="#i-files"></use></svg><span data-i18n="sidebar.files">文件库</span>
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" id="openSettingsBtn" data-i18n-title="topbar.settingsTitle">
+        <button type="button" class="btn btn-ghost btn-sm" id="openSettingsBtn" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false" data-i18n-title="topbar.settingsTitle">
           <svg class="icon"><use href="#i-settings"></use></svg><span data-i18n="sidebar.settings">设置</span>
         </button>
         <a class="btn btn-ghost btn-sm" href="/groups.html">群组</a>
@@ -500,7 +501,7 @@
             <div>
               <h3 class="about-name" id="aboutName">aegis</h3>
               <div class="about-madeby">made by <img src="/assets/brand/fromalpha.png" alt="FromAlpha"></div>
-              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.16</span> · FromAlpha</p>
+              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.17</span> · FromAlpha</p>
             </div>
           </div>
           <p class="about-desc" data-i18n="about.description">aegis 是一个运行在本机的工作智能体：可以浏览网页、读取文档、生成与修改 Word / Excel / PPT / PDF 等文件，成品直接保存在本机。</p>
