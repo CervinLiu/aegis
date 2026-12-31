@@ -1,15 +1,23 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.9）
+# P0 Closure — 发布前证据（v1.0.0-rc.10）
 
-- 版本：1.0.0-rc.9
-- Tag：v1.0.0-rc.9（tag 指向本证据文件所在提交；代码提交为 4c58876）
-- 代码 Commit：`4c58876`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.10
+- Tag：v1.0.0-rc.10（tag 指向本证据文件所在提交；代码提交为 fe073d2）
+- 代码 Commit：`fe073d2`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.8 → rc.9）
+## 本轮完成（rc.9 → rc.10）
+
+- 真实本地 HTTP Webhook ExternalConnector：apiKey token、POST JSON、SSRF 校验、审计（tests/119）。
+- L4 本地发布签名：rotate-release-key、sign-release（Ed25519，独立密钥，可验签）（tests/111）。
+- AgentGroup 并行派发 `parallel:true`（tests/117）。
+- axe WCAG 扩展到首页 zh/en、ask、groups，全部 0 违规（tests/118）。
+- L4 共 11 动作。
+
+## rc.8 → rc.9 完成
 
 - 文件 API 强制会话作用域：`workspace/sessions/<id>`/`uploads/sessions/<id>` 必须匹配 conversationId，缺参/错会话 403；前端文件库/下载/预览/保存/删除带当前会话；files 列表无作用域时隐藏作用域文件（tests/115/95）。
 - AgentGroup 成员群消息工具 `group_info/group_messages/group_send_message`；自动派发时成员可 group_send_message；非成员拒绝（tests/117）。
@@ -63,14 +71,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.9 clean clone commit 4c58876）
-结果：tests 222 / pass 222 / fail 0 / skipped 0
-耗时：508774.547723 ms（clean clone）；主工作树 617770.624575 ms
+命令：npm test（rc.10 clean clone commit fe073d2）
+结果：tests 223 / pass 223 / fail 0 / skipped 0
+耗时：479977.983336 ms（clean clone）；主工作树 451806.445950 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 74.52 秒
+结果：25/25 通过；耗时 56.60 秒
 ```
 
 ```text
@@ -79,11 +87,11 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 222/222；release-check --start 清理旧端口后 PASS；rc.9 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 223/223；release-check --start 清理旧端口后 PASS；rc.10 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
-- 本轮之后仍可能有非外部改进：AgentGroup 自动派发为顺序执行（非并发自由群聊）；本地向量是 hashed-bigram 而非学习型 embedding；a11y 仅首页 zh 的 axe 自动审计，不是全页面/人工 WCAG；真实 ExternalConnector/OAuth 仍未实现；真实外部 3D 模型未验证。
+- 本轮之后仍可能有非外部改进：AgentGroup 已并行派发但非自由群聊；本地向量是 hashed-bigram 而非学习型 embedding；a11y 仅主要页面 axe 自动审计，不是完整人工 WCAG；根权限模型未独立建立；真实 OAuth 数据源/外部 3D 模型未验证。
 
 - 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
 - Only Ask/AgentGroup 页面为最小版；AgentGroup 自动派发按顺序执行，不做自由群聊。
@@ -94,6 +102,6 @@ clean clone 222/222；release-check --start 清理旧端口后 PASS；rc.9 healt
 
 ## 最终判定
 
-- `[x]` rc.8 复查项已收口（强制文件作用域、群消息工具、全量事件检索、可执行 criteria、audit 全 0、axe WCAG 0、更多 L4、agents 锁）
-- `[x]` 全量 222、clean clone 222、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.9 之后新增项已收口（webhook ExternalConnector、L4 release signing、AgentGroup parallel、axe ask/groups/en）
+- `[x]` 全量 223、clean clone 223、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
