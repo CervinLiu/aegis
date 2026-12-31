@@ -3,12 +3,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
 import { loadConfig } from '../config.js';
+import { withFileLock } from './file-lock.js';
 
 let runtime = null;
 const chatRuntimes = new Map(); // chatId -> {running, queue, convId}
 const fileMap = () => path.join(getWorkspaceRoot(), 'config', 'telegram-conversations.json');
 async function loadMap() { try { const raw = JSON.parse(await fs.readFile(fileMap(), 'utf8')); return raw && typeof raw === 'object' ? raw : {}; } catch { return {}; } }
-async function saveMap(map) { try { await fs.mkdir(path.dirname(fileMap()), { recursive: true }); await fs.writeFile(fileMap(), JSON.stringify(map, null, 2), 'utf8'); } catch { /* ignore */ } }
+async function saveMap(map) { return withFileLock(fileMap() + '.lock', async () => { try { await fs.mkdir(path.dirname(fileMap()), { recursive: true }); await fs.writeFile(fileMap(), JSON.stringify(map, null, 2), 'utf8'); } catch { /* ignore */ } }); }
 function sleep(ms) { return new Promise((r) => { const t = setTimeout(r, ms); t.unref?.(); }); }
 
 async function sendTelegram(cfg, chatId, text) {

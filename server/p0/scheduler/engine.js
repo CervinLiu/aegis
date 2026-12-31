@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from '../workspace.js';
+import { withFileLock } from '../file-lock.js';
 import { loadConfig } from '../../config.js';
 import { nextCronTime, nextCronTimeInZone, parseCron, validateTimeZone } from './cron.js';
 import { evaluateWhen } from './conditions.js';
@@ -249,11 +250,13 @@ export class SchedulerKernel {
   deadLettersFile() { return path.join(getWorkspaceRoot(), 'config', 'dead-letters.json'); }
 
   async atomicWrite(file, data) {
+    return withFileLock(file + '.lock', async () => {
     await fsp.mkdir(path.dirname(file), { recursive: true });
     try { await fsp.copyFile(file, file + '.bak'); } catch (e) { if (e?.code !== 'ENOENT') throw e; }
     const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
     await fsp.writeFile(tmp, JSON.stringify(data, null, 2), 'utf8');
     await fsp.rename(tmp, file);
+    });
   }
 
   scheduleToDisk(s) {
