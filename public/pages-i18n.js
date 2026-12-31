@@ -15,7 +15,7 @@
     const l = lang(); document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
     const btn = document.getElementById('pageLang'); if (btn) { btn.textContent = l === 'en' ? '中文' : 'EN'; btn.setAttribute('aria-label', l === 'en' ? '中文：切换为中文 / Switch to Chinese' : 'EN：切换语言为英文 / Switch to English'); }
     for (const el of document.querySelectorAll('h1,h2,h3,strong,a,button,span,div')) {
-      if (el.children.length) continue; const t = el.textContent.trim(); if (!t) continue;
+      if (el.id === 'pageLang' || el.children.length) continue; const t = el.textContent.trim(); if (!t) continue;
       const orig = el.dataset.i18nOrig || t; if (!el.dataset.i18nOrig) el.dataset.i18nOrig = t;
       const val = l === 'en' ? (dict[orig] || orig) : orig; if (el.textContent !== val) el.textContent = val;
     }

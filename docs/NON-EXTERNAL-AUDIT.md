@@ -2,7 +2,7 @@
 
 结论：**仍不能说“全部非外部项做完”**。以下按“已做/仍缺”列出。
 
-更新：rc.16 已完成 groups/ask 动态文案 i18n（tests/133）与双实例 server 集成（tests/134）。
+更新：rc.16 已完成 groups/ask 动态文案 i18n（tests/133）与双实例 server 集成（tests/134）；rc.18 完成英文页面 axe 0、OAuth/路径/备份 fuzz。
 
 ## 已做（有测试）
 - 上下文快照分享、脱敏、吊销；Skip-gram/word2vec + PPMI；OAuth2 通用协议 + provider 预设/Notion/Feishu 适配（本地 mock）；AgentGroup 多轮/并行/群消息/冲突裁决；MCP/agents/durable/takeover 等状态锁；axe 多页/设置/任务抽屉 + 键盘/焦点陷阱/aria-live；路由权限清单；多实例 leader；更新 manifest SHA/Ed25519 验证；cube/pyramid GLB；zip 备份/恢复；groups/ask 静态翻译 + 响应式；旧数据迁移启动调用。

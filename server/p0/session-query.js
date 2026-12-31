@@ -100,7 +100,7 @@ function embedText(text, index) {
 function embedCosine(a, b) { const len = Math.min(a.length, b.length); let d = 0; for (let i = 0; i < len; i += 1) d += a[i] * b[i]; return d; }
 // 本地 Skip-gram + 负采样词向量（比 PPMI 更强的分布语义；不依赖外部模型）
 let w2vCache = new Map();
-function buildWord2Vec(texts, { dim = 32, epochs = 3, window = 2, neg = 3, vocabMax = 600 } = {}) {
+function buildWord2Vec(texts, { dim = 32, epochs = 20, window = 2, neg = 3, vocabMax = 600 } = {}) {
   const docs = texts.map((t) => embedTokens(t).slice(0, 80));
   const freq = new Map(); for (const toks of docs) for (const t of toks) freq.set(t, (freq.get(t) || 0) + 1);
   const vocab = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, vocabMax).map(([t]) => t);
@@ -146,18 +146,18 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
   const semantic = vectorMode || embeddingMode || w2vMode;
   const events = await readAllTrajectory(id, { limit: 200000 });
   const hits = [];
-  let embIndex = null; let qVec = null; let w2vModel = null;
+  let embIndex = null; let qVec = null; let w2vModel = null; let qVecP = null;
   if (w2vMode) {
     const key = 'w2v:' + id + ':' + events.length + ':' + (events[events.length - 1]?.seq || 0);
     w2vModel = w2vCache.get(key);
     if (!w2vModel) { w2vModel = buildWord2Vec(events.map((e) => [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' '))); w2vCache.set(key, w2vModel); if (w2vCache.size > 5) w2vCache.delete(w2vCache.keys().next().value); }
     qVec = w2vText(q, w2vModel);
   }
-  if (embeddingMode) {
+  if (embeddingMode || w2vMode) {
     const key = id + ':' + events.length + ':' + (events[events.length - 1]?.seq || 0);
-    embIndex = embCache.get(key);
+    const pkey = 'ppmi:' + id + ':' + events.length + ':' + (events[events.length - 1]?.seq || 0); embIndex = embCache.get(pkey);
     if (!embIndex) { embIndex = buildCooccurrenceEmbeddings(events.map((e) => [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' '))); embCache.set(key, embIndex); if (embCache.size > 5) embCache.delete(embCache.keys().next().value); }
-    qVec = embedText(q, embIndex);
+    qVecP = embedText(q, embIndex);
   }
   for (const e of events) {
     const text = JSON.stringify(e);
@@ -165,8 +165,8 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
     const lex = text.toLowerCase().includes(q.toLowerCase());
     let score = lex ? 1 : 0;
     if (vectorMode) score = vectorScore(q, semanticText);
-    else if (w2vMode) score = embedCosine(qVec, w2vText(semanticText, w2vModel));
-    else if (embeddingMode) score = embedCosine(qVec, embedText(semanticText, embIndex));
+    else if (w2vMode) score = Math.max(embedCosine(qVec, w2vText(semanticText, w2vModel)), embedCosine(qVecP, embedText(semanticText, embIndex)));
+    else if (embeddingMode) score = embedCosine(qVecP, embedText(semanticText, embIndex));
     if (!lex && score < ((embeddingMode || w2vMode) ? 0.01 : 0.08)) continue;
     hits.push({ source: 'event', conversationId: id, seq: e.seq, event: e.event || '', ts: e.ts || 0, segmentId: e.segmentId || '', score: Math.round(score * 100) / 100, snippet: snip(text, q, 110), citation: `${id}#event:${e.seq}` });
     if (hits.length >= max * 12) break;

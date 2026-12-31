@@ -94,4 +94,5 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.equal(r.ok, true, r.result);
   assert.equal(r.data.mode, 'word2vec');
   assert.ok(Array.isArray(r.data.hits));
+  assert.ok(r.data.hits.some((h) => /蓝色模板/.test(h.snippet)), 'word2vec 应命中只含模板的事件');
 });

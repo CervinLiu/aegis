@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.18',
+        date: '2027-01-01',
+        items: [
+          '英文页面 axe 0；OAuth/路径/备份 fuzz；word2vec+PPMI 混合语义',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.17',
         date: '2027-01-01',
         items: [
@@ -1506,6 +1513,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.18',
+        date: '2027-01-01',
+        items: [
+          'English pages axe 0; OAuth/path/backup fuzz; word2vec+PPMI hybrid semantic',
+        ],
+      },
       {
         version: 'v1.0.0-rc.17',
         date: '2027-01-01',

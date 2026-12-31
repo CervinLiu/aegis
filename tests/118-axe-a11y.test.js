@@ -38,8 +38,9 @@ test('axe-core WCAG 审计：首页无违规', { skip: exe ? false : 'no local C
     await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
     res = await runAxe();
     assert.equal(res.violations.length, 0, p + ' ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
-    await page.click('#pageLang'); await page.waitForTimeout(200);
-    const enTitle = await page.title();
-    assert.ok(enTitle.length > 0);
+    await page.click('#pageLang'); await page.waitForTimeout(400);
+    await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
+    res = await runAxe();
+    assert.equal(res.violations.length, 0, p + '-en ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target)}))));
   }
 });

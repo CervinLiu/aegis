@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.17';
+const VERSION = '1.0.0-rc.18';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.18：英文 groups/ask axe 0；OAuth state/路径/坏备份 fuzz；word2vec 混合 PPMI 语义命中；修复语言按钮覆盖',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.18: English groups/ask axe 0; OAuth state/path/bad-backup fuzz; word2vec hybrid PPMI semantic hit; language button override fix',
+      ],
+    },
+    {
+      version: '1.0.0-rc.17',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.17：a11y skip link/landmark/aria-expanded；OAuth state 重放拒绝测试；anchor 写入异步锁；人工 a11y 核对清单',
