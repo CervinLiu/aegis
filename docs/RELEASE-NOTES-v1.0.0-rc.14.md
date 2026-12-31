@@ -16,6 +16,9 @@
 11. **数据备份/恢复**：zip + manifest 往返、路径安全（tests/131）。
 12. **UI/i18n**：groups/ask 响应式布局、focus-visible、中英文切换；新页面 axe 0（tests/118）。
 
+## 验证
+主工作树 235/235（434.95 秒）；clean clone commit 7e75389 235/235（553.25 秒）；安全 25/25；audit 全 0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.14","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍属外部/边界（如实）
 - 真实 OAuth provider 应用/凭证与回调、真实外部 LLM/3D 模型、Windows 真机、50 任务真实基线、受信任签名证书/安装器、GitHub Actions。
 - 学习型 embedding 是本地 PPMI + Skip-gram，不是大模型 embedding；a11y 是自动化测试，不是完整人工 WCAG/屏幕阅读器认证。

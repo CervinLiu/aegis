@@ -1,15 +1,30 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.13）
+# P0 Closure — 发布前证据（v1.0.0-rc.14）
 
-- 版本：1.0.0-rc.13
-- Tag：v1.0.0-rc.13（tag 指向本证据文件所在提交；代码提交为 123ba62）
-- 代码 Commit：`123ba62`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.14
+- Tag：v1.0.0-rc.14（tag 指向本证据文件所在提交；代码提交为 7e75389）
+- 代码 Commit：`7e75389`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.12 → rc.13）
+## 本轮完成（rc.13 → rc.14，12 项本地增强）
+
+- 上下文分享快照（kind=context，消息/事件/goal/摘要，默认脱敏，公开页可吊销）（tests/127）。
+- Skip-gram+负采样 word2vec 本地 embedding（mode=word2vec）（tests/109）。
+- OAuth provider 预设（GitHub/Google/Notion/Feishu；真实凭证外部）（tests/128）。
+- AgentGroup 多轮群聊/mention/冲突裁决（rc.12/13 + tests/121/126）。
+- 状态锁：durable task/产物、takeover、MCP state、agents、code-hosts 等。
+- a11y：axe 多页面/设置/任务抽屉、焦点陷阱/还原、aria-live、键盘路径、页面双语。
+- 路由/权限清单审计（tests/124）；新路径回归。
+- 多实例：AEGIS_MULTI_INSTANCE=1 + leader 选举；只 leader 跑 scheduler/auto-resume/channels（tests/129）。
+- 本地更新验证链：manifest SHA256 + Ed25519 验签（tests/130）。
+- 本地 3D 程序化 cube/pyramid GLB（tests/109）。
+- 备份/恢复 zip+manifest（tests/131）。
+- groups/ask 响应式/双语切换/焦点样式（tests/118）。
+
+## rc.12 → rc.13 完成
 
 - 通用 OAuth2 连接器：state/PKCE/callback/token/refresh/授权 GET；token 0600+锁；本地 mock OAuth 测试（tests/125）。
 - AgentGroup 冲突自动裁决：规则优先/多数决/平局升级；持久化 adjudications + 群消息（tests/126）。
@@ -93,14 +108,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.13 clean clone commit 123ba62）
-结果：tests 230 / pass 230 / fail 0 / skipped 0
-耗时：537758.816724 ms（clean clone）；主工作树 601792.829190 ms
+命令：npm test（rc.14 clean clone commit 7e75389）
+结果：tests 235 / pass 235 / fail 0 / skipped 0
+耗时：553247.215802 ms（clean clone）；主工作树 434945.005872 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 64.87 秒
+结果：25/25 通过；耗时 47.11 秒
 ```
 
 ```text
@@ -109,11 +124,11 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 230/230；release-check --start 清理旧端口后 PASS；rc.13 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 235/235；release-check --start 清理旧端口后 PASS；rc.14 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
-- 本轮之后仍可能有非外部改进：OAuth2 是通用协议，未内置 Gmail/GitHub/Notion/飞书 provider 特化与真实凭证；学习型 embedding 是小型 PPMI 共现；a11y 是自动化测试不是人工 WCAG/屏幕阅读器认证；状态锁覆盖主要持久化状态，进程内单例由租约限制；真实外部 3D 模型未验证。
+- 本轮之后仍可能有非外部改进：OAuth providers 只内置端点/scope 预设，真实 OAuth 应用凭证仍需外部；a11y 是自动化测试不是人工 WCAG/屏幕阅读器认证；多实例是 leader + 文件锁，不是分布式数据库/无主合并；学习型 embedding 是本地 PPMI/Skip-gram，不是大模型 embedding；真实外部 3D 模型未验证。
 
 - 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
 - Only Ask/AgentGroup 页面为最小版；AgentGroup 自动派发按顺序执行，不做自由群聊。
@@ -124,6 +139,6 @@ clean clone 230/230；release-check --start 清理旧端口后 PASS；rc.13 heal
 
 ## 最终判定
 
-- `[x]` rc.12 之后新增项已收口（OAuth2 通用连接器、群冲突裁决、durable/takeover 锁、模态焦点陷阱/aria-live）
-- `[x]` 全量 230、clean clone 230、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.13 之后 12 项本地增强已收口（上下文分享、word2vec、OAuth providers、多实例 leader、更新验签、3D 程序化、备份恢复、页面双语等）
+- `[x]` 全量 235、clean clone 235、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
