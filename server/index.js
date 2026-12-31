@@ -121,7 +121,7 @@ import { addSchedule, initScheduler, listSchedules, removeSchedule, schedulerKer
 import { getForeground, input, screenshot, setEmergencyStop } from './p0/computer.js';
 import { attachBrowserWebSocket, closeBrowserBridge } from './browser-bridge.js';
 import { closePdfBrowser, findBrowserExecutable } from './edge.js';
-import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, denyInSafeMode, isRemoteAccessEnabled, clearSessionCookie } from './security.js';
+import { apiAuth, getAuthToken, hostGuard, originGuard, pageCookie, sessionCookie, requireCapability, requireRootOrLocal, denyInSafeMode, isRemoteAccessEnabled, clearSessionCookie } from './security.js';
 import { listModules, getModule, setModuleEnabled, moduleHealth } from './p0/modules.js';
 import { readTrajectoryPage, verifyTrajectoryChain } from './p0/trajectory.js';
 import { createLockdownChallenge, performLockdown, performL4Action, L4_ACTIONS } from './p0/lockdown.js';
@@ -131,7 +131,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.10';
+const VERSION = '1.0.0-rc.11';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -236,6 +236,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.11：独立 root 应急身份层（root 令牌拥有全部能力+L4，但 adminOnly 管理路径仍只认 admin）；L4 只允许本机管理会话或 root；测试 120',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.11: independent root emergency identity (root token has all capabilities + L4, adminOnly management paths still admin-only); L4 only local admin or root; tests/120',
+      ],
+    },
+    {
+      version: '1.0.0-rc.10',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.10：真实本地 HTTP Webhook ExternalConnector（token/SSRF/审计）；L4 release signing rotate/sign；AgentGroup 并行派发；axe WCAG 扩展到 ask/groups/英文首页；L4 共 11 动作',
@@ -1662,12 +1672,12 @@ app.post('/api/remote/enable', denyInSafeMode('远程访问'), requireCapability
 // L4 具体本地动作：lockdown（撤销全部会话令牌 + 远程访问关闭 + 强制重新认证；二次确认）
 
 // L4 其他动作（与 lockdown 共用二次确认；动作绑定 challenge）
-app.post('/api/l4/:action/challenge', requireCapability('remote.enable'), (req, res) => {
+app.post('/api/l4/:action/challenge', requireRootOrLocal, (req, res) => {
   const action = String(req.params.action || '');
   if (!L4_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: '未知 L4 动作' });
   try { res.json({ ok: true, ...createLockdownChallenge({ ttlMs: req.body?.ttlMs, action }) }); } catch (err) { res.status(500).json({ ok: false, error: String(err?.message || err) }); }
 });
-app.post('/api/l4/:action', requireCapability('remote.enable'), async (req, res, next) => {
+app.post('/api/l4/:action', requireRootOrLocal, async (req, res, next) => {
   const action = String(req.params.action || '');
   if (!L4_ACTIONS.includes(action)) return res.status(400).json({ ok: false, error: '未知 L4 动作' });
   try {
@@ -1678,10 +1688,10 @@ app.post('/api/l4/:action', requireCapability('remote.enable'), async (req, res,
   } catch (err) { next(err); }
 });
 
-app.post('/api/l4/lockdown/challenge', requireCapability('remote.enable'), (req, res) => {
+app.post('/api/l4/lockdown/challenge', requireRootOrLocal, (req, res) => {
   try { res.json({ ok: true, ...createLockdownChallenge({ ttlMs: req.body?.ttlMs }) }); } catch (err) { res.status(500).json({ ok: false, error: String(err?.message || err) }); }
 });
-app.post('/api/l4/lockdown', requireCapability('remote.enable'), async (req, res, next) => {
+app.post('/api/l4/lockdown', requireRootOrLocal, async (req, res, next) => {
   try {
     const r = await performLockdown({ challengeId: req.body?.challengeId || '', phrase: req.body?.phrase || '', actor: req.auth?.name || req.auth?.role || 'admin' });
     if (!r.ok) return res.status(r.status || 400).json(r);

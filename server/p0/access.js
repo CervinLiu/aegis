@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DATA_DIR } from '../util.js';
 import { withFileLock } from './file-lock.js';
 
-const ROLES = ['admin', 'editor', 'viewer'];
+const ROLES = ['admin', 'editor', 'viewer', 'root'];
 const file = () => path.join(DATA_DIR, 'access-tokens.json');
 let cache = null;
 let chain = Promise.resolve();

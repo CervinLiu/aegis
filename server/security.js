@@ -33,10 +33,13 @@ export const CAPABILITIES = Object.freeze({
   'remote.enable': ['admin'],
   'config.write': ['admin'],
   'tokens.manage': ['admin'],
+  'root.emergency': ['root'],
 });
 
 export function capabilitiesForRole(role) {
   const r = String(role || '');
+  // root 是独立应急身份：拥有全部能力（含 root.emergency），但 adminOnly 路径仍只认 admin
+  if (r === 'root') return Object.keys(CAPABILITIES);
   const out = [];
   for (const [cap, roles] of Object.entries(CAPABILITIES)) {
     if (roles.includes(r)) out.push(cap);
@@ -49,6 +52,13 @@ export function hasCapability(auth, capability) {
   const allowed = CAPABILITIES[capability];
   if (!allowed) return false;
   return allowed.includes(String(auth.role || ''));
+}
+
+/** L4 应急路由：仅本机主令牌或 root 身份（远程 admin 令牌不可执行 L4） */
+export function requireRootOrLocal(req, res, next) {
+  const auth = req.auth;
+  if (auth && (auth.kind === 'local' || auth.role === 'root')) { next(); return; }
+  res.status(403).json({ error: 'L4 应急动作只允许本机管理会话或 root 应急令牌', code: 'FORBIDDEN_ROOT' });
 }
 
 /** 路由能力门禁中间件（必须挂在 apiAuth 之后） */

@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.11',
+        date: '2026-12-31',
+        items: [
+          '独立 root 应急身份：root 令牌可执行 L4；普通远程 admin 令牌不可 L4；管理路径仍 admin-only',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.10',
         date: '2026-12-31',
         items: [
@@ -1457,6 +1464,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.11',
+        date: '2026-12-31',
+        items: [
+          'Independent root emergency identity: root token can execute L4; remote admin token cannot; management paths remain admin-only',
+        ],
+      },
       {
         version: 'v1.0.0-rc.10',
         date: '2026-12-31',
