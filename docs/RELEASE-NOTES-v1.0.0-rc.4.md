@@ -17,7 +17,7 @@
 ## Verification
 ```text
 npm ci && npm test
-（见 docs/security/P0-CLOSURE.md 最终 tag 输出）
+199 / 199 通过 / 0 失败 / 约 400 秒（干净克隆 commit f3e4d3b）；安全子集 25/25；release-check --start PASS；health 200（version=1.0.0-rc.4, browserAvailable=true）
 ```
 
 ## Known limitations

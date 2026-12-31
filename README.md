@@ -69,7 +69,7 @@ curl -fsS -H "X-WH-Token: $(cat data/auth-token)" \
 - **kill -9 不是自动恢复**：重启后只会标记 interrupted/保留 checkpoint；需要上层调用 `POST /api/conversations/:id/messages {resume:true}`（或自行重新调用续跑）。没有 pending worker，也没有步骤级幂等账本。
 - **内核彻底重写**：已做 step 级 checkpoint、取消传播、gpt-tokenizer 真实 token 预算、抽取式 compact、durable 重试/幂等、跨进程锁、团队任务原子认领等增量，但仍是增量/适配层，不是完全重写（真实子进程 SIGKILL + checkpoint 续跑 tests/97 已验）。
 - **P0-08 工作目录**：文件工具仍用全局 `workspace/`；`sessions/<id>` 脚手架已删除；项目 `rootDir`/每项目独立 cwd、会话间文件隔离未实现。
-- **跨进程锁范围**：durable tasks、`withConversationLock` 会话、团队任务创建/更新已有文件锁；模块/连接器/配置等其他状态文件未全部覆盖。
+- **跨进程锁范围**：durable tasks、`withConversationLock` 会话、团队任务创建/更新已有文件锁；所有 `/api/conversations/:id/*` 非 GET 写 API 共享会话锁；模块/连接器/配置等其他状态文件未全部覆盖。
 - **独立工作目录 / 项目 cwd**：文件工具目前使用全局 `workspace/` + 路径沙箱；`sessions/<id>` 脚手架已删除，项目 `rootDir`/每项目独立 cwd 尚未实现；两个会话之间不是文件系统隔离（靠路径与项目 ACL）。
 - **会话存储整文件重写**：`saveConversation` 已有历史上限（1500 条 LLM / 2MB / 5000 UI 消息）与 `.archive.jsonl` 归档，但仍是每轮整文件原子重写，不是 append-only/分片存储；大历史性能优化留到 1.0。
 - **Windows 真机验收**：Office COM 宏、UIA、杀软/OneDrive 文件锁、便携外壳与签名尚未实测。Windows 用户请先用 WSL/Linux；不要把本版当 Windows 生产版。
