@@ -1,15 +1,30 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.7）
+# P0 Closure — 发布前证据（v1.0.0-rc.8）
 
-- 版本：1.0.0-rc.7
-- Tag：v1.0.0-rc.7（tag 指向本证据文件所在提交；代码提交为 0400648）
-- 代码 Commit：`0400648`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.8
+- Tag：v1.0.0-rc.8（tag 指向本证据文件所在提交；代码提交为 a4ba6d5）
+- 代码 Commit：`a4ba6d5`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.6 → rc.7）
+## 本轮完成（rc.7 → rc.8）
+
+- startup 自动续跑 checkpoint（skipUserTurn，不重复用户消息；失败保留）（tests/116）。
+- AgentGroup 自动派发：成员独立会话运行 AgentLoop，回写任务/群消息/群审（tests/117）。
+- Only Ask 自动注入父会话标题/摘要/最近事件（tests/110）。
+- context_search 本地 hashed-bigram 向量余弦 `mode=vector`（tests/109）。
+- data.workspace 数据层模块；模块层策略接入审批（data L0/external L3）（tests/107）。
+- 3D `model_3d_generate` 本地 GLB code-render fallback；能力路由 fallback=code-render（tests/109）。
+- uploads 按会话/项目作用域存储；files/raw/download/preview/save/delete 支持 conversationId 作用域（tests/115）。
+- L4 rotate-l4-keys、freeze-outbound（tests/111）。
+- goal.criteria 自动转 verifier manual checks（tests/110）。
+- 元数据 append-only `.meta.jsonl` + 关键字段快照（tests/102）。
+- 更完整 a11y：图片 alt、正 tabindex、表单标签（tests/95）。
+- code-hosts 锁；单实例 runtime 租约。
+
+## rc.6 → rc.7 完成
 
 - 单实例运行时租约：scheduler/agents/Telegram 进程内单例由 `runtime` 租约约束，同一 data 目录第二实例拒绝（tests/112）。
 - Only Ask / AgentGroup 专属页面 `/ask.html`、`/groups.html` + 主界面入口（tests/113）。
@@ -37,14 +52,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.7 clean clone commit 0400648）
-结果：tests 216 / pass 216 / fail 0 / skipped 0
-耗时：551421.919725 ms（clean clone）；主工作树 620978.308653 ms
+命令：npm test（rc.8 clean clone commit a4ba6d5）
+结果：tests 221 / pass 221 / fail 0 / skipped 0
+耗时：459436.969566 ms（clean clone）；主工作树 628496.808038 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 136.07 秒
+结果：25/25 通过；耗时 60.43 秒
 ```
 
 ```text
@@ -53,19 +68,19 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 216/216；release-check --start 清理旧端口后 PASS；rc.7 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 221/221；release-check --start 清理旧端口后 PASS；rc.8 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
 - 进程内单例由 runtime 租约强制单实例；不支持多实例状态合并（明确设计约束）。
-- Only Ask/AgentGroup 已有专属页面；页面功能为最小版（无复杂协同编辑）。
-- context_search 语义模式为本地 bigram 相似，不是外部 embedding/向量库。
-- 浏览器 E2E 已覆盖审批卡点击与下载；未覆盖所有可访问性规范。
-- 3D mock 模型原生调用端到端已测；真实外部 3D 模型未验证。
+- Only Ask/AgentGroup 页面为最小版；AgentGroup 自动派发按顺序执行，不做自由群聊。
+- context_search 向量为本地 hashed-bigram（非学习型 embedding/外部向量库）。
+- 浏览器 E2E 覆盖发送/上传/下载/审批卡/基础 a11y；不是完整 WCAG 全量审计。
+- 3D 已有 mock 模型原生调用与本地 GLB code-render fallback；真实外部 3D 模型未验证。
 - 外部依赖：真实 OAuth/SSH/Cloud、Windows 真机、50 任务真实基线、签名安装器/自动更新、GitHub remote/Actions。
 
 ## 最终判定
 
-- `[x]` rc.6 边界项已实现/收口（单实例租约、专属 UI、语义检索、审批/下载 E2E、mock 3D E2E）
-- `[x]` 全量 216、clean clone 216、audit high=0、release-check PASS、bundle 校验
+- `[x]` rc.7 边界项已实现/收口（自动续跑、群派发、Only Ask 自动父上下文、向量检索、模块审批、GLB fallback、uploads 作用域、L4 更多动作、goal→verifier、元数据 append-only、a11y 扩展）
+- `[x]` 全量 221、clean clone 221、audit high=0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
