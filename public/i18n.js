@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.16',
+        date: '2027-01-01',
+        items: [
+          'groups/ask 动态文案完整 i18n；双实例 server 集成测试',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.15',
         date: '2027-01-01',
         items: [
@@ -1492,6 +1499,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.16',
+        date: '2027-01-01',
+        items: [
+          'Full dynamic i18n for groups/ask; two-instance server integration test',
+        ],
+      },
       {
         version: 'v1.0.0-rc.15',
         date: '2027-01-01',

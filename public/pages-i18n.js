@@ -25,7 +25,7 @@
     }
   }
   document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.getElementById('pageLang'); if (btn) btn.addEventListener('click', () => { localStorage.setItem('aegis-page-lang', lang() === 'en' ? 'zh' : 'en'); apply(); });
+    const btn = document.getElementById('pageLang'); if (btn) btn.addEventListener('click', () => { localStorage.setItem('aegis-page-lang', lang() === 'en' ? 'zh' : 'en'); apply(); window.dispatchEvent(new Event('aegis-lang')); });
     apply();
   });
 })();
