@@ -56,6 +56,49 @@ const VEC_DIM = 96;
 function hashToken(t) { let h = 2166136261; for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h) % VEC_DIM; }
 function vectorize(text) { const v = new Float32Array(VEC_DIM); for (const g of bigrams(text)) v[hashToken(g)] += 1; let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < VEC_DIM; i += 1) v[i] /= n; return v; }
 function vectorScore(query, text) { const a = vectorize(query); const b = vectorize(text); let d = 0; for (let i = 0; i < VEC_DIM; i += 1) d += a[i] * b[i]; return d; }
+const EMB_DIM = 48;
+// 本地学习型共现 embedding（PPMI + 随机投影）：从本会话事件语料学习 token 共现，不依赖外部模型
+function embedTokens(text) {
+  const out = [];
+  for (const w of String(text || '').toLowerCase().match(/[a-z0-9_]{2,}/g) || []) out.push('w:' + w);
+  for (const g of bigrams(String(text || '').toLowerCase())) out.push('g:' + g);
+  return out;
+}
+function hashDim(t) { let h = 2166136261; for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } const d = Math.abs(h) % EMB_DIM; return { d, sign: (h & 1) ? 1 : -1 }; }
+let embCache = new Map();
+function buildCooccurrenceEmbeddings(texts) {
+  const docs = texts.map((t) => embedTokens(t).slice(0, 80));
+  const freq = new Map(); for (const toks of docs) for (const t of toks) freq.set(t, (freq.get(t) || 0) + 1);
+  const vocab = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 1200).map(([t]) => t);
+  const vset = new Set(vocab);
+  const filt = docs.map((toks) => toks.filter((t) => vset.has(t)));
+  const cooc = new Map(); let total = 0;
+  for (const toks of filt) {
+    for (let i = 0; i < toks.length; i += 1) for (let j = Math.max(0, i - 3); j < Math.min(toks.length, i + 4); j += 1) {
+      if (i === j) continue; const a = toks[i]; const b = toks[j]; const key = a + '\u0000' + b; cooc.set(key, (cooc.get(key) || 0) + 1); total += 1;
+    }
+  }
+  const row = new Map(); for (const [k, c] of cooc) { const a = k.split('\u0000')[0]; row.set(a, (row.get(a) || 0) + c); }
+  const vecs = new Map(); const vidx = new Map(vocab.map((t, i) => [t, i])); const dim = vocab.length || 1;
+  for (const t of vocab) {
+    const v = new Float32Array(dim);
+    for (const [k, c] of cooc) {
+      const [a, b] = k.split('\u0000'); if (a !== t) continue;
+      const pmi = Math.max(0, Math.log((c * total) / ((row.get(a) || 1) * (row.get(b) || 1)) || 1));
+      if (!pmi) continue; const bi = vidx.get(b); if (bi !== undefined) v[bi] += pmi;
+    }
+    let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < dim; i += 1) v[i] /= n;
+    vecs.set(t, v);
+  }
+  return { vecs, dim };
+}
+function embedText(text, index) {
+  const v = new Float32Array(index.dim || 1); const toks = embedTokens(text).filter((t) => index.vecs.has(t)); if (!toks.length) return v;
+  for (const t of toks) { const e = index.vecs.get(t); for (let i = 0; i < v.length; i += 1) v[i] += e[i]; }
+  let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < v.length; i += 1) v[i] /= n; return v;
+}
+function embedCosine(a, b) { const len = Math.min(a.length, b.length); let d = 0; for (let i = 0; i < len; i += 1) d += a[i] * b[i]; return d; }
+
 /** P1-01：事件级上下文检索——当前会话的 flow 事件（user/tool/thinking/approval/verification）与归档消息，带 seq/citation；mode=semantic 用本地 bigram 相似 */
 export async function searchContextEvents({ conversationId = '', query = '', limit = 20, includeArchive = true, mode = 'lexical' } = {}) {
   const id = String(conversationId || '').trim();
@@ -63,16 +106,26 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
   if (!id) throw new Error('conversationId 不能为空');
   if (!q) throw new Error('query 不能为空');
   const max = Math.max(1, Math.min(100, Number(limit) || 20));
-  const semantic = mode === 'semantic' || mode === 'hybrid' || mode === 'vector';
-  const scoreFn = (q, t) => vectorScore(q, t);
-  const events = await readAllTrajectory(id, { limit: 20000 });
+  const vectorMode = mode === 'vector' || mode === 'hybrid';
+  const embeddingMode = mode === 'embedding' || mode === 'semantic';
+  const semantic = vectorMode || embeddingMode;
+  const events = await readAllTrajectory(id, { limit: 200000 });
   const hits = [];
+  let embIndex = null; let qVec = null;
+  if (embeddingMode) {
+    const key = id + ':' + events.length + ':' + (events[events.length - 1]?.seq || 0);
+    embIndex = embCache.get(key);
+    if (!embIndex) { embIndex = buildCooccurrenceEmbeddings(events.map((e) => [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' '))); embCache.set(key, embIndex); if (embCache.size > 5) embCache.delete(embCache.keys().next().value); }
+    qVec = embedText(q, embIndex);
+  }
   for (const e of events) {
     const text = JSON.stringify(e);
     const semanticText = [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' ') || text;
     const lex = text.toLowerCase().includes(q.toLowerCase());
-    const score = semantic ? scoreFn(q, semanticText) : (lex ? 1 : 0);
-    if (!lex && score < 0.08) continue;
+    let score = lex ? 1 : 0;
+    if (vectorMode) score = vectorScore(q, semanticText);
+    else if (embeddingMode) score = embedCosine(qVec, embedText(semanticText, embIndex));
+    if (!lex && score < (embeddingMode ? 0.01 : 0.08)) continue;
     hits.push({ source: 'event', conversationId: id, seq: e.seq, event: e.event || '', ts: e.ts || 0, segmentId: e.segmentId || '', score: Math.round(score * 100) / 100, snippet: snip(text, q, 110), citation: `${id}#event:${e.seq}` });
     if (hits.length >= max * 12) break;
   }
@@ -92,5 +145,5 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
     } catch { /* no archive */ }
   }
   if (semantic) hits.sort((a, b) => b.score - a.score || b.ts - a.ts);
-  return { conversationId: id, query: q, mode: mode === 'vector' ? 'vector' : (semantic ? 'semantic' : 'lexical'), total: hits.length, hits: hits.slice(0, max) };
+  return { conversationId: id, query: q, mode: mode === 'embedding' ? 'embedding' : (mode === 'semantic' ? 'semantic' : (mode === 'vector' ? 'vector' : (semantic ? 'semantic' : 'lexical'))), total: hits.length, hits: hits.slice(0, max) };
 }

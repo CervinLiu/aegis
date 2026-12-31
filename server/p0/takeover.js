@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLockSync } from './file-lock.js';
 
 const DEFAULT_TTL_MS = 20000;
 const states = new Map(); // kind -> { active, since, expiresAt, reason, by, source }
@@ -76,6 +77,6 @@ export function snapshotTakeover() {
   try {
     const dir = path.dirname(takeoverAuditPath());
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(takeoverAuditPath(), JSON.stringify(status(), null, 2), 'utf8');
+    withFileLockSync(takeoverAuditPath() + '.lock', () => fs.writeFileSync(takeoverAuditPath(), JSON.stringify(status(), null, 2), 'utf8'));
   } catch { /* ignore */ }
 }

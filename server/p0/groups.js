@@ -118,3 +118,35 @@ export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = 
   if (!parallel) for (const task of pending) out.push(await runOne(task));
   return { ok: out.every((r) => r.ok), dispatched: out.length, parallel: Boolean(parallel), results: out };
 }
+
+/** 多成员多轮群聊：按轮次顺序让成员查看群线程并发言（有限轮次/成员/消息，不无限互聊） */
+export async function runGroupChat(groupId, { prompt = '', rounds = 2, members: only = [] } = {}) {
+  const store = await import('../store.js');
+  const { runAgentTurn } = await import('../agent.js');
+  const g = await getGroup(groupId);
+  if (prompt) await postGroupMessage(g.id, { sender: 'user', content: String(prompt).slice(0, 4000) });
+  const roundsN = Math.max(1, Math.min(5, Number(rounds) || 2));
+  const list = (g.members || []).filter((m) => !only.length || only.includes(m.name)).slice(0, 6);
+  const transcript = [];
+  for (let round = 1; round <= roundsN; round += 1) {
+    for (const m of list) {
+      try {
+        const conv = await store.getConversation(m.conversationId);
+        const msg = await runAgentTurn({
+          conversation: conv,
+          content: `【群聊 第${round}/${roundsN}轮】${prompt || '继续讨论'}\n请先用 group_messages 查看线程，再用 group_send_message 发言；如已达成结论，请在最终回复中给出结论与待办。不要重复已说内容。`,
+          attachments: [], emit: () => {},
+          systemContext: `【AgentGroup 群聊】群组ID: ${g.id}；你是成员 ${m.name}（角色 ${m.role}）；第 ${round}/${roundsN} 轮。只能通过群工具与其他成员协作；群线程 /api/groups/${g.id}/messages。`,
+        });
+        const text = String(msg?.content || '').slice(0, 4000);
+        if (text) { try { await postGroupMessage(g.id, { sender: m.name, content: text, threadId: `round-${round}` }); } catch { /* 达消息上限则只保留私聊结果 */ } }
+        transcript.push({ round, member: m.name, text, ok: true });
+      } catch (err) {
+        transcript.push({ round, member: m.name, ok: false, error: String(err?.message || err).slice(0, 300) });
+      }
+    }
+  }
+  let review = null; try { review = await reviewGroup(g.id); } catch { /* ignore */ }
+  const messages = await listGroupMessages(g.id, { limit: 200 }).catch(() => []);
+  return { ok: transcript.every((t) => t.ok), groupId: g.id, rounds: roundsN, transcript, review, messages };
+}

@@ -74,8 +74,17 @@ test('3D 产物：GLB 保存带 MIME/格式/SHA-256 与 three 预览；未知格
   assert.ok(r.data.hits.every((h) => typeof h.score === 'number'));
   // 全部事件检索：超过 2000 条后最早的 seq 仍可被 context_search 找到
   const big = await store.createConversation({ title: 'ctx-all' });
-  for (let i = 0; i < 2105; i += 1) traj.recordEvent(big.id, 'bulk', { i, content: i === 0 ? 'oldest-marker' : 'x' });
+  for (let i = 0; i < 20005; i += 1) traj.recordEvent(big.id, 'bulk', { i, content: i === 0 ? 'oldest-marker' : 'x' });
   r = await executeTool('context_search', { query: 'oldest-marker', conversationId: big.id, limit: 5 });
   assert.equal(r.ok, true, r.result);
   assert.ok(r.data.hits.some((h) => h.seq === 1), '应能检索到超过 2000 条之前的最早事件 seq=1');
+  // 学习型本地共现 embedding：用含「规范 模板」的语料学习，查询「规范」命中只含「模板」的文档
+  const emb = await store.createConversation({ title: 'embedding' });
+  traj.recordEvent(emb.id, 'user_message', { content: '规范模板接口约定' });
+  traj.recordEvent(emb.id, 'user_message', { content: '规范模板必须一致' });
+  traj.recordEvent(emb.id, 'user_message', { content: '今天使用蓝色模板生成报告' });
+  r = await executeTool('context_search', { query: '规范', conversationId: emb.id, limit: 10, mode: 'embedding' });
+  assert.equal(r.ok, true, r.result);
+  assert.equal(r.data.mode, 'embedding');
+  assert.ok(r.data.hits.some((h) => /蓝色模板/.test(h.snippet)), '学习型 embedding 应通过共现把「规范」关联到只含「模板」的事件');
 });

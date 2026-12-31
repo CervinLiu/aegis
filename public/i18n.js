@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.12',
+        date: '2026-12-31',
+        items: [
+          '本地学习型共现 embedding；200000 事件检索；AgentGroup 多轮群聊；MCP state 持久化锁；axe 设置/任务抽屉；键盘与路由审计',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.11',
         date: '2026-12-31',
         items: [
@@ -1464,6 +1471,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.12',
+        date: '2026-12-31',
+        items: [
+          'Local learned co-occurrence embedding; 200000-event search; multi-round group chat; persisted locked MCP state; axe settings/task drawer; keyboard and route audits',
+        ],
+      },
       {
         version: 'v1.0.0-rc.11',
         date: '2026-12-31',

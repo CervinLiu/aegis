@@ -110,7 +110,7 @@ import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './ke
 import { acquireSingleton } from './p0/singleton.js';
 import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
-import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks } from './p0/groups.js';
+import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks, runGroupChat } from './p0/groups.js';
 import { applyHeartbeat, heartbeatStatus } from './p0/heartbeat.js';
 import { channelStatus, startChannels, stopChannels } from './p0/channels.js';
 import { runExtensionAudit } from './p0/extension-audit.js';
@@ -131,7 +131,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.11';
+const VERSION = '1.0.0-rc.12';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -236,6 +236,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.12：本地学习型 PPMI 共现 embedding（semantic/embedding 模式）；context_search 支持 200000 事件；AgentGroup 多成员多轮群聊/mention；MCP state 持久化+文件锁；axe 覆盖设置/任务抽屉；键盘焦点测试；API 路由/权限清单审计',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.12: local learned PPMI co-occurrence embeddings (semantic/embedding modes); context_search up to 200000 events; AgentGroup multi-member multi-round chat/mentions; persisted locked MCP state; axe settings/task drawer; keyboard focus tests; API route/permission audit',
+      ],
+    },
+    {
+      version: '1.0.0-rc.11',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.11：独立 root 应急身份层（root 令牌拥有全部能力+L4，但 adminOnly 管理路径仍只认 admin）；L4 只允许本机管理会话或 root；测试 120',
@@ -1543,6 +1553,7 @@ app.post('/api/groups/:id/tasks', requireCapability('chat.run'), async (req, res
 app.put('/api/groups/:id/tasks/:taskId', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, task: await updateGroupTask(req.params.id, req.params.taskId, req.body || {}) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/review', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, review: await reviewGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/dispatch', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await dispatchGroupTasks(req.params.id, { maxTasks: req.body?.maxTasks, autoApprove: req.body?.autoApprove, parallel: req.body?.parallel === true })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/chat', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await runGroupChat(req.params.id, { prompt: req.body?.prompt || '', rounds: req.body?.rounds, members: Array.isArray(req.body?.members) ? req.body.members.map(String) : [] })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 
 // Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
 const sessionMessageIdempotency = new Map();

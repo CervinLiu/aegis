@@ -22,6 +22,16 @@ test('axe-core WCAG 审计：首页无违规', { skip: exe ? false : 'no local C
   await page.click('#languageBtn'); await page.waitForTimeout(800); await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
   res = await runAxe();
   assert.equal(res.violations.length, 0, 'home-en ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  // 设置模态与任务抽屉
+  await page.goto(s.url, { waitUntil: 'domcontentloaded', timeout: 30000 }); await page.waitForTimeout(600);
+  await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
+  await page.click('#openSettingsBtn'); await page.waitForTimeout(300);
+  res = await runAxe();
+  assert.equal(res.violations.length, 0, 'settings ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  await page.click('#settingsModal button[data-close]'); await page.waitForTimeout(200);
+  await page.click('#aegisTaskBtn'); await page.waitForTimeout(300);
+  res = await runAxe();
+  assert.equal(res.violations.length, 0, 'tasks ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target)}))));
   for (const p of ['/groups.html', '/ask.html']) {
     await page.goto(s.url + p, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.addScriptTag({ url: s.url + '/vendor/axe/axe.min.js' });
