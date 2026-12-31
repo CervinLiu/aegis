@@ -37,10 +37,13 @@ test('Only Ask：父会话压缩/事件仍在时只读检索并给 citation；�
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.match(String(r.data.text||''), /ASK-CITED/);
   // goal.criteria 自动接入 verifier manual checks
-  r = await apiFetch(s, `/api/conversations/${parentId}/goal`, { method: 'POST', body: JSON.stringify({ text: '发布', criteria: ['验收 A', '验收 B'] }) });
+  r = await apiFetch(s, `/api/conversations/${parentId}/goal`, { method: 'POST', body: JSON.stringify({ text: '发布', criteria: ['file_exists:workspace/release.md', 'file_contains:workspace/release.md|OK', '验收 A'] }) });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(r.data.verifier.checks.length, 2);
-  assert.equal(r.data.verifier.checks[0].type, 'manual');
+  assert.equal(r.data.verifier.checks.length, 3);
+  assert.equal(r.data.verifier.checks[0].type, 'file_exists');
+  assert.equal(r.data.verifier.checks[1].type, 'file_contains');
+  assert.equal(r.data.verifier.checks[1].text, 'OK');
+  assert.equal(r.data.verifier.checks[2].type, 'manual');
   assert.equal(r.data.verifier.source, 'goal.criteria');
   const askReq = mock.requests.find((b) => String((b.messages||[]).find((m)=>m.role==='system')?.content||'').includes('Only Ask'));
   assert.ok(askReq, 'Ask 应带 Only Ask 上下文');

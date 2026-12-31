@@ -405,7 +405,7 @@ async function runAgentTurnUnlocked({ conversation, content, attachments = [], e
       name: call.name,
       ok: record.ok,
       durationMs,
-      result: truncateText(String(outcome.result || ''), 2000),
+      result: truncateText(String(outcome.result || ''), 8000),
       files: record.files,
     });
     // Phase 2：step 级落盘——每个工具结束后立即写 checkpoint（kill -9 后可定位到最近一步）

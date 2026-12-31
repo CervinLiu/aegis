@@ -252,3 +252,21 @@ export async function runVerifier(checks, ctx = {}) {
     note: results.length ? '' : '未声明任何后置断言，无法独立确认完成',
   };
 }
+
+/** 把 Goal.criteria 字符串转成 verifier checks：支持 file_exists:/file_contains:/file_hash:/file_size:/docx_openable:/xlsx_openable:/pdf_openable:/image_probe:，其余转 manual */
+export function criteriaToChecks(criteria = []) {
+  const out = [];
+  for (const raw of (Array.isArray(criteria) ? criteria : []).slice(0, 30)) {
+    const text = String(raw || '').trim();
+    if (!text) continue;
+    const m = /^(file_exists|file_contains|file_hash|file_size|docx_openable|xlsx_openable|pdf_openable|image_probe):(.+)$/.exec(text);
+    if (!m) { out.push({ type: 'manual', label: text.slice(0, 200) }); continue; }
+    const type = m[1]; const rest = m[2].trim();
+    if (type === 'file_contains') { const i = rest.indexOf('|'); if (i > 0) out.push({ type, path: rest.slice(0, i).trim(), text: rest.slice(i + 1).trim() }); else out.push({ type: 'manual', label: text }); }
+    else if (type === 'file_hash') { const i = rest.indexOf('|'); if (i > 0) out.push({ type, path: rest.slice(0, i).trim(), sha256: rest.slice(i + 1).trim() }); else out.push({ type: 'manual', label: text }); }
+    else if (type === 'file_size') { const parts = rest.split('|'); if (parts.length >= 2) out.push({ type, path: parts[0].trim(), min: Number(parts[1]) || 0, max: Number(parts[2]) || undefined }); else out.push({ type: 'manual', label: text }); }
+    else if (type === 'image_probe') { const parts = rest.split('|'); out.push({ type, path: parts[0].trim(), minWidth: Number(parts[1]) || 0, minHeight: Number(parts[2]) || 0 }); }
+    else out.push({ type, path: rest });
+  }
+  return out;
+}

@@ -6,6 +6,7 @@ import { loadConfig } from '../config.js';
 import { getWorkspaceRoot } from './workspace.js';
 import { resolveApproval, listPendingApprovals } from './approvals.js';
 import { resolveQuestion, listQuestions } from './askuser.js';
+import { withFileLock } from './file-lock.js';
 
 const MAX_DEPTH = 2;
 const ROLE_PROMPTS = {
@@ -44,10 +45,12 @@ async function save() {
   const file = agentsFile();
   saveChain = saveChain.then(async () => {
     try {
+      await withFileLock(file + '.lock', async () => {
       await fs.mkdir(path.dirname(file), { recursive: true });
       const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
       await fs.writeFile(tmp, JSON.stringify({ version: 1, agents: list }, null, 2), 'utf8');
       await fs.rename(tmp, file);
+      });
     } catch { /* ignore */ }
   }).catch(() => {});
   await saveChain;

@@ -41,6 +41,7 @@ import codeHostTools from './code-hosts.js';
 import playbookTools from './computer-playbooks.js';
 import sessionQueryTools from './session-query.js';
 import model3dTools from './model3d.js';
+import groupTools from './group.js';
 import sandboxTools from './sandbox.js';
 import projectTools from './projects.js';
 import securityTools from './security.js';
@@ -84,6 +85,7 @@ export const TOOL_GROUPS = [
   { name: 'eval', label: 'Agent 评测', description: '评测套件运行与独立断言判分', patterns: [/^eval_/] },
   { name: 'memory', label: '记忆整理/会话检索', description: '记忆去重/合并/删除/做梦、跨会话检索与轨迹', patterns: [/^(memory_(dream|dedupe|merge|delete)|session_search|session_trace|context_search)$/] },
   { name: 'model3d', label: '3D 产物', description: 'GLB/GLTF/OBJ/STL/opaque 产物保存与列表', patterns: [/^(model_3d_save|model_3d_generate|artifact_3d_list)$/] },
+  { name: 'group', label: 'AgentGroup 群协作', description: '群信息/群线程/成员发言', patterns: [/^group_(info|messages|send_message)$/] },
   { name: 'codehosts', label: '代码托管', description: 'GitHub PR/评论/checks 与 GitLab MR', patterns: [/^(github_|gitlab_)/] },
   { name: 'knowledge', label: '知识库', description: '本地知识库读写与列表', patterns: [/^knowledge_/] },
   { name: 'spec', label: '规格/任务', description: '规格与任务清单', patterns: [/^spec_/] },
@@ -125,7 +127,7 @@ const requestTools = {
   },
 };
 
-export const ALL_TOOLS = [...fileTools, ...docTools, ...webTools, ...browserTools, ...interactionTools, ...codeTools, ...codeProjectTools, ...anchorTools, ...computerTools, ...backgroundTools, ...subagentTools, ...mediaTools, ...mediaAiTools, ...mediaAdvancedTools, ...imageEditorTools, ...windowsTools, ...docEditTools, ...memoryTools, ...todoTools, ...extensionTools, ...codeRunTools, ...gitTools, ...docxBlockTools, ...pdfOpsTools, ...localSearchTools, ...repoMapTools, ...worktreeTools, ...knowledgeTools, ...specTools, ...schedulerTools, ...verifierTools, ...takeoverTools, ...codeLoopTools, ...xlsxEditTools, ...diagnosticsTools, ...pptxEditTools, ...docxImageTools, ...terminalTools, ...lspTools, ...agentTools, ...teamTaskTools, ...workflowTools, ...connectorTools, ...codeHostTools, ...playbookTools, ...sessionQueryTools, ...model3dTools, ...sandboxTools, ...projectTools, ...securityTools, ...siteTools, ...externalAgentTools, ...evalTools, requestTools];
+export const ALL_TOOLS = [...fileTools, ...docTools, ...webTools, ...browserTools, ...interactionTools, ...codeTools, ...codeProjectTools, ...anchorTools, ...computerTools, ...backgroundTools, ...subagentTools, ...mediaTools, ...mediaAiTools, ...mediaAdvancedTools, ...imageEditorTools, ...windowsTools, ...docEditTools, ...memoryTools, ...todoTools, ...extensionTools, ...codeRunTools, ...gitTools, ...docxBlockTools, ...pdfOpsTools, ...localSearchTools, ...repoMapTools, ...worktreeTools, ...knowledgeTools, ...specTools, ...schedulerTools, ...verifierTools, ...takeoverTools, ...codeLoopTools, ...xlsxEditTools, ...diagnosticsTools, ...pptxEditTools, ...docxImageTools, ...terminalTools, ...lspTools, ...agentTools, ...teamTaskTools, ...workflowTools, ...connectorTools, ...codeHostTools, ...playbookTools, ...sessionQueryTools, ...model3dTools, ...groupTools, ...sandboxTools, ...projectTools, ...securityTools, ...siteTools, ...externalAgentTools, ...evalTools, requestTools];
 const TOOL_MAP = new Map(ALL_TOOLS.map((tool) => [tool.name, tool]));
 /** 动态工具（MCP 等外部注册） */
 const dynamicTools = new Map();

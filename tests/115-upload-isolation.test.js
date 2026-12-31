@@ -20,7 +20,9 @@ test('uploads 会话隔离：两会话上传文件互不可读；files API conve
   let resp = await fetch(`${s.url}/api/files/raw?path=${encodeURIComponent(paths[a])}&conversationId=${a}`, { headers: { 'X-WH-Token': s.token } });
   assert.equal(resp.status, 200);
   resp = await fetch(`${s.url}/api/files/raw?path=${encodeURIComponent(paths[a])}&conversationId=${b}`, { headers: { 'X-WH-Token': s.token } });
-  assert.equal(resp.status, 404, 'B 不应读取 A 的上传');
+  assert.equal(resp.status, 403, 'B 不应读取 A 的上传');
+  resp = await fetch(`${s.url}/api/files/raw?path=${encodeURIComponent(paths[a])}`, { headers: { 'X-WH-Token': s.token } });
+  assert.equal(resp.status, 403, '缺少 conversationId 不得读取作用域文件');
   // files 列表作用域
   r = await apiFetch(s, `/api/files?folder=uploads&conversationId=${a}`);
   assert.ok(r.data.files.some((f) => String(f.name).endsWith('_a.txt')));

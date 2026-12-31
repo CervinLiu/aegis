@@ -20,7 +20,7 @@ function same(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote', 'rotate-l4-keys', 'freeze-outbound'];
+export const L4_ACTIONS = ['lockdown', 'rotate-root-token', 'revoke-all-access', 'disable-remote', 'rotate-l4-keys', 'freeze-outbound', 'clear-pairings', 'deny-pending-approvals', 'reset-permissions'];
 export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } = {}) {
   prune();
   const act = L4_ACTIONS.includes(String(action)) ? String(action) : 'lockdown';
@@ -30,7 +30,7 @@ export function createLockdownChallenge({ ttlMs = TTL_MS, action = 'lockdown' } 
   const expiresAt = Date.now() + Math.max(30000, Math.min(15 * 60 * 1000, Number(ttlMs) || TTL_MS));
   challenges.set(id, { phrase, expiresAt, attempts: 0, used: false, action: act });
   auditLog('l4.' + act + '.challenge', { challengeId: id, expiresAt, action: act }, { source: 'l4' });
-  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。', 'rotate-l4-keys': '轮换 L4 Ed25519 审批根密钥；旧 L4 签名全部失效。', 'freeze-outbound': '将 network/browser/mcp/process 门禁设为 deny，冻结外发/自动化。' };
+  const notes = { lockdown: '会撤销所有会话令牌、清空配对码、轮换本机主令牌并关闭远程访问。', 'rotate-root-token': '只轮换本机主令牌并致所有 Cookie 失效（access tokens 保留）。', 'revoke-all-access': '撤销所有 access tokens 并清空配对码（不轮换主令牌）。', 'disable-remote': '关闭远程访问并绑定 127.0.0.1。', 'rotate-l4-keys': '轮换 L4 Ed25519 审批根密钥；旧 L4 签名全部失效。', 'freeze-outbound': '将 network/browser/mcp/process 门禁设为 deny，冻结外发/自动化。', 'clear-pairings': '只清空所有未使用配对码（不撤销 access tokens/主令牌）。', 'deny-pending-approvals': '拒绝当前所有待审批请求（不可恢复为已批）。', 'reset-permissions': '把 gates/等级恢复默认（可回滚为执行前记录）。' };
   return { risk: 'L4', action: act, challengeId: id, phrase, expiresAt, note: `二次确认：POST /api/l4/${act} {challengeId, phrase}。${notes[act] || ''}` };
 }
 
@@ -92,6 +92,29 @@ export async function performL4Action(action, { challengeId = '', phrase = '', a
   if (act === 'revoke-all-access') {
     const before = pendingPairings(); await revokeAllTokens(); clearPairings();
     const result = { ...base, revoked: 'all access tokens revoked; pairing codes cleared', pairingsCleared: before, rootTokenRotated: false, rollback: '旧 access tokens 无法恢复；重新在本机签发 access tokens；主令牌仍有效。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'clear-pairings') {
+    const before = pendingPairings(); clearPairings();
+    const result = { ...base, cleared: before, rollback: '配对码已清空，无法恢复；需要重新申请配对码。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'deny-pending-approvals') {
+    const ap = await import('./approvals.js');
+    const pending = ap.listPendingApprovals('');
+    let denied = 0;
+    for (const a of pending) { const r = ap.resolveApproval(a.id, { decision: 'deny' }, { conversationId: a.conversationId }); if (r?.ok) denied += 1; }
+    const result = { ...base, denied, total: pending.length, rollback: '已拒绝的审批不能恢复为已批准；需要重新发起工具请求并由人重新审批。' };
+    auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
+  }
+  if (act === 'reset-permissions') {
+    const pg = await import('./policy-gates.js');
+    const ap = await import('./approvals.js');
+    const previousGates = pg.readGatePolicies();
+    const defaults = {}; for (const g of pg.GATE_NAMES) defaults[g] = pg.DEFAULT_GATE_POLICIES[g] || 'ask';
+    pg.writeGatePolicies(defaults);
+    ap.writePermissionsFile({ levels: ap.DEFAULT_PERMISSION_LEVELS, autoApprove: false });
+    const result = { ...base, previousGates, gates: defaults, autoApprove: false, rollback: '用 previousGates 通过 /api/permissions/gates 恢复；autoApprove 默认关闭。' };
     auditLog('l4.' + act, { ...result }, { source: 'l4' }); return result;
   }
   if (act === 'rotate-l4-keys') {

@@ -82,7 +82,7 @@ import { extensionsOverview, resolveCommand } from './p0/extensions.js';
 import { getTrustStatus, setTrust } from './p0/trust.js';
 import { buildRefsContext } from './p0/refs.js';
 import { auditEnvironment, formatAuditText } from './p0/env-audit.js';
-import { normalizeChecks, runVerifier } from './p0/verifier.js';
+import { normalizeChecks, runVerifier, criteriaToChecks } from './p0/verifier.js';
 import { status as takeoverStatus, acquireTakeover, releaseTakeover, snapshotTakeover } from './p0/takeover.js';
 import { readGatePolicies, writeGatePolicies, GATE_NAMES, DEFAULT_GATE_POLICIES } from './p0/policy-gates.js';
 import { getWebhook, listWebhooks, removeWebhook, signWebhook, upsertWebhook, verifyWebhookSignature } from './p0/webhooks.js';
@@ -131,7 +131,7 @@ import { listConnectors as listHubConnectors, installConnector, enableConnector,
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.8';
+const VERSION = '1.0.0-rc.9';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -236,6 +236,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.9：文件 API 强制 conversationId 作用域+前端传参；Group 成员群消息工具/派发使用；context_search 全量 flow 事件/更长工具输出；goal.criteria 结构化转可执行 verifier；readability/uuid/css-what 升级，audit 全 0；axe-core WCAG 首页 0 违规；L4 reset-permissions/clear-pairings/deny-pending-approvals；agents 状态锁',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.9: scoped files API + conversationId in UI; AgentGroup member messaging tools used in dispatch; context_search all flow events/longer tool output; structured goal criteria to executable verifier; readability/uuid/css-what upgrades, audit all 0; axe-core WCAG home 0 violations; L4 reset-permissions/clear-pairings/deny-pending-approvals; agents state lock',
+      ],
+    },
+    {
+      version: '1.0.0-rc.8',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.8：启动自动续跑 checkpoint（不重复用户消息）；AgentGroup 自动派发成员执行；Only Ask 自动注入父会话摘要/事件；context_search 本地 hashed 向量；data.workspace 模块策略接入审批；3D 本地 GLB code-render fallback；uploads 会话隔离与 files API 作用域；L4 rotate-l4-keys/freeze-outbound；goal.criteria 自动接 verifier；元数据 append-only 日志+快照；更完整 a11y 检查',
@@ -1023,6 +1033,7 @@ app.use(express.static(PUBLIC_DIR, { index: 'index.html', maxAge: 0 }));
 app.use('/vendor/markdown-it', express.static(path.join(ROOT, 'node_modules/markdown-it'), { maxAge: 0 }));
 app.use('/vendor/pdfjs', express.static(path.join(ROOT, 'node_modules/pdfjs-dist'), { maxAge: 0 }));
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules/three'), { maxAge: 0 }));
+app.use('/vendor/axe', express.static(path.join(ROOT, 'node_modules/axe-core'), { maxAge: 0 }));
 
 // ───────────────────────────── 上传配置 ─────────────────────────────
 
@@ -2111,7 +2122,7 @@ app.post('/api/conversations/:id/goal', async (req, res, next) => {
     };
     // 目标验收标准自动接入 verifier（无 verifier 时转成 manual checks，避免只存文字不验证）
     if (Array.isArray(conv.goal.criteria) && conv.goal.criteria.length && !conv.verifier) {
-      conv.verifier = { checks: conv.goal.criteria.map((label) => ({ type: 'manual', label })), updatedAt: Date.now(), mode: 'post', source: 'goal.criteria' };
+      conv.verifier = { checks: criteriaToChecks(conv.goal.criteria), updatedAt: Date.now(), mode: 'post', source: 'goal.criteria' };
     }
     await store.saveConversation(conv);
     res.json({ ok: true, goal: conv.goal, verifier: conv.verifier || null });
@@ -3213,7 +3224,8 @@ app.get('/api/files', async (req, res, next) => {
     if (folder === 'uploads') dirs = [scope ? path.join(UPLOADS_DIR, scope) : UPLOADS_DIR];
     else if (folder === 'workspace') dirs = [scope ? path.join(WORKSPACE_DIR, scope) : WORKSPACE_DIR];
     else dirs = [scope ? path.join(WORKSPACE_DIR, scope) : WORKSPACE_DIR, scope ? path.join(UPLOADS_DIR, scope) : UPLOADS_DIR];
-    const files = dirs.flatMap((dir) => listFilesRecursive(dir, { maxFiles: 500 }));
+    let files = dirs.flatMap((dir) => listFilesRecursive(dir, { maxFiles: 500 }));
+    if (!scope) files = files.filter((f) => !/^(?:workspace|uploads)\/(?:sessions|projects)\/[A-Za-z0-9_]+(?:\/|$)/.test(String(f.path || '').replace(/\\/g, '/')));
     files.sort((a, b) => b.mtime - a.mtime);
     res.json({ files });
   } catch (err) {
@@ -3223,12 +3235,22 @@ app.get('/api/files', async (req, res, next) => {
 
 async function scopedResolveDataPath(req, relPath, opts = {}) {
   const id = String(req.query.conversationId || req.body?.conversationId || '').trim();
-  if (!/^c_[a-zA-Z0-9]+$/.test(id)) return resolveDataPath(relPath, opts);
+  const raw = String(relPath || '').replace(/\\/g, '/');
+  const hasScope = /^(?:workspace|uploads)\/(?:sessions|projects)\/[A-Za-z0-9_]+(?:\/|$)/.test(raw);
   let root = '';
-  try { const conv = await store.getConversation(id); root = String(conv.projectRoot || `sessions/${id}`); } catch { /* 会话不存在：不因作用域解析而扩大权限 */ return resolveDataPath(relPath, opts); }
+  if (/^c_[a-zA-Z0-9]+$/.test(id)) {
+    try { const conv = await store.getConversation(id); root = String(conv.projectRoot || `sessions/${id}`); } catch { root = ''; }
+  }
+  if (hasScope) {
+    if (!root) throw new HttpError(403, '访问会话作用域文件需要匹配的 conversationId');
+    if (!raw.startsWith(`workspace/${root}/`) && !raw.startsWith(`uploads/${root}/`)) throw new HttpError(403, '禁止跨会话访问文件');
+    const { runWithProjectRoot } = await import('./util.js');
+    return runWithProjectRoot(root, () => resolveDataPath(raw, opts));
+  }
+  if (!root) return resolveDataPath(raw, opts);
   const { runWithProjectRoot } = await import('./util.js');
   // 不捕获 resolveDataPath 的 404/403 后回退全局，否则会话隔离会被绕过
-  return runWithProjectRoot(root, () => resolveDataPath(relPath, opts));
+  return runWithProjectRoot(root, () => resolveDataPath(raw, opts));
 }
 
 app.get('/api/files/raw', async (req, res, next) => {

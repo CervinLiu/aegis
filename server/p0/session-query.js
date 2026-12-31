@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { listConversations, getConversation } from '../store.js';
 import { CONVERSATIONS_DIR } from '../util.js';
-import { readTrajectory } from './trajectory.js';
+import { readTrajectory, readAllTrajectory } from './trajectory.js';
 
 function snip(text, q, radius = 90) {
   const src = String(text || '').replace(/\s+/g, ' ');
@@ -65,7 +65,7 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
   const max = Math.max(1, Math.min(100, Number(limit) || 20));
   const semantic = mode === 'semantic' || mode === 'hybrid' || mode === 'vector';
   const scoreFn = (q, t) => vectorScore(q, t);
-  const events = await readTrajectory(id, { limit: 2000 });
+  const events = await readAllTrajectory(id, { limit: 20000 });
   const hits = [];
   for (const e of events) {
     const text = JSON.stringify(e);

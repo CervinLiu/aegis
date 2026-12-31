@@ -104,7 +104,7 @@ export async function dispatchGroupTasks(groupId, { maxTasks = 3, autoApprove = 
     if (!member) { out.push({ taskId: task.id, ok: false, error: 'no_member' }); continue; }
     try {
       const conv = await store.getConversation(member.conversationId);
-      const msg = await runAgentTurn({ conversation: conv, content: `【群任务 ${task.id}】${task.title}\n请在本次回复中给出结果与产物路径；只完成该子任务，不要执行群外操作。`, attachments: [], emit: () => {} });
+      const msg = await runAgentTurn({ conversation: conv, content: `【群任务 ${task.id}】${task.title}\n请先查看群线程，可用 group_messages/group_send_message 与其他成员就接口约定发消息；完成后在本次回复中给出结果与产物路径。`, attachments: [], emit: () => {}, systemContext: `【AgentGroup】群组ID: ${g.id}；你是成员 ${member.name}（角色 ${member.role}）；群线程：/api/groups/${g.id}/messages。只能通过群工具与其他成员协作，不直接读写他们的私有会话。` });
       const text = String(msg?.content || '').slice(0, 4000);
       const artifacts = Array.isArray(msg?.files) ? msg.files.map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean) : [];
       await updateGroupTask(g.id, task.id, { status: 'completed', assignee: member.name, result: text, artifacts });

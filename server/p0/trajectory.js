@@ -121,6 +121,18 @@ export async function readTrajectory(sessionId, { limit = 200 } = {}) {
   } catch { return []; }
 }
 
+/** 读取全部事件（跨段，最多 limit），供事件级检索使用 */
+export async function readAllTrajectory(sessionId, { limit = 20000 } = {}) {
+  try {
+    const ff = flowFile(sessionId); const out = []; const max = Math.max(1, Math.min(100000, Number(limit) || 20000));
+    for (const { file, segmentId } of eventFiles(ff)) {
+      if (!fs.existsSync(file)) continue;
+      for (const rec of parseLines(await fsp.readFile(file, 'utf8'))) out.push({ ...rec, segmentId });
+    }
+    return out.slice(-max);
+  } catch { return []; }
+}
+
 /** 增量事件分页：cursor 为全局 seq（跨段连续），返回每条事件所属 segmentId */
 export async function readTrajectoryPage(sessionId, { cursor = 0, limit = 500 } = {}) {
   try {

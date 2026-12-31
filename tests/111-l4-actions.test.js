@@ -42,4 +42,9 @@ test('L4 动作：disable-remote、rotate-root-token、challenge 动作不匹配
   assert.equal(r.status, 200); const c5 = r.data;
   r = await apiFetch({ ...s, token: newToken }, '/api/l4/freeze-outbound', { method: 'POST', body: JSON.stringify({ challengeId: c5.challengeId, phrase: c5.phrase }) });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.deepEqual(r.data.frozen, ['network','browser','mcp','process']);
+  // reset-permissions 恢复默认可回滚记录
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/reset-permissions/challenge', { method: 'POST', body: '{}' });
+  assert.equal(r.status, 200); const c6 = r.data;
+  r = await apiFetch({ ...s, token: newToken }, '/api/l4/reset-permissions', { method: 'POST', body: JSON.stringify({ challengeId: c6.challengeId, phrase: c6.phrase }) });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.gates.network, 'allow');
 });

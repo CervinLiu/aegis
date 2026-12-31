@@ -441,7 +441,7 @@
     "browser.wsRetrying": "连接中断，正在重试…",
     "lang.toggleLabel": "EN",
     "lang.toggleTitle": "切换为英文",
-    "lang.toggleAria": "切换界面语言为英文",
+    "lang.toggleAria": "EN：切换界面语言为英文",
     "model.provider": "服务商：{name}",
     "model.protocol": "协议：{name}",
     "model.baseUrl": "接口：{url}",
@@ -925,7 +925,7 @@
     "browser.wsRetrying": "Connection lost, retrying…",
     "lang.toggleLabel": "中文",
     "lang.toggleTitle": "Switch to Chinese",
-    "lang.toggleAria": "Switch interface language to Chinese",
+    "lang.toggleAria": "中文：Switch interface language to Chinese",
     "model.provider": "Provider: {name}",
     "model.protocol": "Protocol: {name}",
     "model.baseUrl": "Base URL: {url}",
@@ -1063,6 +1063,13 @@
   /* 版本日志内置兜底（GET /api/meta 未返回 changelog 时使用） */
   window.WH_CHANGELOG = {
     zh: [
+      {
+        version: 'v1.0.0-rc.9',
+        date: '2026-12-31',
+        items: [
+          '文件 API 强制会话作用域；Group 成员群消息；全量事件检索；结构化 goal criteria→verifier；audit 0/0/0/0；axe WCAG 0 违规；更多 L4 动作',
+        ],
+      },
       {
         version: 'v1.0.0-rc.8',
         date: '2026-12-31',
@@ -1443,6 +1450,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.9',
+        date: '2026-12-31',
+        items: [
+          'Scoped file API; group member messaging; all-event context search; structured goal criteria→verifier; audit 0/0/0/0; axe WCAG 0 violations; more L4 actions',
+        ],
+      },
       {
         version: 'v1.0.0-rc.8',
         date: '2026-12-31',

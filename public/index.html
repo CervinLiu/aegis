@@ -12,6 +12,9 @@
   <link rel="icon" type="image/png" href="/assets/brand/icon-512.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ui-v08.css">
+<style id="a11y-contrast">/* a11y contrast overrides */
+.brand-by,.conv-empty>span,.sidebar-copyright,.home-sub,.home-cap-status,.home-section-head>p,.home-example-desc,.home-example-meta,.composer-hint,.composer-tip,.topbar-btn,.btn-ghost,.home-cap-config .home-cap-status{color:#374151 !important}
+</style>
 </head>
 <body>
 
@@ -351,9 +354,9 @@
 </div>
 
 <!-- 隐藏的文件选择 input -->
-<input type="file" id="composerFileInput" class="hidden-input" multiple
+<input type="file" id="composerFileInput" class="hidden-input" aria-label="上传附件 / Upload attachment" multiple
        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.md,.markdown,.html,.htm,.json,.png,.jpg,.jpeg,.webp,.gif,.bmp,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a,.aac,.ogg,.flac">
-<input type="file" id="libraryFileInput" class="hidden-input" multiple
+<input type="file" id="libraryFileInput" class="hidden-input" aria-label="上传文件 / Upload file" multiple
        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.md,.markdown,.html,.htm,.json,.png,.jpg,.jpeg,.webp,.gif,.bmp,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a,.aac,.ogg,.flac">
 
 <!-- ===== 设置弹窗 ===== -->
@@ -496,7 +499,7 @@
             <div>
               <h3 class="about-name" id="aboutName">aegis</h3>
               <div class="about-madeby">made by <img src="/assets/brand/fromalpha.png" alt="FromAlpha"></div>
-              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.8</span> · FromAlpha</p>
+              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.9</span> · FromAlpha</p>
             </div>
           </div>
           <p class="about-desc" data-i18n="about.description">aegis 是一个运行在本机的工作智能体：可以浏览网页、读取文档、生成与修改 Word / Excel / PPT / PDF 等文件，成品直接保存在本机。</p>

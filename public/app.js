@@ -139,6 +139,13 @@
     rightTab: 'files',
   };
 
+  /** 文件 API 带上当前会话作用域；旧路径（无 conversationId）由服务端决定是否允许 */
+  function withConvQuery(url) {
+    const id = state && state.activeId ? String(state.activeId) : '';
+    if (!id) return url;
+    return url + (url.includes('?') ? '&' : '?') + 'conversationId=' + encodeURIComponent(id);
+  }
+
   // 文档查看器独立状态
   const viewer = {
     path: '',
@@ -2522,7 +2529,7 @@
     const explicit = options && options.silent === false;
     const silent = !explicit;
     try {
-      const data = await apiGet('/api/files?folder=all');
+      const data = await apiGet(withConvQuery('/api/files?folder=all'));
       state.files = data && Array.isArray(data.files) ? data.files : [];
       state.filesLoaded = true;
       if (isRightPanelOpen() && state.rightTab === 'files') {
@@ -2612,7 +2619,7 @@
   function downloadPath(path) {
     if (!path) return;
     const link = document.createElement('a');
-    link.href = `/api/files/download?path=${encodeURIComponent(path)}`;
+    link.href = withConvQuery(`/api/files/download?path=${encodeURIComponent(path)}`);
     link.download = basename(path) || '';
     link.rel = 'noopener';
     document.body.appendChild(link);
@@ -2631,7 +2638,7 @@
     });
     if (!confirmed) return;
     try {
-      await api(`/api/files?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
+      await api(withConvQuery(`/api/files?path=${encodeURIComponent(path)}`), { method: 'DELETE' });
       state.files = state.files.filter((file) => file.path !== path);
       renderFileList();
       if (viewer.path === path && els.viewerModal.classList.contains('open')) closeViewer();
@@ -3156,7 +3163,7 @@
     openModal(els.viewerModal);
 
     try {
-      const preview = await apiGet(`/api/files/preview?path=${encodeURIComponent(path)}`);
+      const preview = await apiGet(withConvQuery(`/api/files/preview?path=${encodeURIComponent(path)}`));
       if (token !== viewer.loadingToken) return;
       viewer.preview = preview || {};
       viewer.path = (preview && preview.path) || path;
@@ -3579,7 +3586,7 @@
     pagesEl.innerHTML = `<div class="viewer-loading">${spinnerHtml('spinner-lg')}<p>${escapeHtml(t('viewer.pdfRendering'))}</p></div>`;
     try {
       if (!viewer.pdf) {
-        const rawUrl = viewer.preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`;
+        const rawUrl = withConvQuery(viewer.preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`);
         const url = new URL(rawUrl, window.location.href).href;
         const loadingTask = window.pdfjsLib.getDocument({ url });
         const pdf = await loadingTask.promise;
@@ -3654,7 +3661,7 @@
 
   function renderVideoViewer() {
     const preview = viewer.preview;
-    const url = preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`;
+    const url = withConvQuery(preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`);
     els.viewerBody.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'viewer-media-wrap';
@@ -3670,7 +3677,7 @@
 
   function renderAudioViewer() {
     const preview = viewer.preview;
-    const url = preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`;
+    const url = withConvQuery(preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`);
     els.viewerBody.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'viewer-media-wrap viewer-audio-wrap';
@@ -3685,7 +3692,7 @@
 
   function renderImageViewer() {
     const preview = viewer.preview;
-    const url = preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`;
+    const url = withConvQuery(preview.url || `/api/files/raw?path=${encodeURIComponent(viewer.path)}`);
     els.viewerBody.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'viewer-image-wrap';
@@ -3759,7 +3766,7 @@
     const editing = viewer.mode === 'edit' || kind === 'sheets';
     if (!editing) return;
 
-    const body = { path: viewer.path, editKind: viewer.editKind };
+    const body = { path: viewer.path, editKind: viewer.editKind, conversationId: state.activeId || '' };
     if (viewer.editKind === 'html') {
       if (!viewer.container) {
         toast(t('viewer.editorNotReady'), 'warning');
@@ -5019,7 +5026,7 @@
       apiGet('/api/health'),
       apiGet('/api/config'),
       apiGet('/api/conversations'),
-      apiGet('/api/files?folder=all'),
+      apiGet(withConvQuery('/api/files?folder=all')),
       apiGet('/api/auth/status'),
       apiGet('/api/providers'),
       apiGet('/api/meta'),
