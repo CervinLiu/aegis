@@ -22,6 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
+2026-12-31 20:35 | rc.9 收尾 | A（本地）/仍有边界 | 强制文件作用域；群消息工具；全量事件检索；criteria→verifier；audit 全0；axe WCAG 0；L4 9动作；222/222 | tag v1.0.0-rc.9
 2026-12-31 19:15 | rc.8 收尾 | A（本地） | 自动续跑；群派发；Only Ask 父上下文；向量检索；模块审批；GLB fallback；uploads 作用域；L4 更多动作；meta append-only；221/221 | tag v1.0.0-rc.8
 2026-12-31 18:30 | rc.7 收尾 | A（本地） | 单实例租约；专属 UI 页面；语义检索；审批/下载 E2E；mock 3D 端到端；216/216 | tag v1.0.0-rc.7
 2026-12-31 17:32 | rc.6 收尾 | A（本地，全部非外部 MVP） | 会话级隔离；L4 其他动作；high=0；context_search/Only Ask/AgentGroup/四层模块/3D/Goal 锚点；E2E 上传/可访问性；状态锁扩展 | 进程内单例/UI/语义检索/审批卡 E2E/真实 3D 生成仍是边界

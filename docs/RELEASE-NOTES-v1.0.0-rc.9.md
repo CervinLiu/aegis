@@ -16,4 +16,4 @@
 真实 OAuth/SSH/Cloud、Windows 真机、50 任务真实基线、签名安装器/自动更新、GitHub Actions、真实外部 3D 模型供应商。
 
 ## 验证
-见 docs/security/P0-CLOSURE.md。
+主工作树 222/222（617.77 秒）；clean clone commit 4c58876 222/222（508.77 秒）；安全子集 25/25；audit critical=0 high=0 moderate=0 low=0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.9","name":"aegis","browserAvailable":true,"office":false}`。
