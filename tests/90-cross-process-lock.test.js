@@ -33,19 +33,23 @@ test('文件锁心跳：A 长持有（> staleMs）不被 B 抢；A 崩溃后 B �
   const lock = path.join(base, 'state.lock');
   const mod = path.join(root, 'server/p0/file-lock.js');
   try {
-    // A 持锁 1.2s，staleMs 只有 300ms；心跳应让 B 等待而不是抢锁
-    const holderCode = `import { withFileLock } from ${JSON.stringify(mod)}; await withFileLock(${JSON.stringify(lock)}, async () => { console.log('HELD'); await new Promise(r=>setTimeout(r,3000)); }, { staleMs: 300, heartbeatMs: 50, timeoutMs: 5000 }); console.log('RELEASED');`;
+    // A 持锁直到 release 文件出现；staleMs 只有 300ms，心跳应让 B 等待而不是抢锁
+    const release = path.join(base, 'release');
+    const holderCode = `import fs from 'node:fs'; import { withFileLock } from ${JSON.stringify(mod)}; await withFileLock(${JSON.stringify(lock)}, async () => { console.log('HELD'); while (!fs.existsSync(${JSON.stringify(release)})) await new Promise(r=>setTimeout(r,20)); }, { staleMs: 300, heartbeatMs: 50, timeoutMs: 15000 }); console.log('RELEASED');`;
     const holder = spawn(process.execPath, ['--input-type=module', '-e', holderCode], { stdio: ['ignore', 'pipe', 'pipe'] });
     const holderClosed = new Promise((resolve) => holder.once('close', resolve));
     let held = ''; let hErr = '';
     holder.stdout.on('data', (d) => (held += d)); holder.stderr.on('data', (d) => (hErr += d));
     await new Promise((resolve, reject) => { const t = setInterval(() => { if (held.includes('HELD')) { clearInterval(t); resolve(); } }, 10); setTimeout(() => { clearInterval(t); reject(new Error('holder not ready ' + hErr)); }, 4000); });
     const { withFileLock } = await import('../server/p0/file-lock.js');
-    const t0 = Date.now();
-    await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 4000 });
-    const waited = Date.now() - t0;
-    assert.ok(waited >= 1000, `B 不应抢走 A 的锁（只等了 ${waited}ms）`);
+    const started = Date.now();
+    let timedOut = false;
+    try { await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 900 }); } catch { timedOut = true; }
+    assert.equal(timedOut, true, 'B 应在 A 持锁期间超时，而不是抢锁');
+    assert.ok(Date.now() - started >= 700);
+    await fs.writeFile(release, '1');
     await holderClosed;
+    await withFileLock(lock, async () => {}, { staleMs: 300, heartbeatMs: 50, timeoutMs: 2000 });
 
     // 崩溃接管：B 持锁被 SIGKILL，C 应能接管（pid 已死/心跳停）
     const crashCode = `import { withFileLock } from ${JSON.stringify(mod)}; await withFileLock(${JSON.stringify(lock)}, async () => { console.log('CRASH_HELD'); await new Promise(r=>setTimeout(r,60000)); }, { staleMs: 300, heartbeatMs: 50, timeoutMs: 4000 });`;
