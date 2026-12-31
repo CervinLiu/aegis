@@ -4,8 +4,15 @@ import path from 'node:path';
 import { getWorkspaceRoot } from '../p0/workspace.js';
 import { auditLog } from '../p0/audit-log.js';
 import { withFileLockSync } from '../p0/file-lock.js';
+import { oauthStatus, getOAuthAccessToken } from './connector-oauth.js';
 
 const BUILTINS = {
+  oauth2: {
+    id: 'oauth2', name: 'Generic OAuth2 Data Connector', version: '1.0.0', kind: 'connector',
+    auth: { type: 'oauth2' }, tools: [{ name: 'get', risk: 'L1', description: '用 OAuth2 access token 对指定 URL 发起 GET（SSRF 校验）' }],
+    permissions: ['network.read'], health: { type: 'local', check: 'oauth2-handler' }, configSchema: { type: 'object', properties: { authUrl: { type: 'string' }, tokenUrl: { type: 'string' }, clientId: { type: 'string' }, scopes: { type: 'string' } } },
+    builtIn: true, signature: 'builtin:fromalpha', checksum: '',
+  },
   webhook: {
     id: 'webhook', name: 'HTTP Webhook Connector', version: '1.0.0', kind: 'connector',
     auth: { type: 'apiKey' }, tools: [{ name: 'send', risk: 'L1', description: '向指定 https/http URL POST 文本；需要 token；SSRF 校验；本机/私网默认拒绝（测试可显式 WH_ALLOW_PRIVATE_FETCH=1）' }],
@@ -102,7 +109,7 @@ export function uninstallConnector(id) {
 export function healthConnector(id) {
   const c = getConnector(id);
   if (!c) return { ok: false, error: '连接器未安装' };
-  const healthy = c.enabled === true;
+  const healthy = c.enabled === true && (c.auth?.type !== 'oauth2' || oauthStatus(c.id).connected);
   auditLog('connector.health', { connectorId: c.id, healthy, enabled: c.enabled }, { source: 'connector-hub' });
   return { ok: true, connectorId: c.id, healthy, enabled: c.enabled, type: c.health.type, installed: c.installed };
 }
@@ -129,7 +136,18 @@ export async function invokeConnector(id, action, args = {}) {
   if (!c.enabled) return { ok: false, error: '连接器未启用' };
   const tool = (c.tools || []).find((t) => t.name === String(action || ''));
   if (!tool) return { ok: false, error: '连接器没有该 action' };
-  if (c.auth?.type === 'oauth2') return { ok: false, error: 'OAuth2 连接器真实授权尚未实现（mock/protocol only）' };
+  if (c.auth?.type === 'oauth2' && !(c.id === 'oauth2' && tool.name === 'get')) return { ok: false, error: 'OAuth2 连接器真实授权尚未实现（通用 oauth2 连接器请使用 oauth/start + callback）' };
+  if (c.auth?.type === 'oauth2' && c.id === 'oauth2' && tool.name === 'get') {
+    const tok = await getOAuthAccessToken(c.id); if (!tok.ok) return { ok: false, error: tok.error };
+    const url = String(args?.url || '').trim(); if (!/^https?:\/\//.test(url)) return { ok: false, error: 'OAuth2 get 需要 http(s) url' };
+    try {
+      const { assertPublicUrl } = await import('../net-guard.js'); await assertPublicUrl(url);
+      const resp = await fetch(url, { headers: { Authorization: `Bearer ${tok.token}`, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      const body = (await resp.text()).slice(0, 4000); auditLog('connector.invoke', { connectorId: c.id, tool: tool.name, status: resp.status }, { source: 'connector-hub' });
+      if (!resp.ok) return { ok: false, error: `OAuth2 GET HTTP ${resp.status}: ${body.slice(0, 200)}` };
+      return { ok: true, result: { action: 'get', status: resp.status, body, connectorId: c.id, risk: tool.risk } };
+    } catch (err) { return { ok: false, error: 'OAuth2 GET 失败：' + String(err?.message || err).slice(0, 300) }; }
+  }
   if (c.id === 'echo' && tool.name === 'echo') {
     const result = { action: 'echo', text: String(args?.text ?? '').slice(0, 4000), connectorId: c.id, risk: tool.risk };
     auditLog('connector.invoke', { connectorId: c.id, tool: tool.name }, { source: 'connector-hub' });

@@ -27,6 +27,8 @@ test('键盘 a11y：设置/任务抽屉键盘开关与焦点路径', { skip: exe
   await page.focus('#openSettingsBtn'); await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => !document.querySelector('#settingsModal').classList.contains('hidden') || document.querySelector('#settingsModal').getAttribute('aria-hidden') !== 'true'), true, '设置模态应打开');
+  // 焦点陷阱：Tab/Shift+Tab 循环不出模态
+  for (let i = 0; i < 12; i += 1) { await page.keyboard.press(i % 2 ? 'Shift+Tab' : 'Tab'); const inside = await page.evaluate(() => document.querySelector('#settingsModal').contains(document.activeElement)); assert.equal(inside, true, '焦点应留在设置模态内'); }
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // 键盘打开任务抽屉；关闭按钮 Tab 到后 Enter 关闭
   await page.focus('#aegisTaskBtn'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);

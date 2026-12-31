@@ -754,9 +754,16 @@
   function openModal(modal) {
     if (!modal) return;
     if (!modal.classList.contains('open')) {
+      modal._returnFocus = document.activeElement;
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
       modalStack.push(modal);
+      const live = document.getElementById('a11yLive'); if (live) live.textContent = '已打开：' + (modal.querySelector('h2, [role="heading"]')?.textContent || modal.id);
+      setTimeout(() => {
+        const f = modal.querySelector('button, [href], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])');
+        const panel = modal.querySelector('.modal-panel');
+        (f || panel || modal).focus?.();
+      }, 0);
     }
     document.body.classList.add('modal-open');
   }
@@ -768,6 +775,9 @@
     const index = modalStack.indexOf(modal);
     if (index >= 0) modalStack.splice(index, 1);
     if (!modalStack.length) document.body.classList.remove('modal-open');
+    const live = document.getElementById('a11yLive'); if (live) live.textContent = '已关闭弹窗';
+    const back = modal._returnFocus; modal._returnFocus = null;
+    if (back && typeof back.focus === 'function' && document.contains(back)) setTimeout(() => { try { back.focus(); } catch { /* ignore */ } }, 0);
   }
 
   /** 关闭请求：确认/输入弹窗需结算 Promise，查看器需要检查未保存修改 */
@@ -4978,8 +4988,18 @@
       }
     });
 
-    /* ---- 快捷键：Esc 关闭最上层弹窗；没有弹窗时关闭右侧面板 ---- */
+    /* ---- 快捷键：Esc 关闭最上层弹窗；Tab 焦点陷阱 ---- */
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab' && modalStack.length) {
+        const modal = modalStack[modalStack.length - 1];
+        const nodes = [...modal.querySelectorAll('button, [href], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+        if (nodes.length) {
+          const first = nodes[0]; const last = nodes[nodes.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+        }
+        return;
+      }
       if (event.key !== 'Escape') return;
       // 浏览器画面内的 Esc 属于网页操作，不关闭面板
       if (els.browserStage && els.browserStage.contains(event.target)) return;

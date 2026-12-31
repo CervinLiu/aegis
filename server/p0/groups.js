@@ -48,7 +48,7 @@ export async function addGroupMember(groupId, { name = '', role = 'member', maxT
 }
 export async function postGroupMessage(groupId, { sender = '', content = '', mentions = [], threadId = '', artifactRefs = [] } = {}) {
   const g = await getGroup(groupId); const text = String(content || '').trim(); if (!text) throw new Error('消息不能为空');
-  const who = String(sender || '').trim(); if (who && who !== 'user' && !g.members.some((m) => m.name === who)) throw new Error('发送者不是群成员');
+  const who = String(sender || '').trim(); if (who && who !== 'user' && who !== 'system' && !g.members.some((m) => m.name === who)) throw new Error('发送者不是群成员');
   const lines = await fs.readFile(msgFile(g.id), 'utf8').catch(() => '');
   const count = lines.split('\n').filter(Boolean).length;
   if (count >= g.maxMessages) throw new Error('群消息达到上限，停止发言（无无限互聊）');
@@ -149,4 +149,39 @@ export async function runGroupChat(groupId, { prompt = '', rounds = 2, members: 
   let review = null; try { review = await reviewGroup(g.id); } catch { /* ignore */ }
   const messages = await listGroupMessages(g.id, { limit: 200 }).catch(() => []);
   return { ok: transcript.every((t) => t.ok), groupId: g.id, rounds: roundsN, transcript, review, messages };
+}
+
+/** 冲突自动汇总/裁决：抽取 member 的 key=value 声明，按规则或多数决；无法决定则升级人工 */
+export async function adjudicateGroup(groupId, { rules = {} } = {}) {
+  const msgs = await listGroupMessages(groupId, { limit: 500 });
+  const g = await getGroup(groupId);
+  const claims = new Map(); // key -> [{by, value, source}]
+  const add = (by, text, source) => {
+    for (const line of String(text || '').split(/[\n;；]/)) {
+      const m = /^\s*([A-Za-z0-9_\u4e00-\u9fa5-]{1,24})\s*[:=：]\s*([^\n;；,，]{1,80})\s*$/.exec(String(line || '').trim());
+      if (!m) continue; const key = m[1]; if (!claims.has(key)) claims.set(key, []); claims.get(key).push({ by: String(by || 'unknown'), value: m[2].trim(), source });
+    }
+  };
+  for (const m of msgs) if (m.sender !== 'user' && m.sender !== 'system') add(m.sender, m.content, 'message');
+  for (const t of g.tasks) if (t.result) add(t.assignee, t.result, 'task:' + t.id);
+  const conflicts = [];
+  for (const [key, list] of claims) {
+    const values = [...new Set(list.map((c) => c.value))]; if (values.length < 2) continue;
+    const ruleVal = rules && rules[key] !== undefined ? String(rules[key]) : '';
+    let chosen = ''; let reason = ''; let status = 'escalated';
+    if (ruleVal && values.includes(ruleVal)) { chosen = ruleVal; reason = 'rule:' + ruleVal; status = 'resolved'; }
+    else {
+      const counts = new Map(); for (const c of list) counts.set(c.value, (counts.get(c.value) || 0) + 1);
+      const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+      if (sorted.length && (sorted.length === 1 || sorted[0][1] > sorted[1][1])) { chosen = sorted[0][0]; reason = 'majority'; status = 'resolved'; }
+      else reason = 'tie/no-rule';
+    }
+    conflicts.push({ key, values, claims: list, status, chosen, reason });
+    try { await postGroupMessage(g.id, { sender: 'system', content: `【自动裁决】${key}：${status === 'resolved' ? '采用 ' + chosen + '（' + reason + '）' : '冲突未决，升级人工（' + reason + '）'}` }); } catch { /* 消息上限 */ }
+  }
+  if (conflicts.length) {
+    await withFileLock(lock(), async () => { const groups = await loadIndex(); const gg = groups.find((x) => x.id === String(groupId)); if (gg) { gg.adjudications = [...(gg.adjudications || []), { at: Date.now(), rules, conflicts }].slice(-50); gg.updatedAt = Date.now(); await saveIndex(groups); } });
+    auditLog('group.adjudicate', { groupId, conflicts: conflicts.length, resolved: conflicts.filter((c) => c.status === 'resolved').length }, { source: 'group' });
+  }
+  return { ok: true, groupId, conflicts, resolved: conflicts.filter((c) => c.status === 'resolved').length, escalated: conflicts.filter((c) => c.status !== 'resolved').length };
 }

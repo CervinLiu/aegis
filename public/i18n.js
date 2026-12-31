@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.13',
+        date: '2026-12-31',
+        items: [
+          '通用 OAuth2 连接器（PKCE/refresh）；群冲突自动裁决；durable task 锁；焦点陷阱/aria-live',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.12',
         date: '2026-12-31',
         items: [
@@ -1471,6 +1478,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.13',
+        date: '2026-12-31',
+        items: [
+          'Generic OAuth2 connector (PKCE/refresh); group conflict adjudication; durable task locks; focus trap/aria-live',
+        ],
+      },
       {
         version: 'v1.0.0-rc.12',
         date: '2026-12-31',

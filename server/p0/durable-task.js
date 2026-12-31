@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { getWorkspaceRoot } from './workspace.js';
+import { withFileLock } from './file-lock.js';
 
 const TASK_VERSION = 1;
 
@@ -96,9 +97,11 @@ export class DurableTaskStore {
     this.cache.set(task.id, task);
     const file = taskFilePath(task.id);
     await fsp.mkdir(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
-    await fsp.writeFile(tmp, JSON.stringify(task, null, 2), 'utf8');
-    await fsp.rename(tmp, file);
+    await withFileLock(file + '.lock', async () => {
+      const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
+      await fsp.writeFile(tmp, JSON.stringify(task, null, 2), 'utf8');
+      await fsp.rename(tmp, file);
+    });
   }
 
   listPersisted() {
@@ -173,7 +176,7 @@ export class DurableTaskStore {
       error: String(error || ''),
       at: Date.now(),
     };
-    await fsp.writeFile(file, JSON.stringify(payload, null, 2), 'utf8');
+    await withFileLock(file + '.lock', async () => { await fsp.writeFile(file, JSON.stringify(payload, null, 2), 'utf8'); });
     return `tasks/artifacts/${path.basename(file)}`;
   }
 

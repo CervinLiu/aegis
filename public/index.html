@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="ui-v08.css">
 <style id="a11y-contrast">/* a11y contrast overrides */
 .brand-by,.conv-empty>span,.sidebar-copyright,.home-sub,.home-cap-status,.home-section-head>p,.home-example-desc,.home-example-meta,.composer-hint,.composer-tip,.topbar-btn,.btn-ghost,.home-cap-config .home-cap-status,#aegisTaskDrawer .atw-empty{color:#374151 !important}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
@@ -499,7 +500,7 @@
             <div>
               <h3 class="about-name" id="aboutName">aegis</h3>
               <div class="about-madeby">made by <img src="/assets/brand/fromalpha.png" alt="FromAlpha"></div>
-              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.12</span> · FromAlpha</p>
+              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.13</span> · FromAlpha</p>
             </div>
           </div>
           <p class="about-desc" data-i18n="about.description">aegis 是一个运行在本机的工作智能体：可以浏览网页、读取文档、生成与修改 Word / Excel / PPT / PDF 等文件，成品直接保存在本机。</p>
@@ -710,6 +711,7 @@
 
 <!-- ===== Toast 容器 ===== -->
 <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+<div id="a11yLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <!-- ===== 第三方库与前端脚本（均由后端本地静态路由提供，不联网、无 CDN） ===== -->
 <script src="/vendor/markdown-it/dist/markdown-it.min.js"></script>

@@ -110,7 +110,7 @@ import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './ke
 import { acquireSingleton } from './p0/singleton.js';
 import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
-import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks, runGroupChat } from './p0/groups.js';
+import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks, runGroupChat, adjudicateGroup } from './p0/groups.js';
 import { applyHeartbeat, heartbeatStatus } from './p0/heartbeat.js';
 import { channelStatus, startChannels, stopChannels } from './p0/channels.js';
 import { runExtensionAudit } from './p0/extension-audit.js';
@@ -128,10 +128,11 @@ import { createLockdownChallenge, performLockdown, performL4Action, L4_ACTIONS }
 import { contractStatus } from './kernel/index.js';
 import { listTargets } from './kernel/execution-target.js';
 import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
+import { startOAuth, completeOAuth, refreshOAuth, oauthStatus } from './kernel/connector-oauth.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.12';
+const VERSION = '1.0.0-rc.13';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -236,6 +237,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2026-12-31',
+      itemsZh: [
+        'v1.0.0-rc.13：通用 OAuth2 连接器（state/PKCE/callback/token/refresh/授权 GET，本地 mock OAuth 测试）；AgentGroup 冲突自动裁决（规则/多数决/升级人工+持久化）；durable task/产物与 takeover 状态锁；模态焦点陷阱/焦点恢复/aria-live',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.13: generic OAuth2 connector (state/PKCE/callback/token/refresh/authorized GET, local mock OAuth); AgentGroup conflict adjudication (rules/majority/escalation+persistence); durable task/artifact and takeover locks; modal focus trap/restore/aria-live',
+      ],
+    },
+    {
+      version: '1.0.0-rc.12',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.12：本地学习型 PPMI 共现 embedding（semantic/embedding 模式）；context_search 支持 200000 事件；AgentGroup 多成员多轮群聊/mention；MCP state 持久化+文件锁；axe 覆盖设置/任务抽屉；键盘焦点测试；API 路由/权限清单审计',
@@ -1554,6 +1565,7 @@ app.put('/api/groups/:id/tasks/:taskId', requireCapability('chat.run'), async (r
 app.post('/api/groups/:id/review', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, review: await reviewGroup(req.params.id) }); } catch (err) { res.status(404).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/dispatch', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await dispatchGroupTasks(req.params.id, { maxTasks: req.body?.maxTasks, autoApprove: req.body?.autoApprove, parallel: req.body?.parallel === true })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 app.post('/api/groups/:id/chat', requireCapability('chat.run'), async (req, res, next) => { try { res.json({ ok: true, ...(await runGroupChat(req.params.id, { prompt: req.body?.prompt || '', rounds: req.body?.rounds, members: Array.isArray(req.body?.members) ? req.body.members.map(String) : [] })) }); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
+app.post('/api/groups/:id/adjudicate', requireCapability('chat.run'), async (req, res, next) => { try { res.json(await adjudicateGroup(req.params.id, { rules: req.body?.rules || {} })); } catch (err) { res.status(400).json({ ok: false, error: String(err?.message || err) }); } });
 
 // Session API 最小集（1.0 合同 9.1）：/api/sessions 创建/列表/详情/消息/事件，兼容现有 conversations 存储与项目 ACL
 const sessionMessageIdempotency = new Map();
@@ -1754,6 +1766,20 @@ app.post('/api/connector-hub/:id/disable', requireCapability('config.write'), (r
 app.delete('/api/connector-hub/:id', requireCapability('config.write'), (req, res) => connectorManage(req, res, uninstallConnector));
 app.get('/api/connector-hub/:id/health', (req, res) => { const r = healthConnector(req.params.id); if (!r.ok) return res.status(404).json(r); res.json(r); });
 app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), async (req, res) => { const r = await invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
+app.post('/api/connector-hub/:id/oauth/start', requireCapability('config.write'), (req, res) => {
+  const c = listHubConnectors().find((x) => x.id === req.params.id);
+  if (!c || !c.installed || c.auth?.type !== 'oauth2') return res.status(400).json({ ok: false, error: '需要已安装的 OAuth2 连接器' });
+  const host = req.get('host') || `127.0.0.1`; const redirectUri = req.body?.redirectUri || `${req.protocol}://${host}/api/connector-hub/${c.id}/oauth/callback`;
+  const r = startOAuth(c.id, { authUrl: req.body?.authUrl, tokenUrl: req.body?.tokenUrl, clientId: req.body?.clientId, clientSecret: req.body?.clientSecret, scopes: req.body?.scopes, redirectUri });
+  if (!r.ok) return res.status(400).json(r); res.json(r);
+});
+app.get('/api/connector-hub/:id/oauth/callback', async (req, res) => {
+  const r = await completeOAuth(req.params.id, { code: String(req.query.code || ''), state: String(req.query.state || '') });
+  if (!r.ok) return res.status(400).json(r); res.json(r);
+});
+app.post('/api/connector-hub/:id/oauth/refresh', requireCapability('chat.run'), async (req, res) => { const r = await refreshOAuth(req.params.id); if (!r.ok) return res.status(400).json(r); res.json(r); });
+app.get('/api/connector-hub/:id/oauth/status', (req, res) => { const c = listHubConnectors().find((x) => x.id === req.params.id); if (!c) return res.status(404).json({ ok: false, error: '连接器不存在' }); res.json({ ok: true, connectorId: c.id, ...oauthStatus(c.id) }); });
+
 
 // 模块合同（v0.9.21-alpha.1）：manifest/actions/permissions/health/enable/disable
 app.get('/api/modules', (req, res) => { res.json({ ok: true, modules: listModules() }); });
