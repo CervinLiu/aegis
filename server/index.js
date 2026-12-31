@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.20';
+const VERSION = '1.0.0-rc.21';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.21：移动端 375/320 窄屏 axe+无横向溢出；convList navigation 语义；preview/download 会话作用域测试',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.21: mobile 375/320 axe + no horizontal overflow; convList navigation semantics; preview/download scoped tests',
+      ],
+    },
+    {
+      version: '1.0.0-rc.20',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.20：群消息写入跨实例锁；双实例并发 20 条消息不丢不坏测试',

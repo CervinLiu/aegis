@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.21',
+        date: '2027-01-01',
+        items: [
+          '移动端窄屏 axe/无溢出；convList navigation；文件预览/下载作用域',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.20',
         date: '2027-01-01',
         items: [
@@ -1527,6 +1534,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.21',
+        date: '2027-01-01',
+        items: [
+          'Mobile narrow-screen axe/no overflow; convList navigation; scoped preview/download',
+        ],
+      },
       {
         version: 'v1.0.0-rc.20',
         date: '2027-01-01',
