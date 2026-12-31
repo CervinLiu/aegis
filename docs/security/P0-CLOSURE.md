@@ -1,15 +1,20 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.14）
+# P0 Closure — 发布前证据（v1.0.0-rc.15）
 
-- 版本：1.0.0-rc.14
-- Tag：v1.0.0-rc.14（tag 指向本证据文件所在提交；代码提交为 7e75389）
-- 代码 Commit：`7e75389`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.15
+- Tag：v1.0.0-rc.15（tag 指向本证据文件所在提交；代码提交为 04c24ea）
+- 代码 Commit：`04c24ea`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.13 → rc.14，12 项本地增强）
+## 本轮完成（rc.14 → rc.15）
+
+- OAuth provider 特化：Notion Basic+JSON、Feishu JSON + 嵌套 data、refresh 适配（tests/132）。
+- 非外部自审清单 `docs/NON-EXTERNAL-AUDIT.md`；仍列明动态 i18n、人工 WCAG、多实例一致性、隐藏路径等未完成。
+
+## rc.13 → rc.14，12 项本地增强
 
 - 上下文分享快照（kind=context，消息/事件/goal/摘要，默认脱敏，公开页可吊销）（tests/127）。
 - Skip-gram+负采样 word2vec 本地 embedding（mode=word2vec）（tests/109）。
@@ -108,14 +113,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.14 clean clone commit 7e75389）
-结果：tests 235 / pass 235 / fail 0 / skipped 0
-耗时：553247.215802 ms（clean clone）；主工作树 434945.005872 ms
+命令：npm test（rc.15 clean clone commit 04c24ea）
+结果：tests 236 / pass 236 / fail 0 / skipped 0
+耗时：490633.631106 ms（clean clone）；主工作树 474132.492721 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 47.11 秒
+结果：25/25 通过；耗时 52.56 秒
 ```
 
 ```text
@@ -124,7 +129,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 235/235；release-check --start 清理旧端口后 PASS；rc.14 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 236/236；release-check --start 清理旧端口后 PASS；rc.15 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -139,6 +144,6 @@ clean clone 235/235；release-check --start 清理旧端口后 PASS；rc.14 heal
 
 ## 最终判定
 
-- `[x]` rc.13 之后 12 项本地增强已收口（上下文分享、word2vec、OAuth providers、多实例 leader、更新验签、3D 程序化、备份恢复、页面双语等）
-- `[x]` 全量 235、clean clone 235、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.14 之后新增项已收口（OAuth provider 特化、自审清单）
+- `[x]` 全量 236、clean clone 236、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
