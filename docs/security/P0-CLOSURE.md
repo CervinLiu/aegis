@@ -1,15 +1,21 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.16）
+# P0 Closure — 发布前证据（v1.0.0-rc.17）
 
-- 版本：1.0.0-rc.16
-- Tag：v1.0.0-rc.16（tag 指向本证据文件所在提交；代码提交为 f6fa698）
-- 代码 Commit：`f6fa698`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.17
+- Tag：v1.0.0-rc.17（tag 指向本证据文件所在提交；代码提交为 a8cd31d）
+- 代码 Commit：`a8cd31d`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.15 → rc.16）
+## 本轮完成（rc.16 → rc.17）
+
+- a11y：skip link、groups/ask main landmark、settings/task aria-expanded/controls（tests/135）。
+- OAuth state 重放拒绝测试（tests/125）。
+- anchor 写入异步锁；人工 a11y 清单。
+
+## rc.15 → rc.16 完成
 
 - groups/ask 动态文案完整 i18n（tests/133）。
 - 双实例 server 同 data 启动、均 health、leader 锁（tests/134）。
@@ -118,14 +124,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.16 clean clone commit f6fa698）
-结果：tests 238 / pass 238 / fail 0 / skipped 0
-耗时：543713.280956 ms（clean clone）；主工作树 511805.119954 ms
+命令：npm test（rc.17 clean clone commit a8cd31d）
+结果：tests 239 / pass 239 / fail 0 / skipped 0
+耗时：540918.336955 ms（clean clone）；主工作树 557358.799494 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 57.62 秒
+结果：25/25 通过；耗时 62.45 秒
 ```
 
 ```text
@@ -134,7 +140,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 238/238；release-check --start 清理旧端口后 PASS；rc.16 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 239/239；release-check --start 清理旧端口后 PASS；rc.17 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -149,6 +155,6 @@ clean clone 238/238；release-check --start 清理旧端口后 PASS；rc.16 heal
 
 ## 最终判定
 
-- `[x]` rc.15 之后新增项已收口（动态 i18n、双实例集成测试）
-- `[x]` 全量 238、clean clone 238、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.16 之后新增项已收口（a11y 语义、OAuth 重放、anchor 锁、人工清单）
+- `[x]` 全量 239、clean clone 239、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
