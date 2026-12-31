@@ -22,7 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
-2026-12-31 15:00 | rc.5 增量 | A（本地）/B+ | P0-08 项目 rootDir tests/101；侧边 append-only 会话 tests/102；项目/配置/模块/连接器锁 tests/103；浏览器发送 E2E；deps high 15→5 | 未绑定项目仍共享 workspace；其他状态锁/L4 其他动作/P1 架构未完成
+2026-12-31 15:16 | rc.5 收尾 | A（本地）/B+ | 全量 203/203（干净克隆约 566s）；安全 25/25；release-check PASS；health 200；audit high=5 | 未绑定会话共享 workspace；其他状态锁/L4 其他动作/P1 架构未完成
 2026-12-31 13:02 | rc.4 收尾 | A（本地）/P0-08 部分 | 全量 199/199（干净克隆约 400s）；安全 25/25；release-check PASS；health 200；audit high=15（ws 已接受） | tag v1.0.0-rc.4；P0-08 项目 rootDir 未实现
 2026-12-29 22:43 | rc.3 收尾 | A（本地） | 全量 194/194（干净克隆约 579s）；安全子集 25/25；release-check --start PASS；health 200；audit gate PASS | tag v1.0.0-rc.3
 2026-12-27 23:51 | rc.2 收尾 | A（本地） | 全量 193/193（约 466s）；干净克隆 193/193（约 439s）；安全子集 25/25；release-check --start PASS；health 200 | tag v1.0.0-rc.2

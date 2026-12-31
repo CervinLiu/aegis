@@ -18,4 +18,4 @@
 - rc.3 审阅的 7 项新架构（事件级上下文存储/Only Ask/AgentGroup/四层模块/3D/一体化规划）仍未实现。
 
 ## Verification
-203 / 203 通过（干净克隆 commit 见 P0-CLOSURE）；安全子集 25/25；release-check --start PASS；health 200（version=1.0.0-rc.5）；audit gate critical=0 high=5 moderate=2 low=1。
+203 / 203 通过 / 0 失败 / 约 566 秒（干净克隆 commit 39eeafa）；安全子集 25/25（约 74 秒）；release-check --start PASS；health 200（version=1.0.0-rc.5, browserAvailable=true）；audit gate critical=0 high=5 moderate=3 low=1。
