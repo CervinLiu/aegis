@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.15',
+        date: '2027-01-01',
+        items: [
+          'OAuth provider 特化：Notion/Feishu token 适配；非外部自审清单',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.14',
         date: '2026-12-31',
         items: [
@@ -1485,6 +1492,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.15',
+        date: '2027-01-01',
+        items: [
+          'OAuth provider adapters: Notion/Feishu token handling; non-external self-audit',
+        ],
+      },
       {
         version: 'v1.0.0-rc.14',
         date: '2026-12-31',

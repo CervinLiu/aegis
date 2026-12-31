@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.14';
+const VERSION = '1.0.0-rc.15';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.15：OAuth provider 特化（Notion Basic+JSON、Feishu JSON 嵌套 data、refresh 适配）；非外部缺口自审清单',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.15: OAuth provider adapters (Notion Basic+JSON, Feishu nested data, refresh); non-external gap self-audit',
+      ],
+    },
+    {
+      version: '1.0.0-rc.14',
       date: '2026-12-31',
       itemsZh: [
         'v1.0.0-rc.14：上下文快照分享（脱敏/目标/事件）；Skip-gram+负采样 word2vec；OAuth provider 预设；AgentGroup 多轮群聊/裁决；多实例 leader 选举；本地更新验签链；程序化 3D 金字塔；备份恢复；groups/ask 响应式+中英文切换',

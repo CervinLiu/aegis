@@ -35,7 +35,7 @@ export function startOAuth(connectorId, { authUrl = '', tokenUrl = '', clientId 
   if (!ru) return { ok: false, error: 'redirectUri 必填' };
   const state = crypto.randomBytes(18).toString('hex');
   const verifier = b64u(crypto.randomBytes(32)); const challenge = b64u(crypto.createHash('sha256').update(verifier).digest());
-  pending.set(state, { connectorId: id, tokenUrl: t, clientId: cid, clientSecret: String(clientSecret || ''), scopes: String(scopes || ''), redirectUri: ru, verifier, createdAt: Date.now() });
+  pending.set(state, { connectorId: id, tokenUrl: t, clientId: cid, clientSecret: String(clientSecret || ''), scopes: String(scopes || ''), redirectUri: ru, verifier, provider: String(provider || ''), createdAt: Date.now() });
   // 清理过期 pending
   for (const [k, v] of pending) if (Date.now() - v.createdAt > 10 * 60 * 1000) pending.delete(k);
   const u = new URL(a); u.searchParams.set('response_type', 'code'); u.searchParams.set('client_id', cid); u.searchParams.set('redirect_uri', ru); if (scopes) u.searchParams.set('scope', String(scopes)); u.searchParams.set('state', state); u.searchParams.set('code_challenge', challenge); u.searchParams.set('code_challenge_method', 'S256');
@@ -47,11 +47,14 @@ export async function completeOAuth(connectorId, { code = '', state = '' } = {})
   pending.delete(String(state));
   try {
     const { assertPublicUrl } = await import('../net-guard.js'); await assertPublicUrl(p.tokenUrl);
-    const body = new URLSearchParams({ grant_type: 'authorization_code', code: String(code || ''), redirect_uri: p.redirectUri, client_id: p.clientId, code_verifier: p.verifier }); if (p.clientSecret) body.set('client_secret', p.clientSecret);
-    const resp = await fetch(p.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body, signal: AbortSignal.timeout(10000) });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.access_token) return { ok: false, error: `token 交换失败 HTTP ${resp.status}: ${String(data.error || data.error_description || '').slice(0, 200)}` };
-    const all = loadTokens(); all[p.connectorId] = { access_token: data.access_token, refresh_token: data.refresh_token || '', token_type: data.token_type || 'Bearer', expires_at: data.expires_in ? Date.now() + Number(data.expires_in) * 1000 : 0, scopes: p.scopes, tokenUrl: p.tokenUrl, clientId: p.clientId, clientSecret: p.clientSecret, redirectUri: p.redirectUri, updatedAt: Date.now() };
+    const prov = String(p.provider || ''); let headers = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }; let body;
+    if (prov === 'notion') { headers = { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic ' + Buffer.from(`${p.clientId}:${p.clientSecret || ''}`).toString('base64') }; body = JSON.stringify({ grant_type: 'authorization_code', code: String(code || ''), redirect_uri: p.redirectUri }); }
+    else if (prov === 'feishu') { headers = { 'Content-Type': 'application/json', Accept: 'application/json' }; body = JSON.stringify({ grant_type: 'authorization_code', code: String(code || ''), redirect_uri: p.redirectUri, client_id: p.clientId, client_secret: p.clientSecret || '' }); }
+    else { body = new URLSearchParams({ grant_type: 'authorization_code', code: String(code || ''), redirect_uri: p.redirectUri, client_id: p.clientId, code_verifier: p.verifier }); if (p.clientSecret) body.set('client_secret', p.clientSecret); }
+    const resp = await fetch(p.tokenUrl, { method: 'POST', headers, body, signal: AbortSignal.timeout(10000) });
+    const rawData = await resp.json().catch(() => ({})); const data = rawData.data && typeof rawData.data === 'object' ? rawData.data : rawData;
+    if (!resp.ok || !data.access_token) return { ok: false, error: `token 交换失败 HTTP ${resp.status}: ${String(data.error || data.error_description || rawData.msg || '').slice(0, 200)}` };
+    const all = loadTokens(); all[p.connectorId] = { access_token: data.access_token, refresh_token: data.refresh_token || '', token_type: data.token_type || 'Bearer', expires_at: (data.expires_in || data.expires_in_seconds) ? Date.now() + Number(data.expires_in || data.expires_in_seconds) * 1000 : 0, scopes: p.scopes, tokenUrl: p.tokenUrl, clientId: p.clientId, clientSecret: p.clientSecret, redirectUri: p.redirectUri, provider: prov, updatedAt: Date.now() };
     tokenCache = all; saveTokens(all);
     auditLog('connector.oauth.connect', { connectorId: p.connectorId, scopes: p.scopes }, { source: 'connector-hub' });
     return { ok: true, connected: true, connectorId: p.connectorId, expiresAt: all[p.connectorId].expires_at, hasRefresh: Boolean(all[p.connectorId].refresh_token) };
@@ -63,10 +66,13 @@ export async function refreshOAuth(connectorId) {
   if (!rec.refresh_token) return { ok: false, error: '没有 refresh_token' };
   try {
     const { assertPublicUrl } = await import('../net-guard.js'); await assertPublicUrl(rec.tokenUrl);
-    const body = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rec.refresh_token, client_id: rec.clientId }); if (rec.clientSecret) body.set('client_secret', rec.clientSecret);
-    const resp = await fetch(rec.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body, signal: AbortSignal.timeout(10000) });
-    const data = await resp.json().catch(() => ({})); if (!resp.ok || !data.access_token) return { ok: false, error: `refresh 失败 HTTP ${resp.status}` };
-    rec.access_token = data.access_token; if (data.refresh_token) rec.refresh_token = data.refresh_token; rec.expires_at = data.expires_in ? Date.now() + Number(data.expires_in) * 1000 : 0; rec.updatedAt = Date.now();
+    let headers = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }; let body; const prov = String(rec.provider || '');
+    if (prov === 'notion') { headers = { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Basic ' + Buffer.from(`${rec.clientId}:${rec.clientSecret || ''}`).toString('base64') }; body = JSON.stringify({ grant_type: 'refresh_token', refresh_token: rec.refresh_token }); }
+    else if (prov === 'feishu') { headers = { 'Content-Type': 'application/json', Accept: 'application/json' }; body = JSON.stringify({ grant_type: 'refresh_token', refresh_token: rec.refresh_token, client_id: rec.clientId, client_secret: rec.clientSecret || '' }); }
+    else { body = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rec.refresh_token, client_id: rec.clientId }); if (rec.clientSecret) body.set('client_secret', rec.clientSecret); }
+    const resp = await fetch(rec.tokenUrl, { method: 'POST', headers, body, signal: AbortSignal.timeout(10000) });
+    const rawData = await resp.json().catch(() => ({})); const data = rawData.data && typeof rawData.data === 'object' ? rawData.data : rawData; if (!resp.ok || !data.access_token) return { ok: false, error: `refresh 失败 HTTP ${resp.status}` };
+    rec.access_token = data.access_token; if (data.refresh_token) rec.refresh_token = data.refresh_token; rec.expires_at = (data.expires_in || data.expires_in_seconds) ? Date.now() + Number(data.expires_in || data.expires_in_seconds) * 1000 : 0; rec.updatedAt = Date.now();
     all[rec.clientId && String(connectorId)] = rec; saveTokens(all);
     auditLog('connector.oauth.refresh', { connectorId: String(connectorId || '') }, { source: 'connector-hub' });
     return { ok: true, connected: true, expiresAt: rec.expires_at };
