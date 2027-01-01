@@ -126,6 +126,22 @@ bash scripts/release-check.sh --test --start
 - `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 
+## Credits
+
+<p align="left"><img src="public/assets/brand/fromalpha.png" alt="FromAlpha" width="120"></p>
+
+| | |
+|---|---|
+| 开发者 / Developer | Cervin Liu |
+| 著作权 / Copyright | Copyright © FromAlpha, 2026–2027. All Rights Reserved. |
+| 首次发布 / First release | 2027-01-01 |
+| 编写 / Written with | 部分代码使用 DSH Go 2.3.3（DeepSeek Harness 0.3.0-rc.2）配合 DeepSeek V4.1 flash 1217 |
+| 审阅 / Reviewed by | ButterflyEffect Manus 2.0 v26.21.1 |
+| 状态 / Status | 开发者预览版，未达生产要求，持续迭代中 |
+| 参与 / Contributing | 欢迎愿意帮助本项目追平行业先进平均水平的开发者，见 GitHub Issues 或 `fromalpha@mail.manus.bot` |
+
+完整署名与第三方说明见 [NOTICE](NOTICE)。
+
 ## License
 
-MIT。见 [LICENSE](LICENSE)。
+MIT。见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。

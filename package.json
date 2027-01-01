@@ -68,5 +68,13 @@
     "domutils": "4.1.2",
     "uuid": "11.1.1",
     "css-what": "8.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CervinLiu/aegis.git"
+  },
+  "homepage": "https://github.com/CervinLiu/aegis#readme",
+  "bugs": {
+    "url": "https://github.com/CervinLiu/aegis/issues"
   }
 }

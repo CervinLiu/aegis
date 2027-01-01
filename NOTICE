@@ -1,0 +1,26 @@
+# Aegis — NOTICE
+
+## 署名 / Attribution
+
+| 项目 | 内容 |
+|---|---|
+| 开发者 / Developer | Cervin Liu |
+| 著作权 / Copyright | Copyright © FromAlpha, 2026–2027. All Rights Reserved. |
+| 首次发布 / First release | 2027-01-01 |
+| 工作室标识 / Studio mark | `public/assets/brand/fromalpha.png` |
+| 项目标识 / Project mark | `public/assets/brand/aegis/` |
+
+## 编写与审阅 / How this was built
+
+- 部分代码使用 **DSH Go 2.3.3（DeepSeek Harness 0.3.0-rc.2）** 配合 **DeepSeek V4.1 flash 1217** 编写。
+- 本版本由 **ButterflyEffect Manus 2.0 v26.21.1** 审阅。
+
+## 发布状态 / Release status
+
+本版本为**开发者预览版（developer preview）**，不满足生产环境要求，正在持续迭代中。
+默认只监听 `127.0.0.1`，请勿直接暴露到公网。已知限制见 README 的 "What's not here yet"。
+
+## 参与 / Contributing
+
+欢迎愿意帮助本项目追平行业先进平均水平的开发者参与。
+请通过 GitHub Issues 联系，或邮件至 `fromalpha@mail.manus.bot`。
