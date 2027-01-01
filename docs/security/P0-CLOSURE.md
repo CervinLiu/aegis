@@ -1,15 +1,20 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.24）
+# P0 Closure — 发布前证据（v1.0.0-rc.25）
 
-- 版本：1.0.0-rc.24
-- Tag：v1.0.0-rc.24（tag 指向本证据文件所在提交；代码提交为 08be460）
-- 代码 Commit：`08be460`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.25
+- Tag：v1.0.0-rc.25（tag 指向本证据文件所在提交；代码提交为 b3f4bf0）
+- 代码 Commit：`b3f4bf0`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.23 → rc.24）
+## 本轮完成（rc.24 → rc.25）
+
+- Embedding provider 配置 UI；设置 password/about tabs axe 通过；滚动区可聚焦/对比度。
+- 状态锁审计矩阵 + 模块锁检查测试（tests/146）；embedding UI 测试（tests/145）。
+
+## rc.23 → rc.24 完成
 
 - 更新包实际 apply/rollback（tests/142）；备份 API 创建/列表/恢复（tests/143）。
 - OAuth 浏览器连接器页面 `/connectors.html` + 回调跳转（tests/144）；sphere/cylinder 3D（tests/109）。
@@ -153,14 +158,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.24 clean clone commit 08be460）
-结果：tests 248 / pass 248 / fail 0 / skipped 0
-耗时：588137.255804 ms（clean clone）；主工作树 544006.285648 ms
+命令：npm test（rc.25 clean clone commit b3f4bf0）
+结果：tests 250 / pass 250 / fail 0 / skipped 0
+耗时：585774.075189 ms（clean clone）；主工作树 574403.030496 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 61.21 秒
+结果：25/25 通过；耗时 57.19 秒
 ```
 
 ```text
@@ -169,7 +174,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 248/248；release-check --start 清理旧端口后 PASS；rc.24 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 250/250；release-check --start 清理旧端口后 PASS；rc.25 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -184,6 +189,6 @@ clean clone 248/248；release-check --start 清理旧端口后 PASS；rc.24 heal
 
 ## 最终判定
 
-- `[x]` rc.23 之后新增项已收口（apply/rollback、备份 API、OAuth 页面、3D shapes）
-- `[x]` 全量 248、clean clone 248、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.24 之后新增项已收口（embedding UI、设置 tabs a11y、状态锁审计矩阵）
+- `[x]` 全量 250、clean clone 250、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**

@@ -6,6 +6,9 @@
 - 状态锁审计矩阵 `docs/STATE-LOCK-MATRIX.md` + 模块锁检查测试（tests/146）。
 - 无主角色租约、apply/rollback、备份 API、OAuth 页面、3D shapes 保留。
 
+## 验证
+主工作树 250/250（574.40 秒）；clean clone b3f4bf0 250/250（585.77 秒）；安全 25/25；audit 全 0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.25","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 人工 WCAG/屏幕阅读器认证。
 - 真实 OAuth provider API/真实 embedding 模型权重/服务。
