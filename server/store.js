@@ -10,6 +10,7 @@ import {
 } from './util.js';
 import { ensureSessionWorkspace } from './p0/workspace.js';
 import { withFileLock } from './p0/file-lock.js';
+import { withStateTransaction } from './p0/state-tx.js';
 
 const MAX_CONTEXT_CHARS = 100000; // 送给模型的历史上下文上限（字符数）
 
@@ -225,9 +226,8 @@ export async function saveConversation(conv) {
 
 export async function deleteConversation(id) {
   const abs = convFile(id);
-  for (const file of [abs, sidecarFile(id, 'messages'), sidecarFile(id, 'llm'), metaLogFile(id), abs.replace(/\.json$/, '.archive.jsonl')]) {
-    try { await fs.promises.unlink(file); } catch { /* 已删除 */ }
-  }
+  const files = [abs, sidecarFile(id, 'messages'), sidecarFile(id, 'llm'), metaLogFile(id), abs.replace(/\.json$/, '.archive.jsonl')];
+  await withStateTransaction(files, async (tx) => { for (const file of files) await tx.remove(file); });
 }
 
 export async function renameConversation(id, title) {

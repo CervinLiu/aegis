@@ -108,6 +108,7 @@ import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
 import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
 import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
 import { acquireSingleton } from './p0/singleton.js';
+import { recoverStateTransactions } from './p0/state-tx.js';
 import { multiInstanceEnabled, acquireRole } from './p0/cluster.js';
 import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
@@ -134,7 +135,7 @@ import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.26';
+const VERSION = '1.0.0-rc.27';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -239,6 +240,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.27：文件级多资源状态事务 WAL（快照/失败回滚/启动恢复），会话删除接入；跨进程锁串行化',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.27: file-level multi-resource state transaction WAL (snapshots/rollback/startup recovery), wired into conversation delete; cross-process lock serialization',
+      ],
+    },
+    {
+      version: '1.0.0-rc.26',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.26：备份恢复 UI 页面（创建/列表/恢复）；OAuth redirect 跳转测试；更新篡改拒绝、远程 admin 恢复拒绝测试',
@@ -3851,6 +3862,7 @@ export async function startServer({ open = false } = {}) {
 
   const cfg = loadConfig();
   const workspaceRoot = ensureWorkspace();
+  recoverStateTransactions().catch(() => {});
   migrateLegacyData().catch((err) => console.warn('旧数据迁移失败：', err.message));
   reindexConversations().catch((err) => console.warn('会话索引构建失败：', err.message));
   indexFileContents().catch(() => {});

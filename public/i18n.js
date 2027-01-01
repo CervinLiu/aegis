@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.27',
+        date: '2027-01-01',
+        items: [
+          '多资源状态事务 WAL：快照/回滚/恢复；会话删除接入',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.26',
         date: '2027-01-01',
         items: [
@@ -1569,6 +1576,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.27',
+        date: '2027-01-01',
+        items: [
+          'Multi-resource state transaction WAL: snapshots/rollback/recovery; conversation delete wired',
+        ],
+      },
       {
         version: 'v1.0.0-rc.26',
         date: '2027-01-01',
