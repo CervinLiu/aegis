@@ -3,7 +3,7 @@
 **aegis** (formerly **Work Harness**) — a local-first autonomous work agent.
 
 - Copyright: **© 2026 FromAlpha**
-- License: **MIT** (see `LICENSE`)
+- License: **MITNC (MIT No-Claude)** (see `LICENSE`)
 - Studio: **FromAlpha**
 - Creator: **刘彦辰 (Cervin Liu)**
 - First release (as Work Harness): **2026-12-09**
