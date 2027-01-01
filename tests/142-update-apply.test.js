@@ -18,6 +18,10 @@ test('更新 apply/rollback', async () => {
   const signed = signReleasePayload(payload); const manifest = { ...payload, signature: signed.signature, signaturePayload: payload, publicKey: signed.publicKey };
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aegis-upd-')); const target = path.join(root, 'app'); await fs.mkdir(target); await fs.writeFile(path.join(target, 'app.txt'), 'old-version');
   const zp = path.join(root, 'u.zip'); await fs.writeFile(zp, buf); const mf = path.join(root, 'm.json'); await fs.writeFile(mf, JSON.stringify(manifest));
+  // 篡改包应拒绝，不能触碰 target
+  const tampered = Buffer.from(buf); tampered[tampered.length-1] ^= 0xff; const badZip = path.join(root, 'bad.zip'); await fs.writeFile(badZip, tampered);
+  await assert.rejects(() => applyUpdatePackage({ zipPath: badZip, manifest, targetDir: target }), /验证失败/);
+  assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'old-version');
   let r = await applyUpdatePackage({ zipPath: zp, manifest, targetDir: target });
   assert.equal(r.ok, true); assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'new-version'); assert.ok(fsSync.existsSync(r.backup));
   r = await rollbackUpdate({ targetDir: target, backupDir: r.backup });

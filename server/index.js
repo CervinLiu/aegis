@@ -134,7 +134,7 @@ import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.25';
+const VERSION = '1.0.0-rc.26';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -239,6 +239,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.26：备份恢复 UI 页面（创建/列表/恢复）；OAuth redirect 跳转测试；更新篡改拒绝、远程 admin 恢复拒绝测试',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.26: backup/restore UI page (create/list/restore); OAuth redirect test; update tamper rejection and remote-admin restore rejection tests',
+      ],
+    },
+    {
+      version: '1.0.0-rc.25',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.25：embedding provider 配置 UI；设置 password/about tabs axe 修复（滚动区可聚焦/对比度）；状态锁审计矩阵与测试',

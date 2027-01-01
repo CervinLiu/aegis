@@ -7,6 +7,10 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 
 const HOST = os.hostname();
+async function writeOwnerAtomic(lockDir, owner) {
+  const file = path.join(lockDir, 'owner'); const tmp = file + '.' + process.pid + '.' + Date.now().toString(36) + '.tmp';
+  await fs.writeFile(tmp, JSON.stringify(owner), 'utf8'); await fs.rename(tmp, file);
+}
 
 function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
@@ -48,7 +52,7 @@ async function acquire(lockDir, { timeoutMs = 10000, staleMs = 30000, pollMs = 2
     try {
       await fs.mkdir(lockDir, { recursive: false });
       const owner = { pid: process.pid, host: HOST, token, createdAt: Date.now(), heartbeatAt: Date.now() };
-      try { await fs.writeFile(path.join(lockDir, 'owner'), JSON.stringify(owner), 'utf8'); } catch { /* ignore */ }
+      try { await writeOwnerAtomic(lockDir, owner); } catch { /* ignore */ }
       return token;
     } catch (err) {
       if (err?.code !== 'EEXIST') throw err;
@@ -63,7 +67,7 @@ async function heartbeat(lockDir, token) {
     const owner = await readOwner(lockDir);
     if (!owner || owner.token !== token) return;
     owner.heartbeatAt = Date.now();
-    await fs.writeFile(path.join(lockDir, 'owner'), JSON.stringify(owner), 'utf8');
+    await writeOwnerAtomic(lockDir, owner);
   } catch { /* ignore */ }
 }
 export async function withFileLock(lockDir, fn, opts = {}) {

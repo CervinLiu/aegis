@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.26',
+        date: '2027-01-01',
+        items: [
+          '备份恢复 UI；OAuth 回调跳转；更新篡改/恢复权限测试',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.25',
         date: '2027-01-01',
         items: [
@@ -1562,6 +1569,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.26',
+        date: '2027-01-01',
+        items: [
+          'Backup/restore UI; OAuth callback redirect; update tamper/restore permission tests',
+        ],
+      },
       {
         version: 'v1.0.0-rc.25',
         date: '2027-01-01',

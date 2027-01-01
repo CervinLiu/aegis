@@ -1,0 +1,6 @@
+const $=(id)=>document.getElementById(id);
+async function api(path,opts={}){const r=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j;}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function load(){try{const r=await api('/api/backups');$('list').innerHTML=r.backups.map(b=>`<li><b>${esc(b.name)}</b> · ${Math.round(b.size/1024)}KB <button class="ghost" data-restore="${esc(b.path)}">恢复</button></li>`).join('')||'<li class="muted">暂无备份</li>';for(const btn of document.querySelectorAll('[data-restore]'))btn.onclick=async()=>{if(!confirm('确认用该备份覆盖当前 data？恢复后需重启服务。'))return;try{$('msg').textContent='恢复中…';const r=await api('/api/backup/restore',{method:'POST',body:JSON.stringify({zipPath:btn.dataset.restore})});$('msg').textContent='已恢复 '+r.restored+' 个文件；请重启服务';}catch(e){$('msg').textContent='恢复失败：'+e.message;}};}catch(e){$('list').textContent='加载失败：'+e.message;}}
+$('create').onclick=async()=>{try{$('msg').textContent='备份中…';const r=await api('/api/backup',{method:'POST',body:'{}'});$('msg').textContent='已创建 '+r.name+'（'+Math.round(r.size/1024)+'KB）';await load();}catch(e){$('msg').textContent='备份失败：'+e.message;}};
+load();
