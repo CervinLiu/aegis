@@ -7,6 +7,9 @@
 - **3D**：sphere/cylinder 程序化 GLB（tests/109）。
 - 无主角色租约/故障接管、backup/restore CLI、embedding provider 保留。
 
+## 验证
+主工作树 248/248（544.01 秒）；clean clone 08be460 248/248（588.14 秒）；安全 25/25；audit 全 0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.24","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 人工 WCAG/屏幕阅读器认证。
 - 真实 embedding 模型权重/服务；真实 OAuth provider 应用 API 验证。
