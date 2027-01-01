@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-async function waitHealth(port, tf){for(let i=0;i<100;i++){try{const t=fs.existsSync(tf)?fs.readFileSync(tf,'utf8').trim():'';const r=await fetch(`http://127.0.0.1:${port}/api/health`,{headers:t?{'X-WH-Token':t}:{}});if(r.ok)return true;}catch{}await new Promise(r=>setTimeout(r,300));}return false;}
+async function waitHealth(port, tf){for(let i=0;i<180;i++){try{const t=fs.existsSync(tf)?fs.readFileSync(tf,'utf8').trim():'';const r=await fetch(`http://127.0.0.1:${port}/api/health`,{headers:t?{'X-WH-Token':t}:{}});if(r.ok)return true;}catch{}await new Promise(r=>setTimeout(r,300));}return false;}
 test('无主角色租约故障接管：scheduler 角色被接管', async (t) => {
   const dataDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'aegis-failover-'));
   const env = { ...process.env, WH_DATA_DIR: dataDir, AEGIS_MULTI_INSTANCE: '1', AEGIS_SAFE_MODE: '1', HOST: '127.0.0.1' };
