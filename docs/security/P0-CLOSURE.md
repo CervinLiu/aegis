@@ -1,15 +1,20 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.29）
+# P0 Closure — 发布前证据（v1.0.0-rc.30）
 
-- 版本：1.0.0-rc.29
-- Tag：v1.0.0-rc.29（tag 指向本证据文件所在提交；代码提交为 b794415）
-- 代码 Commit：`b794415`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.30
+- Tag：v1.0.0-rc.30（tag 指向本证据文件所在提交；代码提交为 9e1592c）
+- 代码 Commit：`9e1592c`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.28 → rc.29）
+## 本轮完成（rc.29 → rc.30）
+
+- 备份恢复维护模式（写 API 503、读/restore 放行、root/local 开关）（tests/153）。
+- 状态写入点清单脚本 `audit:state-writes` + 测试（tests/154）；CLI 恢复设置维护标记。
+
+## rc.28 → rc.29 完成
 
 - 会话保存（messages/llm sidecar、meta.jsonl、meta snapshot）接入状态事务 WAL（tests/102/149 回归）。
 - connectors/backup 页面静态中英文切换（tests/152）；label/axe 保留（tests/151）。
@@ -179,14 +184,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.29 clean clone commit b794415）
-结果：tests 256 / pass 256 / fail 0 / skipped 0
-耗时：838592.986588 ms（clean clone）；主工作树 797749.566279 ms
+命令：npm test（rc.30 clean clone commit 9e1592c）
+结果：tests 258 / pass 258 / fail 0 / skipped 0
+耗时：722221.956120 ms（clean clone）；主工作树 829862.730511 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 63.61 秒
+结果：25/25 通过；耗时 75.41 秒
 ```
 
 ```text
@@ -195,7 +200,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 256/256；release-check --start 清理旧端口后 PASS；rc.29 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 258/258；release-check --start 清理旧端口后 PASS；rc.30 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -210,6 +215,6 @@ clean clone 256/256；release-check --start 清理旧端口后 PASS；rc.29 heal
 
 ## 最终判定
 
-- `[x]` rc.28 之后新增项已收口（会话保存 WAL、connectors/backup 页面 i18n）
-- `[x]` 全量 256、clean clone 256、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.29 之后新增项已收口（维护模式、状态写入点清单）
+- `[x]` 全量 258、clean clone 258、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
