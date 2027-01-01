@@ -132,10 +132,11 @@ import { listTargets } from './kernel/execution-target.js';
 import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
 import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS } from './kernel/connector-oauth.js';
 import { createBackup, restoreBackup } from './p0/backup.js';
+import { isMaintenance, setMaintenance, clearMaintenance } from './p0/maintenance.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.29';
+const VERSION = '1.0.0-rc.30';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -240,6 +241,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.30：备份恢复维护模式；状态写入点清单脚本（audit:state-writes）与测试；CLI 恢复设维护标记',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.30: backup restore maintenance mode; state write inventory script (audit:state-writes) and test; CLI restore marks maintenance',
+      ],
+    },
+    {
+      version: '1.0.0-rc.29',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.29：会话保存（消息/LLM sidecar/meta/快照）接入状态事务 WAL；connectors/backup 静态页面 i18n；auth-token 竞态修复与更新根剥离保留',
@@ -1222,6 +1233,11 @@ app.use('/mcp', apiAuth, async (req, res) => {
   }
 });
 app.use('/api', originGuard, apiAuth);
+app.use('/api', (req, res, next) => {
+  if (!isMaintenance()) return next();
+  const p = String(req.path || ''); if (p === '/maintenance' || p === '/backup/restore' || ['GET', 'HEAD', 'OPTIONS'].includes(String(req.method || '').toUpperCase())) return next();
+  res.status(503).json({ error: '维护模式中：正在恢复备份/升级，写操作暂时不可用', code: 'MAINTENANCE' });
+});
 
 // P0-04：所有会话写路由共用 withConversationLock（取消/队列除外，避免阻塞取消）；agent turn 自己也在锁内
 app.use('/api/conversations/:id', async (req, res, next) => {
@@ -1936,6 +1952,7 @@ app.post('/api/connector-hub/:id/enable', requireCapability('config.write'), (re
 app.post('/api/connector-hub/:id/disable', requireCapability('config.write'), (req, res) => connectorManage(req, res, disableConnector));
 app.delete('/api/connector-hub/:id', requireCapability('config.write'), (req, res) => connectorManage(req, res, uninstallConnector));
 app.get('/api/connector-hub/:id/health', (req, res) => { const r = healthConnector(req.params.id); if (!r.ok) return res.status(404).json(r); res.json(r); });
+app.post('/api/maintenance', requireRootOrLocal, (req, res) => { if (req.body?.on === false) clearMaintenance(); else setMaintenance(req.body?.reason || 'manual', req.auth?.name || 'local'); res.json({ ok: true, on: isMaintenance() }); });
 app.post('/api/backup', requireCapability('config.write'), async (req, res, next) => {
   try { const dir = path.join(DATA_DIR, 'backups'); await fsp.mkdir(dir, { recursive: true }); const name = `aegis-backup-${Date.now()}.zip`; const r = await createBackup({ outPath: path.join(dir, name) }); res.json({ ...r, name }); } catch (err) { next(err); }
 });
@@ -1943,7 +1960,7 @@ app.get('/api/backups', requireCapability('config.write'), async (req, res, next
   try { const dir = path.join(DATA_DIR, 'backups'); let names = []; try { names = await fsp.readdir(dir); } catch {} const out = []; for (const n of names.filter((x) => x.endsWith('.zip'))) { const st = await fsp.stat(path.join(dir, n)); out.push({ name: n, size: st.size, mtime: st.mtimeMs, path: path.join(dir, n) }); } res.json({ ok: true, backups: out.sort((a, b) => b.mtime - a.mtime) }); } catch (err) { next(err); }
 });
 app.post('/api/backup/restore', requireRootOrLocal, requireCapability('config.write'), async (req, res, next) => {
-  try { const zipPath = String(req.body?.zipPath || ''); if (!zipPath) throw new HttpError(400, '需要 zipPath'); const r = await restoreBackup({ zipPath }); res.json({ ...r, note: '恢复后请重启服务；正在运行的旧状态可能存在于内存' }); } catch (err) { next(err); }
+  try { const zipPath = String(req.body?.zipPath || ''); if (!zipPath) throw new HttpError(400, '需要 zipPath'); setMaintenance('restore', req.auth?.name || 'local'); let r; try { r = await restoreBackup({ zipPath }); } finally { clearMaintenance(); } res.json({ ...r, note: '恢复后请重启服务；正在运行的旧状态可能存在于内存' }); } catch (err) { clearMaintenance(); next(err); }
 });
 app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), async (req, res) => { const r = await invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
 app.post('/api/connector-hub/:id/oauth/start', requireCapability('config.write'), (req, res) => {

@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.30',
+        date: '2027-01-01',
+        items: [
+          '备份恢复维护模式；状态写入点清单脚本',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.29',
         date: '2027-01-01',
         items: [
@@ -1590,6 +1597,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.30',
+        date: '2027-01-01',
+        items: [
+          'Backup restore maintenance mode; state write inventory script',
+        ],
+      },
       {
         version: 'v1.0.0-rc.29',
         date: '2027-01-01',

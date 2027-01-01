@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "1.0.0-rc.29",
+  "version": "1.0.0-rc.30",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",
@@ -18,7 +18,8 @@
     "backup:data": "node scripts/backup.mjs",
     "restore:data": "node scripts/restore.mjs",
     "verify:update": "node scripts/verify-update.mjs",
-    "apply:update": "node scripts/apply-update.mjs"
+    "apply:update": "node scripts/apply-update.mjs",
+    "audit:state-writes": "node scripts/audit-state-writes.mjs"
   },
   "engines": {
     "node": ">=22.5"
