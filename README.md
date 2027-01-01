@@ -146,4 +146,6 @@ bash scripts/release-check.sh --test --start
 
 ## License
 
-MIT。见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+**MITNC（MIT No-Claude）**：MIT 条款 + 三项附加限制（不得用于训练/改进 Claude、不得并入 Claude 品牌产品、不得由 Claude 驱动的编码 Agent 改写再分发）。详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+
+这不是 OSI 认可的开源许可证。`v1.0.0-rc.31` 及更早的 tag 仍以 MIT 发布，MITNC 自本提交起适用于 `main` 及其后的版本。

@@ -58,7 +58,7 @@
     "xlsx": "npm:@e965/xlsx@0.20.3"
   },
   "author": "Cervin Liu (刘彦辰) — FromAlpha",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "overrides": {
     "canvas": "npm:@napi-rs/canvas@0.1.100",
     "image-size": "2.4.0",

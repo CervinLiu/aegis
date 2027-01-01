@@ -1,5 +1,4 @@
-MIT License
-
+MITNC License (MIT No-Claude)
 Copyright © FromAlpha, 2026–2027 All Rights Reserved.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -12,6 +11,8 @@ furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
+The rights granted above are subject to the Additional Restriction below.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -19,3 +20,50 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Additional Restriction: No Claude
+
+Notwithstanding any permission granted above, the following uses are
+expressly excluded from the license grant and require a separate written
+license from the copyright holder:
+
+1. **Training and model improvement.** Use of the Software, in whole or in
+   part, to train, fine-tune, distil, evaluate, benchmark, or otherwise
+   improve Claude, or any model, product, or service offered by Anthropic PBC.
+
+2. **Product inclusion.** Inclusion of the Software, in whole or in part, in
+   any product, agent, or service that is branded as Claude, distributed as
+   part of Claude, or primarily powered by Claude, including Claude Code and
+   the Claude Agent SDK.
+
+3. **Automated rewriting.** Use of the Software by an automated coding agent
+   powered by Claude to generate, modify, refactor, or redistribute the
+   Software or a substantial portion of it.
+
+Any other use, including use by other AI systems, remains permitted under the
+terms above.
+
+## 中文说明
+
+本许可证为 **MITNC（MIT No-Claude）**：在 MIT 条款基础上，额外禁止以下三类用途——
+
+1. 用本软件训练、微调、蒸馏、评测或改进 Claude，以及 Anthropic PBC 提供的任何模型、产品或服务；
+2. 将本软件整体或实质性部分并入以 Claude 为品牌、随 Claude 分发、或主要由 Claude 驱动的产品、Agent 或服务（含 Claude Code、Claude Agent SDK）；
+3. 使用由 Claude 驱动的自动化编码 Agent 生成、修改、重构或再分发本软件。
+
+除上述三类之外的用途（包括由其他 AI 系统使用）仍按 MIT 条款授权。若本附加条款在某一法域被认定无效或不可执行，其余条款仍按 MIT 执行；在该法域内本软件视为纯 MIT 授权。
+
+本许可证不是 OSI 认可的开源许可证。
+
+---
+
+## 版权与商标 / Copyright and Trademark
+
+著作权人：**FromAlpha**
+Copyright © FromAlpha, 2026–2027. All Rights Reserved.
+
+"All Rights Reserved" 仅表示保留本许可证未明确授予的权利，包括 **FromAlpha**、**Aegis** 的名称、Logo 与品牌标识（见 `public/assets/brand/`）。
+
+Fork 与本项目可以保留上述署名与版权声明，但不得暗示由 FromAlpha 官方背书。
