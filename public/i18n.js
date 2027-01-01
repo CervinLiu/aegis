@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.29',
+        date: '2027-01-01',
+        items: [
+          '会话保存接入状态事务 WAL；connectors/backup 页面 i18n',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.28',
         date: '2027-01-01',
         items: [
@@ -1583,6 +1590,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.29',
+        date: '2027-01-01',
+        items: [
+          'Conversation save wired into state transaction WAL; connectors/backup page i18n',
+        ],
+      },
       {
         version: 'v1.0.0-rc.28',
         date: '2027-01-01',

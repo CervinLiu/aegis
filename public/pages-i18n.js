@@ -9,6 +9,8 @@
     '群组名': 'Group name', '成员名，逗号分隔：alice,bob,carol': 'Member names, comma-separated: alice,bob,carol',
     '父会话 ID（c_...）': 'Parent conversation ID (c_...)', '标题（可选）': 'Title (optional)',
     '例如：用户之前对格式的具体要求是什么？': 'e.g. What format requirements did the user give earlier?',
+    'aegis · 连接器': 'aegis · Connectors', 'OAuth2 连接器': 'OAuth2 Connector', '开始授权': 'Start authorization', '状态': 'Status', '加载中…': 'Loading…',
+    'aegis · 备份与恢复': 'aegis · Backup & Restore', '创建备份': 'Create backup', '已有备份': 'Existing backups', '恢复': 'Restore', '创建': 'Create',
   };
   const lang = () => (localStorage.getItem('aegis-page-lang') === 'en' ? 'en' : 'zh');
   function apply() {

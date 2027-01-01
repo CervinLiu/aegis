@@ -58,15 +58,16 @@ function isJsonPrefix(prev, next) {
   for (let i = 0; i < prev.length; i += 1) if (JSON.stringify(prev[i]) !== JSON.stringify(next[i])) return false;
   return true;
 }
-async function appendSidecar(file, prev, next) {
+async function appendSidecar(file, prev, next, tx = null) {
   if (isJsonPrefix(prev, next)) {
     const delta = next.slice(prev.length);
-    if (delta.length) await fs.promises.appendFile(file, delta.map((x) => JSON.stringify(x)).join('\n') + '\n', 'utf8');
+    if (delta.length) { const body = delta.map((x) => JSON.stringify(x)).join('\n') + '\n'; if (tx) await tx.append(file, body); else await fs.promises.appendFile(file, body, 'utf8'); }
     return;
   }
   // 非追加变更（rewind/fork/编辑/裁剪）：原子重写侧边日志
-  const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
   const body = next.map((x) => JSON.stringify(x)).join('\n') + (next.length ? '\n' : '');
+  if (tx) { await tx.write(file, body); return; }
+  const tmp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
   await fs.promises.writeFile(tmp, body, 'utf8');
   await fs.promises.rename(tmp, file);
 }
@@ -209,17 +210,19 @@ export async function saveConversation(conv) {
   const llm = Array.isArray(conv.llm) ? conv.llm : [];
   const prevMessages = await readSidecar(sidecarFile(conv.id, 'messages'));
   const prevLlm = await readSidecar(sidecarFile(conv.id, 'llm'));
-  await appendSidecar(sidecarFile(conv.id, 'messages'), prevMessages, messages);
-  await appendSidecar(sidecarFile(conv.id, 'llm'), prevLlm, llm);
-  // 元数据：每次追加 meta append-only 日志；只有标题/摘要/llmOverride/goal/verifier/项目等关键字段变化才写小快照 JSON
   const meta = { ...conv, storageVersion: 2, messageCount: messages.length, llmCount: llm.length, metaSeq: (Number(conv.metaSeq) || 0) + 1 };
   delete meta.messages; delete meta.llm;
-  await fs.promises.appendFile(metaLogFile(conv.id), JSON.stringify(meta) + '\n', 'utf8').catch(() => {});
   const snapKeys = ['title', 'summary', 'summaryAt', 'llmOverride', 'goal', 'verifier', 'pendingPlan', 'projectId', 'projectName', 'projectRoot', 'kind', 'parentSessionId', 'readOnly', 'status'];
   let oldSnap = {};
   try { oldSnap = JSON.parse(await fs.promises.readFile(convFile(conv.id), 'utf8')); } catch { /* ignore */ }
   const changed = !oldSnap.storageVersion || snapKeys.some((k) => JSON.stringify(oldSnap[k] ?? null) !== JSON.stringify(meta[k] ?? null));
-  if (changed) await writeJsonAtomic(convFile(conv.id), meta);
+  const files = [sidecarFile(conv.id, 'messages'), sidecarFile(conv.id, 'llm'), metaLogFile(conv.id), convFile(conv.id)];
+  await withStateTransaction(files, async (tx) => {
+    await appendSidecar(sidecarFile(conv.id, 'messages'), prevMessages, messages, tx);
+    await appendSidecar(sidecarFile(conv.id, 'llm'), prevLlm, llm, tx);
+    await tx.append(metaLogFile(conv.id), JSON.stringify(meta) + '\n');
+    if (changed) await tx.write(convFile(conv.id), JSON.stringify(meta, null, 2));
+  });
   conv.metaSeq = meta.metaSeq;
   return conv;
 }

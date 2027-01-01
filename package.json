@@ -1,6 +1,6 @@
 {
   "name": "aegis",
-  "version": "1.0.0-rc.28",
+  "version": "1.0.0-rc.29",
   "private": false,
   "description": "aegis — local-first autonomous work agent by FromAlpha (developer preview)",
   "type": "module",

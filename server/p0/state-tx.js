@@ -17,6 +17,7 @@ export async function withStateTransaction(paths, fn) {
     const snaps = await snapshot(paths); const id = 'tx_' + crypto.randomBytes(8).toString('hex'); const journal = await writeJournal(id, snaps);
     const tx = {
       write: (p, data) => atomicWrite(p, data),
+      append: async (p, data) => { const abs = safe(p); let prev = ''; try { prev = await fs.readFile(abs, 'utf8'); } catch { /* new */ } await atomicWrite(abs, prev + String(data)); },
       remove: async (p) => { try { await fs.unlink(safe(p)); } catch { /* missing */ } },
     };
     try { const r = await fn(tx); await fs.unlink(journal).catch(() => {}); return r; }

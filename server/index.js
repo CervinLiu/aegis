@@ -135,7 +135,7 @@ import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.28';
+const VERSION = '1.0.0-rc.29';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -240,6 +240,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.29：会话保存（消息/LLM sidecar/meta/快照）接入状态事务 WAL；connectors/backup 静态页面 i18n；auth-token 竞态修复与更新根剥离保留',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.29: conversation save (messages/LLM sidecar/meta/snapshot) wired into state transaction WAL; connectors/backup static i18n; auth-token race fix and update root strip retained',
+      ],
+    },
+    {
+      version: '1.0.0-rc.28',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.28：更新包剥离单一根目录+跨进程 update 锁；跨主机租约 30s 心跳 TTL；connectors/backup 页面 label 与 axe',
