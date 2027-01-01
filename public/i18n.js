@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.28',
+        date: '2027-01-01',
+        items: [
+          '更新包根目录剥离/锁；跨主机租约 TTL；新页面 label/axe',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.27',
         date: '2027-01-01',
         items: [
@@ -1576,6 +1583,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.28',
+        date: '2027-01-01',
+        items: [
+          'Update root stripping/lock; cross-host lease TTL; new page labels/axe',
+        ],
+      },
       {
         version: 'v1.0.0-rc.27',
         date: '2027-01-01',

@@ -103,14 +103,21 @@ export function getAuthToken() {
   }
   const token = crypto.randomBytes(32).toString('hex');
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(TOKEN_FILE, `${token}\n`, { encoding: 'utf8', mode: 0o600 });
+  // 多实例并发首次启动：wx 独占创建；抢输者读取赢家 token，避免两个实例缓存不同 token
   try {
-    fs.chmodSync(TOKEN_FILE, 0o600);
-  } catch {
-    /* Windows 上忽略 */
+    fs.writeFileSync(TOKEN_FILE, `${token}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    try { fs.chmodSync(TOKEN_FILE, 0o600); } catch { /* Windows 上忽略 */ }
+    cachedToken = token;
+    return cachedToken;
+  } catch (err) {
+    if (err?.code === 'EEXIST') {
+      for (let i = 0; i < 50; i += 1) {
+        try { const existing = fs.readFileSync(TOKEN_FILE, 'utf8').trim(); if (existing.length >= 32) { cachedToken = existing; return cachedToken; } } catch { /* retry */ }
+        try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); } catch { /* ignore */ }
+      }
+    }
+    throw err;
   }
-  cachedToken = token;
-  return cachedToken;
 }
 
 

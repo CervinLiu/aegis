@@ -19,6 +19,10 @@ export function acquireSingleton(name = 'runtime') {
     if (owner && owner.host === HOST && alive(Number(owner.pid)) && Number(owner.pid) !== process.pid) {
       return { ok: false, name, owner, error: `${name} 已由 pid=${owner.pid} 持有；同一 data 目录只允许一个运行时实例（scheduler/agents/Telegram 为进程内单例）` };
     }
+    if (owner && owner.host !== HOST) {
+      const hb = Number(owner.heartbeatAt || owner.createdAt || 0);
+      if (hb && Date.now() - hb < 30000) return { ok: false, name, owner, error: `${name} 由其他主机 ${owner.host} 持有，心跳仍新鲜（<30s）；跨主机租约以共享 data 目录心跳为准` };
+    }
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
     fs.mkdirSync(dir);
   }

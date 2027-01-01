@@ -12,7 +12,7 @@ const iso = useIsolatedEnv('wh-updapply-'); process.on('exit', () => iso.cleanup
 test('更新 apply/rollback', async () => {
   const { signReleasePayload } = await import('../server/p0/release-signing.js');
   const { applyUpdatePackage, rollbackUpdate } = await import('../server/p0/update-apply.js');
-  const zip = new JSZip(); zip.file('app.txt', 'new-version'); const buf = await zip.generateAsync({ type:'nodebuffer' });
+  const zip = new JSZip(); zip.file('aegis-release/app.txt', 'new-version'); const buf = await zip.generateAsync({ type:'nodebuffer' });
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   const payload = { name:'aegis', version:'9.9.9-rc.1', tag:'v9.9.9-rc.1', artifact:{ sha256: sha }, tests:{ total:1 }, audit:{ high:0 } };
   const signed = signReleasePayload(payload); const manifest = { ...payload, signature: signed.signature, signaturePayload: payload, publicKey: signed.publicKey };
@@ -23,7 +23,7 @@ test('更新 apply/rollback', async () => {
   await assert.rejects(() => applyUpdatePackage({ zipPath: badZip, manifest, targetDir: target }), /验证失败/);
   assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'old-version');
   let r = await applyUpdatePackage({ zipPath: zp, manifest, targetDir: target });
-  assert.equal(r.ok, true); assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'new-version'); assert.ok(fsSync.existsSync(r.backup));
+  assert.equal(r.ok, true); assert.equal(r.strippedRoot, 'aegis-release/'); assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'new-version'); assert.ok(fsSync.existsSync(r.backup));
   r = await rollbackUpdate({ targetDir: target, backupDir: r.backup });
   assert.equal(r.ok, true); assert.equal(await fs.readFile(path.join(target, 'app.txt'), 'utf8'), 'old-version');
   await fs.rm(root, { recursive: true, force: true });

@@ -3,7 +3,7 @@
 本地优先的文档、代码与网页自主工作智能体。
 
 > **Status: developer preview / not production.**
-> 这是 `v1.0.0-rc.27`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
+> 这是 `v1.0.0-rc.28`，不是 `v1.0.0` 正式版。默认只监听 `127.0.0.1`，不要直接暴露到公网。
 > 安全边界与未完成项见 [What's not here yet](#whats-not-here-yet) 和 [SECURITY.md](SECURITY.md)。
 
 ## What it is
@@ -121,8 +121,8 @@ bash scripts/release-check.sh --test --start
 ## Roadmap
 
 - `v1.0.0-preview.1`：P0 关闭、本地核心闭环、Session API、单窗口 TaskDrawer、模块契约。
-- `v1.0.0-rc.27`（待验收）：发布工程收尾、依赖风险登记、浏览器 smoke、锁心跳、P1 回归补齐。
-- `v1.0.0-rc.27`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
+- `v1.0.0-rc.28`（待验收）：发布工程收尾、依赖风险登记、浏览器 smoke、锁心跳、P1 回归补齐。
+- `v1.0.0-rc.28`：L4 lockdown、ConnectorHub echo mock、ExecutionTarget mocks、内核增量（step 落盘/取消/token 预算/跨进程锁/重试/原子认领）。
 - `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 

@@ -135,7 +135,7 @@ import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.27';
+const VERSION = '1.0.0-rc.28';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -240,6 +240,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.28：更新包剥离单一根目录+跨进程 update 锁；跨主机租约 30s 心跳 TTL；connectors/backup 页面 label 与 axe',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.28: update package single-root stripping + cross-process update lock; cross-host lease 30s heartbeat TTL; connectors/backup labels and axe',
+      ],
+    },
+    {
+      version: '1.0.0-rc.27',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.27：文件级多资源状态事务 WAL（快照/失败回滚/启动恢复），会话删除接入；跨进程锁串行化',
