@@ -6,6 +6,9 @@
 - **可选 embedding provider**（rc.22）：OpenAI-compatible /embeddings，`mode=provider`，未配置明确错误（tests/140）；配置脱敏展示。
 - 角色租约 + 状态文件锁/并发写；不是分布式事务数据库。
 
+## 验证
+主工作树 245/245（607.95 秒）；clean clone 5180b74 245/245（527.83 秒）；安全 25/25；audit 全 0；release-check PASS；health `{"ok":true,"version":"1.0.0-rc.23","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 真实外部 embedding 模型权重/服务（provider 代码+本地 mock 已验）。
 - 人工 WCAG/屏幕阅读器认证。

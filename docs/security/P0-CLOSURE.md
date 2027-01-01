@@ -1,15 +1,20 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.21）
+# P0 Closure — 发布前证据（v1.0.0-rc.23）
 
-- 版本：1.0.0-rc.21
-- Tag：v1.0.0-rc.21（tag 指向本证据文件所在提交；代码提交为 ceb4002）
-- 代码 Commit：`ceb4002`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.23
+- Tag：v1.0.0-rc.23（tag 指向本证据文件所在提交；代码提交为 5180b74）
+- 代码 Commit：`5180b74`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.20 → rc.21）
+## 本轮完成（rc.21 → rc.23）
+
+- 无固定 leader：autoresume/scheduler/channels 三个角色独立租约、3s 故障接管（tests/134/137）。
+- 备份/恢复/更新验证 CLI（tests/141）；可选 OpenAI-compatible embedding provider（tests/140）。
+
+## rc.20 → rc.21 完成
 
 - 375/320 窄屏 axe + groups/ask 无横向溢出（tests/139）；convList navigation 语义。
 - preview/download 文件 API 会话作用域测试（tests/115）。
@@ -143,14 +148,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.21 clean clone commit ceb4002）
-结果：tests 243 / pass 243 / fail 0 / skipped 0
-耗时：558433.168110 ms（clean clone）；主工作树 570165.732419 ms
+命令：npm test（rc.23 clean clone commit 5180b74）
+结果：tests 245 / pass 245 / fail 0 / skipped 0
+耗时：527825.974877 ms（clean clone）；主工作树 607952.415421 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 57.54 秒
+结果：25/25 通过；耗时 52.16 秒
 ```
 
 ```text
@@ -159,7 +164,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 243/243；release-check --start 清理旧端口后 PASS；rc.21 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 245/245；release-check --start 清理旧端口后 PASS；rc.23 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -174,6 +179,6 @@ clean clone 243/243；release-check --start 清理旧端口后 PASS；rc.21 heal
 
 ## 最终判定
 
-- `[x]` rc.20 之后新增项已收口（移动端 a11y、preview/download 作用域）
-- `[x]` 全量 243、clean clone 243、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.21 之后新增项已收口（无主角色租约、CLI、embedding provider）
+- `[x]` 全量 245、clean clone 245、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
