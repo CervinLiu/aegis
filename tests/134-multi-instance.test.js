@@ -18,6 +18,6 @@ test('多实例：两个 server 同 data 同时启动，leader 锁存在', async
     for (const p of ports) kids.push(spawn(process.execPath, [path.join(root,'server/index.js')], { env: { ...env, PORT: String(p) }, stdio: ['ignore','pipe','pipe'] }));
     const tf = path.join(dataDir, 'auth-token'); const h1 = await waitHealth(ports[0], tf); const h2 = await waitHealth(ports[1], tf);
     assert.equal(h1 && h2, true, '两个实例都应 health');
-    assert.ok(fs.existsSync(path.join(dataDir, 'locks', 'leader.lock')), '应有 leader 租约');
+    assert.ok(fs.existsSync(path.join(dataDir, 'locks', 'role-scheduler.lock')), '应有 scheduler 角色租约');
   } finally { for (const k of kids) { try { k.kill('SIGKILL'); } catch {} } await new Promise(r=>setTimeout(r,500)); await fsp.rm(dataDir, { recursive: true, force: true }); }
 });

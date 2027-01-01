@@ -108,7 +108,7 @@ import { listSites, publishSite, removeSite, sitesDir } from './p0/sites.js';
 import { getModelCapabilities, capabilityRegistry, routeFor } from './kernel/model-capabilities.js';
 import { listArtifacts3d, getArtifact3d, buildArtifact3dPreviewHtml } from './kernel/artifacts3d.js';
 import { acquireSingleton } from './p0/singleton.js';
-import { multiInstanceEnabled, acquireClusterLeader } from './p0/cluster.js';
+import { multiInstanceEnabled, acquireRole } from './p0/cluster.js';
 import { autoResumePending } from './p0/auto-resume.js';
 import { canAccessProject, createProject, getProject, listProjects, removeProject, setConversationProject, updateProject } from './p0/projects.js';
 import { listGroups, getGroup, createGroup, addGroupMember, postGroupMessage, listGroupMessages, createGroupTask, updateGroupTask, reviewGroup, dispatchGroupTasks, runGroupChat, adjudicateGroup } from './p0/groups.js';
@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.22';
+const VERSION = '1.0.0-rc.23';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.23：无主多实例角色租约（autoresume/scheduler/channels 独立抢占+3s 故障接管，无固定 leader）；backup/restore/verify-update CLI；embedding provider（rc.22）',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.23: leaderless multi-instance role leases (autoresume/scheduler/channels independently claimed with 3s failover, no fixed leader); backup/restore/verify-update CLI; embedding provider (rc.22)',
+      ],
+    },
+    {
+      version: '1.0.0-rc.22',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.22：可选外部 OpenAI-compatible embedding provider（mode=provider，未配置回退错误/本地 PPMI+Skip-gram）；配置脱敏展示',
@@ -3796,8 +3806,7 @@ export async function startServer({ open = false } = {}) {
   const multi = multiInstanceEnabled();
   const lease = multi ? { ok: true, multi: true } : acquireSingleton('runtime');
   if (!lease.ok) throw new Error(lease.error);
-  const cluster = multi ? acquireClusterLeader() : { ok: true, isLeader: true };
-  let isLeader = Boolean(cluster.ok);
+
   const cfg = loadConfig();
   const workspaceRoot = ensureWorkspace();
   migrateLegacyData().catch((err) => console.warn('旧数据迁移失败：', err.message));
@@ -3814,37 +3823,40 @@ export async function startServer({ open = false } = {}) {
       server.headersTimeout = 120 * 1000;
       attachBrowserWebSocket(server);
       await writeRuntime({ port: actualPort, url, pid: process.pid, startedAt: Date.now(), version: VERSION });
-      let leaderBooted = false;
-      const bootLeader = async () => {
-        if (leaderBooted) return; leaderBooted = true;
-        autoResumePending({ max: 5 }).catch(() => {});
-        try {
-          const st = await initScheduler({ runAgentTurn, createConversation: store.createConversation, getConversation: store.getConversation, store });
-          console.log(`   调度器：${st.schedules} 个计划（启用 ${st.enabledSchedules}），${st.jobTypes.length} 个任务类型，${st.triggerTypes.length} 个触发器，并发上限 ${st.maxConcurrent}`);
-          if (st.extensions?.loaded?.length) console.log(`   调度扩展：已加载 ${st.extensions.loaded.map((e) => e.file).join(', ')}`);
-          try { const hb = await applyHeartbeat(); if (hb.enabled) console.log(`   主动助理 Heartbeat：每 ${hb.everyMin} 分钟` + (hb.channel ? `，推送 ${hb.channel}` : '')); } catch (e) { console.warn('Heartbeat 启动失败：', e?.message || e); }
-          try { const ch = await startChannels(); if (ch.telegram?.enabled) console.log(`   Telegram 入站已启动：允许 ${ch.telegram.allowedChatIds.length} 个聊天`); else if (ch.telegram?.error) console.log(`   Telegram 入站未启动：${ch.telegram.error}`); } catch (e) { console.warn('IM 入站启动失败：', e?.message || e); }
-          try { const rec = await recoverInterruptedTasks({ all: true }); if (rec.recovered) console.log(`   统一 durable 任务：启动恢复 ${rec.recovered} 个中断任务`); } catch (e) { console.warn('durable 任务恢复失败：', e?.message || e); }
-          if (st.extensions?.errors?.length) console.warn('   调度扩展加载错误：', st.extensions.errors.map((e) => `${e.file}: ${e.error}`).join(' | '));
-          if (st.extensions?.trusted === false) console.log('   调度扩展：工作区未信任，扩展模块未加载（受限模式）');
-        } catch (err) { console.warn('调度器初始化失败：', err?.message || err); }
-      };
       refreshMcpTools()
         .then((st) => {
           if (st.servers?.length) console.log(`   MCP 服务器：${st.servers.map((x) => `${x.name}=${x.status}`).join(', ')}，动态工具 ${st.toolCount} 个`);
         })
         .catch((err) => console.warn('MCP 初始化失败：', err?.message || err));
-      // 单实例建立后直接 boot；多实例 leader 直接 boot，worker 每 3s 尝试晋升（leader 进程死后接管）
-      if (isLeader) bootLeader();
-      else {
-        console.log('   多实例 worker：非 leader，等待 leader；提供 API，不启动 auto-resume/scheduler/channels');
-        if (multi) {
-          const promote = setInterval(() => {
-            const r = acquireClusterLeader();
-            if (r.ok) { isLeader = true; clearInterval(promote); console.log('   多实例 worker：leader 失效，已晋升为 leader'); bootLeader(); }
-          }, 3000); promote.unref?.();
-        }
-      }
+      // 无主多实例：每个后台角色独立租约（auto-resume/scheduler/channels），所有实例都可竞争；owner 死亡后其他实例 3s 内接管
+      const roleDefs = [
+        { name: 'autoresume', run: async () => { await autoResumePending({ max: 5 }).catch(() => {}); } },
+        { name: 'scheduler', run: async () => {
+            const st = await initScheduler({ runAgentTurn, createConversation: store.createConversation, getConversation: store.getConversation, store });
+            console.log(`   调度器：${st.schedules} 个计划（启用 ${st.enabledSchedules}），${st.jobTypes.length} 个任务类型，${st.triggerTypes.length} 个触发器，并发上限 ${st.maxConcurrent}`);
+            if (st.extensions?.loaded?.length) console.log(`   调度扩展：已加载 ${st.extensions.loaded.map((e) => e.file).join(', ')}`);
+            try { const hb = await applyHeartbeat(); if (hb.enabled) console.log(`   主动助理 Heartbeat：每 ${hb.everyMin} 分钟` + (hb.channel ? `，推送 ${hb.channel}` : '')); } catch (e) { console.warn('Heartbeat 启动失败：', e?.message || e); }
+            try { const rec = await recoverInterruptedTasks({ all: true }); if (rec.recovered) console.log(`   统一 durable 任务：启动恢复 ${rec.recovered} 个中断任务`); } catch (e) { console.warn('durable 任务恢复失败：', e?.message || e); }
+            if (st.extensions?.errors?.length) console.warn('   调度扩展加载错误：', st.extensions.errors.map((e) => `${e.file}: ${e.error}`).join(' | '));
+            if (st.extensions?.trusted === false) console.log('   调度扩展：工作区未信任，扩展模块未加载（受限模式）');
+          } },
+        { name: 'channels', run: async () => {
+            const ch = await startChannels();
+            if (ch.telegram?.enabled) console.log(`   Telegram 入站已启动：允许 ${ch.telegram.allowedChatIds.length} 个聊天`); else if (ch.telegram?.error) console.log(`   Telegram 入站未启动：${ch.telegram.error}`);
+          } },
+      ];
+      const bootedRoles = new Map();
+      const tryRole = (def) => {
+        if (bootedRoles.get(def.name)) return;
+        let r; try { r = acquireRole(def.name); } catch (e) { return; }
+        if (!r.ok) return;
+        bootedRoles.set(def.name, true);
+        console.log(`   角色租约 ${def.name}：本实例持有`);
+        Promise.resolve().then(def.run).catch((e) => console.warn(`角色 ${def.name} 启动失败：`, e?.message || e));
+      };
+      for (const def of roleDefs) tryRole(def);
+      if (multi) { const promote = setInterval(() => { for (const def of roleDefs) tryRole(def); }, 3000); promote.unref?.(); }
+      else console.log('   多实例模式关闭：本机持有全部后台角色');
       // 环境自检（异步，不阻塞启动）：缺失能力在日志中明确提示
       setTimeout(() => {
         auditEnvironment({ includeOffice: process.platform === 'win32', includeProbes: true })

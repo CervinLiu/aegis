@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.23',
+        date: '2027-01-01',
+        items: [
+          '无主角色租约/故障接管；备份恢复/更新验证 CLI；embedding provider',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.22',
         date: '2027-01-01',
         items: [
@@ -1541,6 +1548,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.23',
+        date: '2027-01-01',
+        items: [
+          'Leaderless role leases/failover; backup/restore/verify-update CLI; embedding provider',
+        ],
+      },
       {
         version: 'v1.0.0-rc.22',
         date: '2027-01-01',
