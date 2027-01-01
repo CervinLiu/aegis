@@ -136,7 +136,7 @@ import { isMaintenance, setMaintenance, clearMaintenance } from './p0/maintenanc
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.30';
+const VERSION = '1.0.0-rc.31';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -241,6 +241,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.31：embedding 字段中英文 i18n；生成 STATE-WRITE-INVENTORY 状态写入点清单（scripts/audit-state-writes.mjs）',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.31: embedding field zh/en i18n; generated STATE-WRITE-INVENTORY from audit-state-writes script',
+      ],
+    },
+    {
+      version: '1.0.0-rc.30',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.30：备份恢复维护模式；状态写入点清单脚本（audit:state-writes）与测试；CLI 恢复设维护标记',

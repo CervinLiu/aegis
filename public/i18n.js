@@ -298,6 +298,10 @@
     "settings.baseUrlLabel": "接口地址（Base URL）",
     "settings.baseUrlPlaceholder": "例如 https://api.deepseek.com/v1",
     "settings.apiKeyLabel": "API Key",
+    "settings.embeddingBaseUrl": "Embedding 接口地址（可选）",
+    "settings.embeddingModel": "Embedding 模型（可选）",
+    "settings.embeddingApiKey": "Embedding API Key（可选）",
+    "settings.embeddingNote": "Embedding provider 属可选外部模型服务；不配置时 context_search 使用本地 PPMI/Skip-gram。",
     "settings.apiKeyPlaceholder": "请输入 API Key",
     "settings.apiKeySavedPlaceholder": "已保存密钥，留空表示不修改",
     "settings.keyNote": "密钥仅保存在本机 data/config.json，不会上传；留空表示不修改已保存的密钥。",
@@ -782,6 +786,10 @@
     "settings.baseUrlLabel": "Base URL",
     "settings.baseUrlPlaceholder": "e.g. https://api.deepseek.com/v1",
     "settings.apiKeyLabel": "API Key",
+    "settings.embeddingBaseUrl": "Embedding 接口地址（可选）",
+    "settings.embeddingModel": "Embedding 模型（可选）",
+    "settings.embeddingApiKey": "Embedding API Key（可选）",
+    "settings.embeddingNote": "Embedding provider 属可选外部模型服务；不配置时 context_search 使用本地 PPMI/Skip-gram。",
     "settings.apiKeyPlaceholder": "Enter the API key",
     "settings.apiKeySavedPlaceholder": "Key saved; leave empty to keep it",
     "settings.keyNote": "The key is stored only in local data/config.json and never uploaded. Leave empty to keep the saved key.",
@@ -1063,6 +1071,13 @@
   /* 版本日志内置兜底（GET /api/meta 未返回 changelog 时使用） */
   window.WH_CHANGELOG = {
     zh: [
+      {
+        version: 'v1.0.0-rc.31',
+        date: '2027-01-01',
+        items: [
+          'embedding 字段 i18n；状态写入点清单文档',
+        ],
+      },
       {
         version: 'v1.0.0-rc.30',
         date: '2027-01-01',
@@ -1597,6 +1612,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.31',
+        date: '2027-01-01',
+        items: [
+          'Embedding field i18n; state write inventory document',
+        ],
+      },
       {
         version: 'v1.0.0-rc.30',
         date: '2027-01-01',

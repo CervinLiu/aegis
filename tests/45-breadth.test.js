@@ -80,6 +80,7 @@ test('代码工程闭环：测试探测/失败分类、依赖自检、diff 风�
 test('签名 webhook：HMAC 校验、时间戳防重放、投递去重、触发事件计划；管理 API 脱敏', async (t) => {
   const s = await startTestServer();
   t.after(() => s.stop());
+  await new Promise((r) => setTimeout(r, 1500));
   // 事件计划
   const sched = await apiFetch(s, '/api/schedules', { method: 'POST', body: JSON.stringify({ title: 'hook-target', trigger: { type: 'event', event: 'ext.demo' }, job: { type: 'notify', args: { message: 'hook x=${payload.x}' } } }) });
   assert.equal(sched.status, 200, JSON.stringify(sched.data));

@@ -453,17 +453,17 @@
           </div>
 
           <div class="form-row">
-            <label class="form-label" for="embeddingBaseUrl">Embedding Base URL（可选）</label>
+            <label class="form-label" for="embeddingBaseUrl" data-i18n="settings.embeddingBaseUrl">Embedding Base URL（可选）</label>
             <input id="embeddingBaseUrl" class="input" type="text" spellcheck="false" placeholder="例如 https://api.example.com/v1（留空则用本地 PPMI/Skip-gram）">
           </div>
           <div class="form-row">
-            <label class="form-label" for="embeddingModel">Embedding 模型（可选）</label>
+            <label class="form-label" for="embeddingModel" data-i18n="settings.embeddingModel">Embedding 模型（可选）</label>
             <input id="embeddingModel" class="input" type="text" spellcheck="false" placeholder="例如 text-embedding-3-small">
           </div>
           <div class="form-row">
-            <label class="form-label" for="embeddingApiKey">Embedding API Key（可选）</label>
+            <label class="form-label" for="embeddingApiKey" data-i18n="settings.embeddingApiKey">Embedding API Key（可选）</label>
             <input id="embeddingApiKey" class="input" type="password" autocomplete="off" placeholder="留空表示不修改已保存的 key">
-            <p class="field-note">Embedding provider 属可选外部模型服务；不配置时 context_search 使用本地 PPMI/Skip-gram。</p>
+            <p class="field-note" data-i18n="settings.embeddingNote">Embedding provider 属可选外部模型服务；不配置时 context_search 使用本地 PPMI/Skip-gram。</p>
           </div>
           <div class="settings-actions">
             <button type="button" class="btn" id="testConnBtn" data-i18n="settings.test">测试连接</button>
@@ -516,7 +516,7 @@
             <div>
               <h3 class="about-name" id="aboutName">aegis</h3>
               <div class="about-madeby">made by <img src="/assets/brand/fromalpha.png" alt="FromAlpha"></div>
-              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.30</span> · FromAlpha</p>
+              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.31</span> · FromAlpha</p>
             </div>
           </div>
           <p class="about-desc" data-i18n="about.description">aegis 是一个运行在本机的工作智能体：可以浏览网页、读取文档、生成与修改 Word / Excel / PPT / PDF 等文件，成品直接保存在本机。</p>
