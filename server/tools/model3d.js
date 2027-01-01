@@ -16,7 +16,7 @@ export default [
   {
     name: 'model_3d_generate',
     description: '本地代码渲染 fallback：当模型不支持原生 3D 时生成一个最小 GLB 立方体并注册/预览/下载（不依赖外部 3D 模型）。',
-    parameters: { type: 'object', properties: { path: { type: 'string' }, name: { type: 'string' }, shape: { type: 'string', enum: ['cube', 'pyramid'] } }, required: ['path'] },
+    parameters: { type: 'object', properties: { path: { type: 'string' }, name: { type: 'string' }, shape: { type: 'string', enum: ['cube', 'pyramid', 'sphere', 'cylinder'] } }, required: ['path'] },
     async execute(args = {}, context = {}) {
       try {
         const a = await saveArtifact3d({ path: args.path || 'workspace/cube.glb', format: 'glb', base64: makeShapeGlb(args.shape || 'cube').toString('base64'), name: args.name || 'cube.glb', source: 'code-render', conversationId: context.conversationId || context.conversation?.id || '' });

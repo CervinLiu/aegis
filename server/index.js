@@ -130,10 +130,11 @@ import { contractStatus } from './kernel/index.js';
 import { listTargets } from './kernel/execution-target.js';
 import { listConnectors as listHubConnectors, installConnector, enableConnector, disableConnector, uninstallConnector, healthConnector, invokeConnector } from './kernel/connector-hub.js';
 import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS } from './kernel/connector-oauth.js';
+import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.23';
+const VERSION = '1.0.0-rc.24';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +239,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.24：更新包实际 apply/rollback CLI；备份 API（创建/列表/恢复）；OAuth 浏览器连接器页面与回调跳转；sphere/cylinder 3D',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.24: update apply/rollback CLI; backup API (create/list/restore); OAuth browser connector page and callback redirect; sphere/cylinder 3D',
+      ],
+    },
+    {
+      version: '1.0.0-rc.23',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.23：无主多实例角色租约（autoresume/scheduler/channels 独立抢占+3s 故障接管，无固定 leader）；backup/restore/verify-update CLI；embedding provider（rc.22）',
@@ -1874,6 +1885,15 @@ app.post('/api/connector-hub/:id/enable', requireCapability('config.write'), (re
 app.post('/api/connector-hub/:id/disable', requireCapability('config.write'), (req, res) => connectorManage(req, res, disableConnector));
 app.delete('/api/connector-hub/:id', requireCapability('config.write'), (req, res) => connectorManage(req, res, uninstallConnector));
 app.get('/api/connector-hub/:id/health', (req, res) => { const r = healthConnector(req.params.id); if (!r.ok) return res.status(404).json(r); res.json(r); });
+app.post('/api/backup', requireCapability('config.write'), async (req, res, next) => {
+  try { const dir = path.join(DATA_DIR, 'backups'); await fsp.mkdir(dir, { recursive: true }); const name = `aegis-backup-${Date.now()}.zip`; const r = await createBackup({ outPath: path.join(dir, name) }); res.json({ ...r, name }); } catch (err) { next(err); }
+});
+app.get('/api/backups', requireCapability('config.write'), async (req, res, next) => {
+  try { const dir = path.join(DATA_DIR, 'backups'); let names = []; try { names = await fsp.readdir(dir); } catch {} const out = []; for (const n of names.filter((x) => x.endsWith('.zip'))) { const st = await fsp.stat(path.join(dir, n)); out.push({ name: n, size: st.size, mtime: st.mtimeMs, path: path.join(dir, n) }); } res.json({ ok: true, backups: out.sort((a, b) => b.mtime - a.mtime) }); } catch (err) { next(err); }
+});
+app.post('/api/backup/restore', requireRootOrLocal, requireCapability('config.write'), async (req, res, next) => {
+  try { const zipPath = String(req.body?.zipPath || ''); if (!zipPath) throw new HttpError(400, '需要 zipPath'); const r = await restoreBackup({ zipPath }); res.json({ ...r, note: '恢复后请重启服务；正在运行的旧状态可能存在于内存' }); } catch (err) { next(err); }
+});
 app.post('/api/connector-hub/:id/invoke', requireCapability('chat.run'), async (req, res) => { const r = await invokeConnector(req.params.id, req.body?.action, req.body?.args || {}); if (!r.ok) return res.status(400).json(r); res.json(r); });
 app.post('/api/connector-hub/:id/oauth/start', requireCapability('config.write'), (req, res) => {
   const c = listHubConnectors().find((x) => x.id === req.params.id);
@@ -1884,7 +1904,9 @@ app.post('/api/connector-hub/:id/oauth/start', requireCapability('config.write')
 });
 app.get('/api/connector-hub/:id/oauth/callback', async (req, res) => {
   const r = await completeOAuth(req.params.id, { code: String(req.query.code || ''), state: String(req.query.state || '') });
-  if (!r.ok) return res.status(400).json(r); res.json(r);
+  if (!r.ok) return res.status(400).json(r);
+  if (req.query.redirect === '1') return res.redirect('/connectors.html?connected=1&id=' + encodeURIComponent(req.params.id));
+  res.json(r);
 });
 app.post('/api/connector-hub/:id/oauth/refresh', requireCapability('chat.run'), async (req, res) => { const r = await refreshOAuth(req.params.id); if (!r.ok) return res.status(400).json(r); res.json(r); });
 app.get('/api/connector-hub/oauth/providers', (req, res) => { res.json({ ok: true, providers: Object.fromEntries(Object.entries(OAUTH_PROVIDERS).map(([k, v]) => [k, { name: v.name, authUrl: v.authUrl, tokenUrl: v.tokenUrl, scopes: v.scopes }])) }); });

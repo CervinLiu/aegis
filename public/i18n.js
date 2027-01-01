@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.24',
+        date: '2027-01-01',
+        items: [
+          '更新 apply/rollback；备份 API；OAuth 连接器页面；sphere/cylinder 3D',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.23',
         date: '2027-01-01',
         items: [
@@ -1548,6 +1555,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.24',
+        date: '2027-01-01',
+        items: [
+          'Update apply/rollback; backup API; OAuth connector page; sphere/cylinder 3D',
+        ],
+      },
       {
         version: 'v1.0.0-rc.23',
         date: '2027-01-01',
