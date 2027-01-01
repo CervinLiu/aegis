@@ -1,15 +1,20 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.30）
+# P0 Closure — 发布前证据（v1.0.0-rc.31）
 
-- 版本：1.0.0-rc.30
-- Tag：v1.0.0-rc.30（tag 指向本证据文件所在提交；代码提交为 9e1592c）
-- 代码 Commit：`9e1592c`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.31
+- Tag：v1.0.0-rc.31（tag 指向本证据文件所在提交；代码提交为 35c7ad1）
+- 代码 Commit：`35c7ad1`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.29 → rc.30）
+## 本轮完成（rc.30 → rc.31）
+
+- embedding 配置字段中英文 i18n（tests/155）；STATE-WRITE-INVENTORY 清单由脚本生成（tests/154）。
+- webhook 测试等待 scheduler 初始化（tests/45），消除竞态失败。
+
+## rc.29 → rc.30 完成
 
 - 备份恢复维护模式（写 API 503、读/restore 放行、root/local 开关）（tests/153）。
 - 状态写入点清单脚本 `audit:state-writes` + 测试（tests/154）；CLI 恢复设置维护标记。
@@ -184,14 +189,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.30 clean clone commit 9e1592c）
-结果：tests 258 / pass 258 / fail 0 / skipped 0
-耗时：722221.956120 ms（clean clone）；主工作树 829862.730511 ms
+命令：npm test（rc.31 clean clone commit 35c7ad1）
+结果：tests 259 / pass 259 / fail 0 / skipped 0
+耗时：986065.716059 ms（clean clone）；主工作树 926720.980978 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 75.41 秒
+结果：25/25 通过；耗时 101.81 秒
 ```
 
 ```text
@@ -200,7 +205,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 258/258；release-check --start 清理旧端口后 PASS；rc.30 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 259/259；release-check --start 清理旧端口后 PASS；rc.31 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -215,6 +220,6 @@ clean clone 258/258；release-check --start 清理旧端口后 PASS；rc.30 heal
 
 ## 最终判定
 
-- `[x]` rc.29 之后新增项已收口（维护模式、状态写入点清单）
-- `[x]` 全量 258、clean clone 258、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.30 之后新增项已收口（embedding i18n、状态写入清单生成）
+- `[x]` 全量 259、clean clone 259、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
