@@ -22,6 +22,7 @@
 2026-12-27 21:55 | browser E2E | A（smoke） | tests/95 单窗口/TaskDrawer；未覆盖全部交互 | 可访问性/全页面 E2E 仍有限
 2026-12-27 21:55 | tag 历史/回滚/bundle | A（文档） | TAG-HISTORY 记录旧/新映射；ROLLBACK 升级/回滚 | 不移动旧 tag、不 force push
 2026-12-27 22:15 | rc.1 收尾 | A（本地） | 全量 191/191；干净克隆 191/191；安全子集 25/25；release-check --start PASS；audit gate PASS；health 200 | tag v1.0.0-rc.1；bundle verify；外部项仍 blocked
+2027-01-01 13:00 | rc.28 收尾 | A（本地）/未尽 | 更新根剥离/锁、跨主机 TTL、auth-token 竞态、新页面 label/axe；255/255
 2027-01-01 11:55 | rc.27 收尾 | A（本地）/未尽 | 状态事务 WAL/回滚/恢复；253/253
 2027-01-01 11:15 | rc.26 收尾 | A（本地）/未尽 | 备份 UI/OAuth 跳转/篡改/权限/锁原子写；252/252
 2027-01-01 10:40 | rc.25 收尾 | A（本地）/未尽 | embedding UI/设置 tabs a11y/状态锁审计；250/250

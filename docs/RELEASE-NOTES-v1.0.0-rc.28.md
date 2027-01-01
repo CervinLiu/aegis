@@ -5,6 +5,9 @@
 - 租约跨主机用 30s 心跳 TTL 判断，不再对其他主机立即抢占（tests/150）。
 - connectors/backup 页面补 label；两个页面 axe 通过（tests/151）。
 
+## 验证
+主工作树 255/255（743.10 秒）；clean clone 2f13a81 255/255（790.31 秒）+ release-check PASS；安全 25/25；audit 全 0；health `{"ok":true,"version":"1.0.0-rc.28","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 人工 WCAG/屏幕阅读器认证。
 - connectors/backup 动态文案 i18n、设置 embedding 字段 i18n 仍不完整。

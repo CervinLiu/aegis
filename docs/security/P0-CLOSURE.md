@@ -1,15 +1,21 @@
-# P0 Closure — 发布前证据（v1.0.0-rc.27）
+# P0 Closure — 发布前证据（v1.0.0-rc.28）
 
-- 版本：1.0.0-rc.27
-- Tag：v1.0.0-rc.27（tag 指向本证据文件所在提交；代码提交为 def92e6）
-- 代码 Commit：`def92e6`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
+- 版本：1.0.0-rc.28
+- Tag：v1.0.0-rc.28（tag 指向本证据文件所在提交；代码提交为 2f13a81）
+- 代码 Commit：`2f13a81`（clean clone 验证提交；tag 与本文件为证据提交，差异仅文档/证据）
 - 测试人：DSH Go（自动化 + 人工核对）
 - 环境：Linux arm64 / Node v24.22.3 / npm 11.19.1；CI 目标 Ubuntu Node 22
 - 日期：2026-12-31
 
 > 本文件只写本次 rc.6 的真实证据。
 
-## 本轮完成（rc.26 → rc.27）
+## 本轮完成（rc.27 → rc.28）
+
+- 更新包剥离单一根目录 + 跨进程 update 锁（tests/142）；跨主机租约 30s 心跳 TTL（tests/150）。
+- connectors/backup 页面 label + axe（tests/151）；auth-token 首次创建 wx 修复多实例 token 竞态（tests/134/137/138）。
+- 多实例测试动态空闲端口。
+
+## rc.26 → rc.27 完成
 
 - 多资源状态事务 WAL：跨进程锁+快照日志；失败回滚；启动恢复；会话删除接入（tests/149）。
 - 多实例 health 等待超时在慢环境加固（tests/134/137）。
@@ -168,14 +174,14 @@
 ## 全量测试
 
 ```text
-命令：npm test（rc.27 clean clone commit def92e6）
-结果：tests 253 / pass 253 / fail 0 / skipped 0
-耗时：640498.992961 ms（clean clone）；主工作树 616934.338190 ms
+命令：npm test（rc.28 clean clone commit 2f13a81）
+结果：tests 255 / pass 255 / fail 0 / skipped 0
+耗时：790307.230816 ms（clean clone）；主工作树 743103.062121 ms
 ```
 
 ```text
 命令：npm run test:security
-结果：25/25 通过；耗时 63.80 秒
+结果：25/25 通过；耗时 94.67 秒
 ```
 
 ```text
@@ -184,7 +190,7 @@ audit gate：critical=0 high=0 moderate=6 low=1 — RESULT PASS
 
 ## 干净克隆 / health
 
-clean clone 253/253；release-check --start 清理旧端口后 PASS；rc.27 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
+clean clone 255/255；release-check --start 清理旧端口后 PASS；rc.28 health：`{"ok":true,"version":"1.0.0-rc.6","name":"aegis","browserAvailable":true,"office":false}`；release-check 前需清理占用 31888 的旧测试服务。
 
 ## 仍未完成 / 未外部验证（如实）
 
@@ -199,6 +205,6 @@ clean clone 253/253；release-check --start 清理旧端口后 PASS；rc.27 heal
 
 ## 最终判定
 
-- `[x]` rc.26 之后新增项已收口（状态事务 WAL、启动恢复、删除接入）
-- `[x]` 全量 253、clean clone 253、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
+- `[x]` rc.27 之后新增项已收口（更新根剥离/锁、跨主机 TTL、auth-token 竞态、新页面 label/axe）
+- `[x]` 全量 255、clean clone 255、audit critical/high/moderate/low 全 0、release-check PASS、bundle 校验
 - `[x]` 可打 `v1.0.0-rc.6`；**仍不是 1.0.0 正式版**
