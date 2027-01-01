@@ -7,6 +7,9 @@
 
 ---
 
+
+> 说明：本文原为内部审阅文档，§1 与 §8 引用的部分历史材料（如 rc30 清单、rc3 核验矩阵）为审阅期内部文件，未随本仓库发布；结论与代码取证位置均可直接在本仓库核对。
+
 ## 0. 这份清单怎么用
 
 你现在要的是「先拿 RC31 开源，后面慢慢补」。所以这份文档分成两半用：
@@ -76,7 +79,7 @@ duration                   553,870 ms（9 分 14 秒）
 exit code                  0
 环境                        Linux arm64 / Node v22.23.4 / npm 10.9.9
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium
-日志                        /home/ubuntu/aegis_work/evidence-rc31/rc31-test.log
+日志                        `evidence/rc31-test.log`（审阅环境）
 ```
 
 它自己的 `P0-CLOSURE.md` 写的是 926.72 秒，我这台机器跑出 553.9 秒，差异来自硬件，不是测试被跳过——`skipped 0` 是关键。**259/259 这次是真的。**
@@ -636,11 +639,11 @@ I04 模块清单字段
 
 | 文件 | 内容 |
 |---|---|
-| `/home/ubuntu/aegis_work/evidence-rc31/rc31-test.log` | 259 用例完整 TAP 输出，553,870 ms |
-| `/home/ubuntu/aegis_work/evidence-rc31/rc31-test.exit` | 退出码 0 |
-| `/home/ubuntu/aegis_verify_rc31/aegis-0.9.22-alpha.2` | RC31 源码，HEAD `5fddad8`，git clean |
-| `/home/ubuntu/upload/aegis-1.0.0-rc.31.zip` | 原始上传包 |
-| `/home/ubuntu/upload/pasted_content.txt` | DSH Go 15 项自审原文 |
+| ``evidence/rc31-test.log`（审阅环境）` | 259 用例完整 TAP 输出，553,870 ms |
+| `审阅工作目录/evidence-rc31/rc31-test.exit` | 退出码 0 |
+| `本仓库根目录` | RC31 源码，HEAD `5fddad8`，git clean |
+| ``aegis-1.0.0-rc.31.zip`（发布包）` | 原始上传包 |
+| `DSH Go 自审清单原文` | DSH Go 15 项自审原文 |
 
 ### 8.2 历史证据（本轮重读）
 
