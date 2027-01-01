@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.25',
+        date: '2027-01-01',
+        items: [
+          'embedding provider 配置 UI；设置 tabs a11y；状态锁审计矩阵',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.24',
         date: '2027-01-01',
         items: [
@@ -1555,6 +1562,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.25',
+        date: '2027-01-01',
+        items: [
+          'Embedding provider settings UI; settings tabs a11y; state-lock audit matrix',
+        ],
+      },
       {
         version: 'v1.0.0-rc.24',
         date: '2027-01-01',

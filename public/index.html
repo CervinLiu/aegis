@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ui-v08.css">
 <style id="a11y-contrast">/* a11y contrast overrides */
-.brand-by,.conv-empty>span,.sidebar-copyright,.home-sub,.home-cap-status,.home-section-head>p,.home-example-desc,.home-example-meta,.composer-hint,.composer-tip,.topbar-btn,.btn-ghost,.home-cap-config .home-cap-status,#aegisTaskDrawer .atw-empty{color:#374151 !important}
+.brand-by,.conv-empty>span,.sidebar-copyright,.home-sub,.home-cap-status,.home-section-head>p,.home-example-desc,.home-example-meta,.composer-hint,.composer-tip,.topbar-btn,.btn-ghost,.home-cap-config .home-cap-status,#aegisTaskDrawer .atw-empty,.about-madeby{color:#374151 !important}
 .skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:8px 12px;z-index:9999}.skip-link:focus{left:8px;top:8px}.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -389,7 +389,7 @@
         </button>
       </nav>
 
-      <div class="settings-body">
+      <div class="settings-body" tabindex="0">
         <!-- 1. API 配置 -->
         <section class="settings-section" data-settings-section="api">
           <div class="form-row">
@@ -451,6 +451,19 @@
             </div>
           </div>
 
+          <div class="form-row">
+            <label class="form-label" for="embeddingBaseUrl">Embedding Base URL（可选）</label>
+            <input id="embeddingBaseUrl" class="input" type="text" spellcheck="false" placeholder="例如 https://api.example.com/v1（留空则用本地 PPMI/Skip-gram）">
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="embeddingModel">Embedding 模型（可选）</label>
+            <input id="embeddingModel" class="input" type="text" spellcheck="false" placeholder="例如 text-embedding-3-small">
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="embeddingApiKey">Embedding API Key（可选）</label>
+            <input id="embeddingApiKey" class="input" type="password" autocomplete="off" placeholder="留空表示不修改已保存的 key">
+            <p class="field-note">Embedding provider 属可选外部模型服务；不配置时 context_search 使用本地 PPMI/Skip-gram。</p>
+          </div>
           <div class="settings-actions">
             <button type="button" class="btn" id="testConnBtn" data-i18n="settings.test">测试连接</button>
             <div class="test-result hidden" id="testResult"></div>
@@ -502,7 +515,7 @@
             <div>
               <h3 class="about-name" id="aboutName">aegis</h3>
               <div class="about-madeby">made by <img src="/assets/brand/fromalpha.png" alt="FromAlpha"></div>
-              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.24</span> · FromAlpha</p>
+              <p class="about-version"><span data-i18n="about.versionLabel">版本</span> <span id="aboutVersion">v1.0.0-rc.25</span> · FromAlpha</p>
             </div>
           </div>
           <p class="about-desc" data-i18n="about.description">aegis 是一个运行在本机的工作智能体：可以浏览网页、读取文档、生成与修改 Word / Excel / PPT / PDF 等文件，成品直接保存在本机。</p>

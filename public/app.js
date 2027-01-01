@@ -2789,6 +2789,9 @@
     els.temperatureValue.textContent = temperature.toFixed(1);
     els.maxTokensInput.value = String(llm.maxTokens || 4096);
     els.maxRoundsInput.value = String((config.agent && config.agent.maxToolRounds) || 12);
+    const emb = config.embedding || {};
+    const embBase = document.getElementById('embeddingBaseUrl'); const embModel = document.getElementById('embeddingModel'); const embKey = document.getElementById('embeddingApiKey');
+    if (embBase) embBase.value = emb.baseUrl || ''; if (embModel) embModel.value = emb.model || ''; if (embKey) embKey.value = '';
 
     els.testResult.className = 'test-result hidden';
     els.testResult.textContent = '';
@@ -2882,10 +2885,12 @@
     const apiKey = els.apiKeyInput.value.trim();
     if (apiKey) llm.apiKey = apiKey;
     const agent = { maxToolRounds: Math.round(clampNumber(els.maxRoundsInput.value, 1, 40, 12)) };
+    const embedding = { baseUrl: (document.getElementById('embeddingBaseUrl')?.value || '').trim(), model: (document.getElementById('embeddingModel')?.value || '').trim() };
+    const embKey = (document.getElementById('embeddingApiKey')?.value || '').trim(); if (embKey) embedding.apiKey = embKey;
 
     setButtonLoading(els.saveSettingsBtn, true, t('settings.saving'));
     try {
-      const data = ensureOk(await apiPost('/api/config', { llm, agent }), t('settings.saveFailedShort'));
+      const data = ensureOk(await apiPost('/api/config', { llm, agent, embedding }), t('settings.saveFailedShort'));
       if (data && data.config) {
         state.config = normalizeConfig(data.config);
       } else {

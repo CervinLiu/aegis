@@ -28,6 +28,11 @@ test('axe-core WCAG 审计：首页无违规', { skip: exe ? false : 'no local C
   await page.click('#openSettingsBtn'); await page.waitForTimeout(300);
   res = await runAxe();
   assert.equal(res.violations.length, 0, 'settings ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))));
+  for (const tab of ['password','about']) {
+    await page.click(`[data-settings-tab="${tab}"]`); await page.waitForTimeout(400);
+    res = await runAxe();
+    assert.equal(res.violations.length, 0, 'settings-'+tab+' ' + JSON.stringify(res.violations.map((v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target)}))));
+  }
   await page.click('#settingsModal button[data-close]'); await page.waitForTimeout(200);
   await page.click('#aegisTaskBtn'); await page.waitForTimeout(300);
   res = await runAxe();

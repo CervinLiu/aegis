@@ -134,7 +134,7 @@ import { createBackup, restoreBackup } from './p0/backup.js';
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.24';
+const VERSION = '1.0.0-rc.25';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -239,6 +239,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.25：embedding provider 配置 UI；设置 password/about tabs axe 修复（滚动区可聚焦/对比度）；状态锁审计矩阵与测试',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.25: embedding provider settings UI; settings password/about axe fixes (scrollable focus/contrast); state-lock audit matrix/test',
+      ],
+    },
+    {
+      version: '1.0.0-rc.24',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.24：更新包实际 apply/rollback CLI；备份 API（创建/列表/恢复）；OAuth 浏览器连接器页面与回调跳转；sphere/cylinder 3D',
@@ -2004,7 +2014,7 @@ app.post('/api/config', async (req, res, next) => {
         };
       }
     }
-    if (body.embedding && typeof body.embedding === 'object') patch.embedding = { baseUrl: String(body.embedding.baseUrl || ''), model: String(body.embedding.model || ''), apiKey: String(body.embedding.apiKey || '') };
+    if (body.embedding && typeof body.embedding === 'object') { patch.embedding = { baseUrl: String(body.embedding.baseUrl || ''), model: String(body.embedding.model || '') }; if (body.embedding.apiKey) patch.embedding.apiKey = String(body.embedding.apiKey); }
     if (body.media && typeof body.media === 'object') patch.media = body.media;
     if (body.scheduler && typeof body.scheduler === 'object') {
       patch.scheduler = {};
