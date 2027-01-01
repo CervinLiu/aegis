@@ -27,7 +27,7 @@ export default [
   {
     name: 'context_search',
     description: '事件级上下文检索：搜索当前会话的 flow 事件（用户/工具/审批/思考/验证）与归档消息，返回 seq/segment/citation（只读，覆盖当前上下文与归档，不依赖压缩摘要）。',
-    parameters: { type: 'object', properties: { query: { type: 'string' }, conversationId: { type: 'string' }, limit: { type: 'number' }, includeArchive: { type: 'boolean' }, mode: { type: 'string', enum: ['lexical', 'semantic', 'hybrid', 'vector', 'embedding', 'word2vec'] } }, required: ['query'] },
+    parameters: { type: 'object', properties: { query: { type: 'string' }, conversationId: { type: 'string' }, limit: { type: 'number' }, includeArchive: { type: 'boolean' }, mode: { type: 'string', enum: ['lexical', 'semantic', 'hybrid', 'vector', 'embedding', 'word2vec', 'provider'] } }, required: ['query'] },
     async execute(args = {}, context = {}) {
       try {
         const r = await searchContextEvents({ conversationId: args.conversationId || context.conversationId || context.conversation?.id || '', query: args.query, limit: args.limit, includeArchive: args.includeArchive !== false, mode: args.mode || 'lexical' });

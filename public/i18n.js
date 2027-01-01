@@ -1064,6 +1064,13 @@
   window.WH_CHANGELOG = {
     zh: [
       {
+        version: 'v1.0.0-rc.22',
+        date: '2027-01-01',
+        items: [
+          '可选外部 embedding provider；mode=provider；配置 apiKey 脱敏',
+        ],
+      },
+      {
         version: 'v1.0.0-rc.21',
         date: '2027-01-01',
         items: [
@@ -1534,6 +1541,13 @@
       },
     ],
     en: [
+      {
+        version: 'v1.0.0-rc.22',
+        date: '2027-01-01',
+        items: [
+          'Optional external embedding provider; mode=provider; masked apiKey config',
+        ],
+      },
       {
         version: 'v1.0.0-rc.21',
         date: '2027-01-01',

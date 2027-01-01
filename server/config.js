@@ -167,6 +167,7 @@ export function maskApiKey(key) {
 export function getPublicConfig(runtime = {}) {
   const cfg = loadConfig();
   return {
+    embedding: { baseUrl: cfg.embedding?.baseUrl || '', model: cfg.embedding?.model || '', hasApiKey: Boolean(cfg.embedding?.apiKey), apiKeyMasked: maskApiKey(cfg.embedding?.apiKey || '') },
     llm: {
       provider: cfg.llm.provider,
       protocol: cfg.llm.protocol,

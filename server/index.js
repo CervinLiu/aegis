@@ -133,7 +133,7 @@ import { startOAuth, completeOAuth, refreshOAuth, oauthStatus, OAUTH_PROVIDERS }
 import { isSafeMode } from './safe-mode.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const VERSION = '1.0.0-rc.21';
+const VERSION = '1.0.0-rc.22';
 const APP_NAME = 'aegis';
 
 /** 品牌 / 关于页 / 版本日志（前端也可本地兜底） */
@@ -238,6 +238,16 @@ const APP_META = {
   changelog: [
     {
       version: VERSION,
+      date: '2027-01-01',
+      itemsZh: [
+        'v1.0.0-rc.22：可选外部 OpenAI-compatible embedding provider（mode=provider，未配置回退错误/本地 PPMI+Skip-gram）；配置脱敏展示',
+      ],
+      itemsEn: [
+        'v1.0.0-rc.22: optional external OpenAI-compatible embedding provider (mode=provider; unconfigured error/local fallback); masked config display',
+      ],
+    },
+    {
+      version: '1.0.0-rc.21',
       date: '2027-01-01',
       itemsZh: [
         'v1.0.0-rc.21：移动端 375/320 窄屏 axe+无横向溢出；convList navigation 语义；preview/download 会话作用域测试',
@@ -1962,6 +1972,7 @@ app.post('/api/config', async (req, res, next) => {
         };
       }
     }
+    if (body.embedding && typeof body.embedding === 'object') patch.embedding = { baseUrl: String(body.embedding.baseUrl || ''), model: String(body.embedding.model || ''), apiKey: String(body.embedding.apiKey || '') };
     if (body.media && typeof body.media === 'object') patch.media = body.media;
     if (body.scheduler && typeof body.scheduler === 'object') {
       patch.scheduler = {};

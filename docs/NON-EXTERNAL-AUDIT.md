@@ -11,7 +11,7 @@
 2. **人工 WCAG/屏幕阅读器认证**无法只靠本机自动化；axe+键盘+ARIA 测试不是认证。
 3. 多实例是 **leader + 文件锁**，不是无主分布式合并；worker 共享文件状态但无分布式事务/CAS 语义，状态锁对进程内单例仍靠租约。已有双实例启动（tests/134）、leader 故障接管（tests/137）、双实例并发群消息（tests/138）。
 4. **隐藏失败/并发/UI 路径**未穷尽；235+ 测试不等于所有路径行为验证。
-5. **学习型 embedding 是本地 PPMI/Skip-gram**，不是大模型语义 embedding；无跨语言/长上下文语义保证。
+5. **学习型 embedding 默认是本地 PPMI/Skip-gram**；已加可选 OpenAI-compatible embedding provider（mode=provider），但真实模型权重/服务属外部。
 6. **OAuth provider 真实应用凭证/回调**与真实数据源 API 未验证（外部）。
 7. 发布签名是本地 Ed25519；无证书链/安装器签名/自动更新落地（外部证书/安装器）。
 8. 真实外部 3D 模型、Windows 真机、50 任务真实基线、GitHub Actions（外部）。

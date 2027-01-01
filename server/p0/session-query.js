@@ -143,7 +143,8 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
   const vectorMode = mode === 'vector' || mode === 'hybrid';
   const embeddingMode = mode === 'embedding' || mode === 'semantic';
   const w2vMode = mode === 'word2vec';
-  const semantic = vectorMode || embeddingMode || w2vMode;
+  const providerMode = mode === 'provider';
+  const semantic = vectorMode || embeddingMode || w2vMode || providerMode;
   const events = await readAllTrajectory(id, { limit: 200000 });
   const hits = [];
   let embIndex = null; let qVec = null; let w2vModel = null; let qVecP = null;
@@ -159,12 +160,21 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
     if (!embIndex) { embIndex = buildCooccurrenceEmbeddings(events.map((e) => [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' '))); embCache.set(key, embIndex); if (embCache.size > 5) embCache.delete(embCache.keys().next().value); }
     qVecP = embedText(q, embIndex);
   }
+  let providerVecs = null;
+  if (providerMode) {
+    const texts = events.map((e) => [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' '));
+    const { providerEmbed } = await import('./embedding-provider.js');
+    const vecs = await providerEmbed([...texts, q]);
+    if (!vecs) return { conversationId: id, query: q, mode: 'provider', total: 0, hits: [], error: 'embedding provider 未配置' };
+    providerVecs = { docs: vecs.slice(0, texts.length), q: vecs[vecs.length - 1] };
+  }
   for (const e of events) {
     const text = JSON.stringify(e);
     const semanticText = [e.content, e.result, e.name, e.args ? JSON.stringify(e.args) : ''].filter(Boolean).join(' ') || text;
     const lex = text.toLowerCase().includes(q.toLowerCase());
     let score = lex ? 1 : 0;
     if (vectorMode) score = vectorScore(q, semanticText);
+    else if (providerMode) { const pv = providerVecs?.docs[events.indexOf(e)]; if (pv) { let d=0; let an=0; let bn=0; const qv=providerVecs.q; for (let i=0;i<Math.min(qv.length,pv.length);i+=1){d+=qv[i]*pv[i];an+=qv[i]*qv[i];bn+=pv[i]*pv[i];} score = d/(Math.sqrt(an*bn)||1); } }
     else if (w2vMode) score = Math.max(embedCosine(qVec, w2vText(semanticText, w2vModel)), embedCosine(qVecP, embedText(semanticText, embIndex)));
     else if (embeddingMode) score = embedCosine(qVecP, embedText(semanticText, embIndex));
     if (!lex && score < ((embeddingMode || w2vMode) ? 0.01 : 0.08)) continue;
@@ -187,5 +197,5 @@ export async function searchContextEvents({ conversationId = '', query = '', lim
     } catch { /* no archive */ }
   }
   if (semantic) hits.sort((a, b) => b.score - a.score || b.ts - a.ts);
-  return { conversationId: id, query: q, mode: mode === 'word2vec' ? 'word2vec' : (mode === 'embedding' ? 'embedding' : (mode === 'semantic' ? 'semantic' : (mode === 'vector' ? 'vector' : (semantic ? 'semantic' : 'lexical')))), total: hits.length, hits: hits.slice(0, max) };
+  return { conversationId: id, query: q, mode: mode === 'provider' ? 'provider' : (mode === 'word2vec' ? 'word2vec' : (mode === 'embedding' ? 'embedding' : (mode === 'semantic' ? 'semantic' : (mode === 'vector' ? 'vector' : (semantic ? 'semantic' : 'lexical'))))), total: hits.length, hits: hits.slice(0, max) };
 }
