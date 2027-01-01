@@ -1,0 +1,193 @@
+﻿ID,组,组名,事项,RC31现状,验收标准,优先级·工期
+A01,A,发布可信度与文档,清除 P0-CLOSURE 的旧版本残留,未修复。`docs/security/P0-CLOSURE.md:10` 写「本次 rc.6」，`:208` 写 health 为 `1.0.0-rc.6`,全文版本号与 rc.31 一致；CI 增加 grep 断言，出现旧版本号即失败,P0 · 0.5d
+A02,A,发布可信度与文档,health 示例与实现一致,实现返回 `1.0.0-rc.31`；文档示例仍是 rc.6,文档示例由脚本从实际接口生成，不手写,P0 · 0.2d
+A03,A,发布可信度与文档,能力矩阵口径统一,`docs/CAPABILITY-MATRIX.md:20` 自评 29.0/36，与「33–35」的对外说法冲突,对外只引用矩阵分数；每项附证据路径；不达标项写「2 分」而非四舍五入,P0 · 0.5d
+A04,A,发布可信度与文档,测试数与运行前提,官方 259/259；需 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 才不 skip。本轮复跑结果见 §2.3,README 与 release notes 写明环境变量；无变量时 skip 数量显式打印,P0 · 0.3d
+A05,A,发布可信度与文档,1.0 门禁清单化,`docs/ROADMAP.md` 的 1.0 条件（12 能力合同 + P1 清零 + 30 任务基准 + 24h soak）均未满足,打 1.0 tag 前逐条勾选；未满足不得 tag，CI 阻断,P0 · 持续
+A06,A,发布可信度与文档,补仓库元数据,`package.json` 无 `repository`/`homepage`/`bugs`,填真实 GitHub 地址；npm 页面可跳转,P0 · 0.1d
+A07,A,发布可信度与文档,目录名与版本号一致,解压目录 `aegis-0.9.22-alpha.2`，包内版本 `1.0.0-rc.31`,发布包目录名等于版本号；打包脚本自动命名,P1 · 0.2d
+A08,A,发布可信度与文档,tag 与 bundle 纪律,`aegis-preview.bundle` 存在；TAG-HISTORY 自述 rc.2 重打过 tag,tag 不再移动；每次发布附 commit + bundle + SHA256 三件套,P1 · 0.3d
+A09,A,发布可信度与文档,已知限制逐条落地,README 有「What's not here yet」；DSH Go 自审的 15 项未逐条写入,15 项逐条列入 release notes，明确标「未完成」而非「规划中」,P0 · 0.5d
+A10,A,发布可信度与文档,发布日志合并,rc.1–rc.31 共 31 份 release notes，无统一 CHANGELOG,合并为 CHANGELOG，按语义化版本归类，标 breaking,P2 · 0.5d
+A11,A,发布可信度与文档,中英文档一致,部分中英混排，`NON-EXTERNAL-AUDIT.md` 全中文,对外主文档英文、中文附译；关键限制两边一致,P2 · 1d
+A12,A,发布可信度与文档,交付包体积,源码目录含 `node_modules`（Windows 原生依赖）,发布包不含 node_modules；提供 lock + 安装说明,P1 · 0.3d
+B01,B,安全与权限,L4 Ed25519 信封接入业务动作,未修复。`server/p0/approval-envelope.js` 只被 `lockdown.js:134` 与 `tests/85` 引用，审批流未消费,11 个 L4 动作全部调用 `verifyL4Envelope`；绑定 actor/resource/diffHash/nonce/expires/oneTime；保留二次确认,P1 · 2d
+B02,B,安全与权限,项目 ACL 全覆盖,部分。`canAccessProject` 在 `server/index.js` 仅 4 处使用（1618/1636/1777/2202）；子路由与工具内部未全覆盖,所有带 `:id` 路由走统一中间件；search/export/shares/delete/rewind/fork 全过滤；工具内部调用同样校验,P1 · 3d
+B03,B,安全与权限,统一能力层,部分。P0-1 靠 admin-only + 审批收口，未见统一 `requireCapability`,所有 spawn/exec/shell 只经一个 PrivilegedRunner；路由不得直调底层函数,P1 · 3d
+B04,B,安全与权限,审批绑定五要素,基本闭环。rc.3 记录按项目/会话过滤（tests/79）,审批令牌绑定 actor+conversation+tool+argsHash+TTL+oneTime；跨会话批准返回 403,P1 · 1d
+B05,B,安全与权限,审批卡片信息完整,部分。有 L1–L3 审批，L4 二次确认只覆盖 lockdown,卡片展示影响面、是否联网、是否计费、可否回滚、失败如何恢复,P1 · 1d
+B06,B,安全与权限,提示注入对抗,部分。记忆与 MCP 描述有 untrusted 标注 + 控制字符清洗（rc.3 tests/96）,至少 20 条注入样例回归；记忆写入需用户确认；MCP 描述限长,P1 · 2d
+B07,B,安全与权限,PTC 隔离,已缓解。PTC/run_code 移除或默认禁用,若恢复，必须独立 worker/容器 + 白名单能力，不得再用 `vm`,P2 · 3d
+B08,B,安全与权限,Office 宏禁用,代码已设 `AutomationSecurity=3`（rc.3 记录），缺真机,Windows 真机验证宏不执行；只读打开；关闭告警,P0 外部 · 0.5d
+B09,B,安全与权限,分享页隔离,已闭环。强制下载 + CSP sandbox（rc.3 tests/81）,独立源或 attachment；回归覆盖 html/svg/xml,P1 · 0.5d
+B10,B,安全与权限,密钥存储与轮换,部分。`data/auth-token` 明文；连接器密钥有脱敏,密钥加密存储（DPAPI/keychain）；可轮换；日志脱敏测试,P1 · 2d
+B11,B,安全与权限,审计日志防篡改,部分。有审计日志，未见哈希链,追加写 + 哈希链 + 导出校验；篡改可检测,P1 · 2d
+B12,B,安全与权限,审计导出范围,未修复。`/api/audit/export`（index.js:1694）只导计算机动作审计,覆盖工具/审批/配置/登录/连接器；按时间与项目过滤,P1 · 2d
+B13,B,安全与权限,硬预算截断,未实现。全仓无 hardBudget/costLimit 命中,每会话/每日硬上限；超限中止并提示；不可被模型参数绕过,P1 · 2d
+B14,B,安全与权限,逐轮账单,部分。用量按会话汇总，按日/模型近似,每轮记录 model/in/out/cache/费用；可导出 CSV,P1 · 2d
+B15,B,安全与权限,数据保留与删除,部分。有会话删除，无保留策略,可配保留天数；删除覆盖归档/索引/备份；提供整包导出,P2 · 2d
+B16,B,安全与权限,多用户与 RBAC,未实现。单用户 + admin/editor 两角色,多用户、项目成员、角色矩阵；否则在 README 明确「单用户」,P2 · 5d
+B17,B,安全与权限,远程访问加固,部分。默认只监听 127.0.0.1，远程靠配对,远程必须 TLS 或反代 + 强认证 + 限速；文档写清风险,P1 · 2d
+B18,B,安全与权限,统一出站出口,已闭环。`guardedLookup` 绑定 DNS（rc.3 tests/81）,所有出站走 safeFetch；逐跳校验；禁 link-local/私网,P1 · 1d
+B19,B,安全与权限,出口域名策略,未实现。无域名白名单,按连接器配置允许域；越界拒绝并审计,P2 · 2d
+B20,B,安全与权限,路径沙箱,已闭环。`resolveDataPath` + 拒绝 symlink（rc.3）,所有文件工具统一走沙箱；补符号链接/硬链接测试,P1 · 1d
+B21,B,安全与权限,终端/代码沙箱,部分。有 safe mode 与审批，无 OS 级隔离,可选容器/低权限用户；CPU/内存/时长上限,P2 · 5d
+B22,B,安全与权限,Computer Use 审批,部分。Windows-only，有 playbook 与策略,键鼠注入按窗口/应用授权；可急停；操作留痕,P1 · 2d
+B23,B,安全与权限,浏览器凭据隔离,未见。profile 隔离未确认,每项目独立 profile；Cookie 加密；退出清理,P1 · 2d
+B24,B,安全与权限,供应链与 SBOM,部分。audit gate 0/0/0/0，有 ci.yml,生成 SBOM；lock 校验；依赖升级流程,P2 · 1d
+C01,C,状态一致性与事务,事务覆盖全部共享状态,未修复。`server/p0/state-tx.js` 的 `withStateTransaction` 只被 `server/store.js` 的保存/删除调用,群组/任务/项目/分享/站点/信任/配置/审批/agents/MCP 全部接入；每个写点有测试,P1 · 5d
+C02,C,状态一致性与事务,快照版本校验,未实现。回滚无版本校验,快照带 version+hash；回滚冲突拒绝并提示,P1 · 2d
+C03,C,状态一致性与事务,写清单准确性,部分。`docs/STATE-WRITE-INVENTORY.md` 为静态正则扫描，有误报/漏报,改逐点人工判定 + 运行时写探针；CI 校验清单更新,P2 · 2d
+C04,C,状态一致性与事务,trajectory 轮转不断链,"部分。`tests/99-trajectory-rotation.test.js` 存在，`trajectory.js` 有 `rotateIfNeeded`；rc.3 曾实测首次轮转即 `{ok:false,index:0}`",1000×6KB 后 `chain.ok=true`；旧段可分页；跨段 seq 连续,P0 · 1d
+C05,C,状态一致性与事务,段间哈希链,部分。见 C04,每段首尾 hash 相连；断链可检测可修复,P1 · 1d
+C06,C,状态一致性与事务,安全类状态锁,未修复。`security`/`mcp`/`scheduler/builtins`/`workspace`/`util` 在清单中标 NO,共享写全部加锁；并发回归（两进程同写不丢）,P1 · 2d
+C07,C,状态一致性与事务,其余状态锁,未修复。approval-envelope/release-signing/audit-log/webhooks/connectors/checkpoint/task-planner 无锁,同上；锁粒度按文件而非全局,P1 · 2d
+C08,C,状态一致性与事务,会话增量持久化,部分。`saveConversation` 仍整文件原子重写,增量 append + 定期 compact；崩溃不丢已确认消息,P1 · 3d
+C09,C,状态一致性与事务,多写者互斥,部分。HTTP/scheduler/heartbeat 共用会话，靠 busy 标志,统一互斥队列 + 版本 CAS；冲突重载合并,P1 · 2d
+C10,C,状态一致性与事务,幂等键,未实现。checkpoint 无 idempotency key,每个副作用带 key；重放不重复执行；有账本,P1 · 3d
+C11,C,状态一致性与事务,统一状态机,未实现。任务状态分散在多处,task/run/step 状态机；非法迁移拒绝并审计,P1 · 3d
+C12,C,状态一致性与事务,崩溃一致性,部分。依赖 rename 原子写,关键路径 fsync；断电/杀进程测试,P2 · 2d
+C13,C,状态一致性与事务,数据迁移框架,部分。文件有 version 字段，无迁移框架,schema 版本 + 前进/回滚脚本 + 演练记录,P2 · 3d
+C14,C,状态一致性与事务,归档可检索,部分。1500 条/2MB/5000 UI + `.archive.jsonl`,归档可检索、不丢事件、可导出,P1 · 2d
+C15,C,状态一致性与事务,锁超时与死锁,未见,锁等待超时告警；死锁检测；指标暴露,P2 · 1d
+C16,C,状态一致性与事务,写点治理,同 C03,新增写点必须更新清单，CI 校验,P2 · 1d
+D01,D,备份、恢复与更新,备份一致性快照,未实现。`server/p0/backup.js` 遍历实时 data 目录直接读文件,备份前冻结或快照；manifest 带每文件 hash；恢复后可校验,P1 · 3d
+D02,D,备份、恢复与更新,维护模式全覆盖,部分。`maintenance.js` 只写 maintenance.json，API 层阻止新写,覆盖在途写、scheduler、channel、后台 agent；有排空等待,P1 · 2d
+D03,D,备份、恢复与更新,恢复后缓存失效,未实现。恢复后可能读到旧缓存，需重启,恢复后主动失效 + 自检；无需重启,P1 · 1d
+D04,D,备份、恢复与更新,恢复前快照,未实现,恢复前自动快照，可一键回滚,P1 · 1d
+D05,D,备份、恢复与更新,在线一致性检查,未实现,恢复后校验条数/哈希/引用完整性；失败阻断启动,P1 · 2d
+D06,D,备份、恢复与更新,备份加密与异地,未实现,加密 + 校验和 + 可选异地副本,P2 · 2d
+D07,D,备份、恢复与更新,备份 UI 完整,未实现。无进度、无恢复前确认、无失败细节,进度条、恢复前确认、失败原因、日志下载,P1 · 2d
+D08,D,备份、恢复与更新,运行中进程自替换,未实现。apply 只作用于目标目录，不替换当前 server,下载→验签→暂存→优雅重启→健康检查→失败回滚,P1 · 3d
+D09,D,备份、恢复与更新,更新验签与降级保护,部分。有 `verify:update` 脚本,签名链 + 版本单调 + 拒绝降级,P1 · 1d
+D10,D,备份、恢复与更新,数据降级保护,未实现,新版本写过的数据，旧版本拒绝启动并提示,P2 · 1d
+E01,E,Durable 任务内核,单一任务表,未实现。scheduler 的 taskStore 与统一任务表双写投影,合并为一张表；无双写；迁移脚本,P1 · 5d
+E02,E,Durable 任务内核,workflow step 子任务化,未实现。step 不是独立任务,每 step 一个子任务，可单独重试/审批/查看,P1 · 3d
+E03,E,Durable 任务内核,checkpoint 字段完整,未实现。`checkpoint.js` 只有 status/round/maxRounds/model/lastUserContent/assistantPreview/files/todos/lastTool/note,增加 stepId/toolName/argsHash/resultHash/idempotencyKey,P1 · 2d
+E04,E,Durable 任务内核,确定性续跑,部分。`auto-resume.js` 以 systemContext「自动续跑」重跑整轮,从 step 边界续跑；已完成步骤跳过；副作用只一次,P1 · 3d
+E05,E,Durable 任务内核,审批/提问重发,未实现。重启后不自动重发,pending 审批/提问持久化，启动时重发,P1 · 1d
+E06,E,Durable 任务内核,pending worker,未实现,后台 worker 消费 pending；队列深度可见,P1 · 3d
+E07,E,Durable 任务内核,任务对象模型,未实现。对象分散,task/run/step/approval/artifact/event/retry/checkpoint/audit 统一,P1 · 4d
+E08,E,Durable 任务内核,取消/超时/重试,部分。队列上限 200、取消落盘（rc.3）,每工具超时；指数退避；最大重试；取消杀进程树,P1 · 2d
+E09,E,Durable 任务内核,死信队列,部分。v0.9.17 记录有死信,死信可查看/重放/丢弃；带失败原因,P2 · 1d
+E10,E,Durable 任务内核,优先级与配额,部分。有优先级字段,公平调度；每项目配额；饥饿保护,P2 · 2d
+E11,E,Durable 任务内核,统一事件源,部分。有 cron/interval/webhook,文件变化/邮件/GitHub/日历/健康事件统一入 inbox,P2 · 3d
+E12,E,Durable 任务内核,inbox 与 heartbeat,部分。有 heartbeat,事件→inbox→策略→任务→通知；可暂停,P2 · 2d
+E13,E,Durable 任务内核,前后台隔离,未实现。共用进程,后台任务不阻塞前台会话；有资源配额,P1 · 2d
+E14,E,Durable 任务内核,运行可观测,部分。有运行历史,耗时/成本/失败率/重试次数面板,P2 · 2d
+F01,F,上下文与记忆,上下文分类存储,未实现。只有单摘要 + flow.jsonl,按任务/项目分段存储；段可命名/合并/检索,P1 · 5d
+F02,F,上下文与记忆,时间序完整流水,部分。flow.jsonl 记事件，但非「每句话/每次工具调用/每段思考」的完整流水,用户消息/助手消息/工具调用/工具结果/思考全部入流水，带时间与引用,P1 · 3d
+F03,F,上下文与记忆,双索引,未实现。FTS5 只索引当前消息；facts 词面检索,任务索引 + 时间索引；同一事件两路可查,P1 · 4d
+F04,F,上下文与记忆,语义检索,部分。只有 PPMI/Skip-gram,本地向量或外部 embedding；召回率有基线,P1 外部 · 3d
+F05,F,上下文与记忆,摘要定位,部分。自动摘要每轮注入；`summary.md` 与 `conversation.summary` 曾不一致,摘要只用于回顾；不覆盖原始；可按段生成,P1 · 2d
+F06,F,上下文与记忆,摘要单一来源,未修复（rc.3 缺陷）。GET summary 读 summary.md，自动压缩写 conversation.summary,单一来源；读写一致；回归测试,P1 · 1d
+F07,F,上下文与记忆,压缩后可回溯,未实现。摘要无 citation,每个结论回指事件 id；点击跳原始,P1 · 2d
+F08,F,上下文与记忆,轮转不断链,同 C04,同 C04,P0 · 1d
+F09,F,上下文与记忆,跨段分页,未实现。rc.3 记录旧段不可分页,分页跨段；seq 连续,P1 · 1d
+F10,F,上下文与记忆,历史上限可配,部分。1500 条/2MB/5000 UI + archive,可配置；超限归档不丢,P1 · 1d
+F11,F,上下文与记忆,主循环 token 预算,未修复。`agent.js` 仍 `chars/2.2`；ContextEngine 用 tokenizer 但未接入主循环,主循环统一 tokenizer；预算可配；超限策略明确,P1 · 2d
+F12,F,上下文与记忆,记忆写入约束,部分。`memory_write` 为 L1，允许换行,写入需确认；禁换行/控制字符；标来源与时间,P1 · 1d
+F13,F,上下文与记忆,记忆生命周期,部分。facts.jsonl + profile.json；profile 无写接口,过期/删除/导出；按项目隔离,P1 · 2d
+F14,F,上下文与记忆,记忆作用域,未实现。全局 facts 注入所有会话,项目/会话级作用域；跨项目不串,P1 · 2d
+F15,F,上下文与记忆,事件检索 UI,部分。有会话搜索,按工具/时间/类型筛选；结果带上下文,P2 · 2d
+F16,F,上下文与记忆,分享范围可控,部分。有会话分享,可选范围（仅结论/含工具/含思考）；脱敏,P1 · 2d
+F17,F,上下文与记忆,可见推理标注,部分。记录供应商返回的 reasoning,不返回时标「不可见」；不伪造,P1 · 1d
+F18,F,上下文与记忆,长会话性能,部分。5000 条 UI 上限,虚拟滚动；移动端不卡,P2 · 2d
+G01,G,规划、审阅、Only Ask 与群组,一体化规划成型,部分。有 `classifyTask`/`generateAnchorPlan`/`anchor-plan.md`；plan 只首轮注入,goal + 原始需求 + 背景文件写入长期记忆；每轮可见；压缩不丢,P1 · 3d
+G02,G,规划、审阅、Only Ask 与群组,计划常驻与版本,部分。计划是首轮文本,计划为独立对象，随会话持久化，可版本比较,P1 · 2d
+G03,G,规划、审阅、Only Ask 与群组,计划批准与变更,部分。有 pendingPlan,批准/驳回/修改留痕；变更需重批,P1 · 1d
+G04,G,规划、审阅、Only Ask 与群组,独立全部检查,未实现。`selfcheck` 只查最后消息文件是否存在；verifier 只跑声明 checks,隐藏 reviewer 会话：输入需求+产出+证据，输出逐项判定与理由,P1 · 4d
+G05,G,规划、审阅、Only Ask 与群组,需求对照,未实现,需求条目 ↔ 产出 ↔ 证据 三元组；缺一即不通过,P1 · 2d
+G06,G,规划、审阅、Only Ask 与群组,自动返工闭环,未实现,reviewer 不通过→生成修复任务→重跑→再审，最多 N 轮,P1 · 3d
+G07,G,规划、审阅、Only Ask 与群组,产物清单,未实现,每个产物 path/MIME/size/SHA256/生成者/来源步骤,P1 · 2d
+G08,G,规划、审阅、Only Ask 与群组,Only Ask 只读子会话,未实现。全仓无 onlyAsk/askSession 命中,子会话只读、不能执行工具；可查主会话全部历史,P1 · 3d
+G09,G,规划、审阅、Only Ask 与群组,Only Ask 追溯压缩前细节,未实现,可检索压缩前原始事件；回答带 citation,P1 · 2d
+G10,G,规划、审阅、Only Ask 与群组,AI 拉群成员平等,部分。`groups.js` 有 createGroup/addGroupMember/postGroupMessage,成员平等；用户可直接派发；不依赖主代理转达,P1 · 2d
+G11,G,规划、审阅、Only Ask 与群组,群内互聊与线程,部分。`postGroupMessage` 支持 threadId/mentions,成员间可对话；线程可见；不刷屏,P1 · 1d
+G12,G,规划、审阅、Only Ask 与群组,用户直接派发与验收,部分。有 createGroupTask/dispatchGroupTasks,UI 可建群、派活、看进度、逐项验收,P1 · 3d
+G13,G,规划、审阅、Only Ask 与群组,群审与裁决,部分。有 reviewGroup/adjudicateGroup,多成员并审；冲突规则可配；结论留痕,P1 · 2d
+G14,G,规划、审阅、Only Ask 与群组,群成员独立上下文,未实现。未见每成员独立会话,每成员独立上下文 + 双索引（任务/时间）,P1 · 3d
+G15,G,规划、审阅、Only Ask 与群组,群组 UI,部分。有 `public` 页面与 API，未见完整群工作台,群列表/成员/消息/任务板/裁决记录/成本,P1 · 3d
+G16,G,规划、审阅、Only Ask 与群组,群组预算与权限,未实现,每群预算上限；成员权限继承项目 ACL,P2 · 2d
+H01,H,工具与执行层,浏览器启动/连接,部分。有 `browser_*` 工具；health `browserAvailable:true`,独立 profile 或连已有浏览器；失败有明确错误码,P1 · 1d
+H02,H,工具与执行层,导航/前进后退/标签,部分。有基础导航,多页导航正确；超时/404 有状态；多标签不串会话,P1 · 1d
+H03,H,工具与执行层,上传/下载边界,部分。有点击/填写；上传下载限制未确认,上传限根；下载隔离目录 + 哈希；危险类型不自动打开,P1 · 2d
+H04,H,工具与执行层,截图/PDF,部分。有截图,全页/视口；大页不 OOM；PDF 可打开,P1 · 1d
+H05,H,工具与执行层,等待与 SPA,未见显式等待策略,等元素/网络空闲；SPA 不误判,P1 · 1d
+H06,H,工具与执行层,JS 执行策略,部分。有开关与审批,默认关闭；高风险审批；全程审计,P1 · 0.5d
+H07,H,工具与执行层,登录态与凭据,未见。profile 持久化未确认,Cookie/存储持久化；加密；不写日志；退出清理,P1 · 2d
+H08,H,工具与执行层,用户接管,未见,验证码/登录可暂停交人；恢复后继续,P1 · 2d
+H09,H,工具与执行层,崩溃恢复,未见,崩溃标 interrupted；可续跑；不重复提交表单,P1 · 2d
+H10,H,工具与执行层,并发隔离,未见队列,两任务不串 profile；有队列与上限,P1 · 1d
+H11,H,工具与执行层,浏览器网络策略,部分。依赖全局 net-guard,重定向逐跳校验；代理可控；禁内网,P1 · 1d
+H12,H,工具与执行层,屏幕操控跨平台,未实现。`computer_*`/`window_*`/`screen_ocr` 为 PowerShell + user32，非 Windows 返回不支持,Linux/macOS 支持或明确声明；Windows 真机测试,P1 外部 · 3d
+H13,H,工具与执行层,OCR 跨平台,未实现。`server/ocr.js` 用 `Windows.Media.Ocr`，非 Windows 422,跨平台 OCR（tesseract/PaddleOCR）；中英基线；版面分析,P1 · 3d
+H14,H,工具与执行层,开放录音,未实现。`public/voice.js` 只有 Web Speech，无 MediaRecorder/getUserMedia,录音→转写→入上下文；权限提示；本地保存与删除,P1 · 2d
+H15,H,工具与执行层,用户数据库,未实现。无 pg/mysql2 依赖，仅内部 SQLite,SQLite/PG/MySQL 连接、schema、只读查询、导入导出、审计,P1 · 5d
+H16,H,工具与执行层,3D 产物,已实现。`model_3d_save`/`model_3d_generate`/`artifact_3d_list`；GLB/GLTF/OBJ/STL + three.js 预览 + opaque 兜底,原生模型 3D 通道；格式转换；缩略图；大小上限；失败降级,P1 · 3d
+H17,H,工具与执行层,文档保真,部分。docx/xlsx 有损时拒绝原地保存,扩大支持范围；富编辑；回读校验；另存副本,P1 · 5d
+H18,H,工具与执行层,媒体依赖诊断,部分。曾因 ffprobe 权限 0644 导致 EACCES,启动自检区分「缺失/不可执行/架构不符」；Windows 链路,P1 · 1d
+H19,H,工具与执行层,代码工程深度,部分。有 code_* + git_*，非 repo 级,全仓库重构、LSP 诊断、测试选择、diff 审查,P2 · 10d
+H20,H,工具与执行层,ACP/MCP 双向,部分。有 `acp-server.js`（流式 agent_message_chunk）；外部 Agent 仍单轮,作为 ACP 客户端连 Zed/DSH-Go；流式多轮；文件/终端回调,P1 · 5d
+I01,I,连接器、模块与生态,四层架构显式化,部分。有 kernel/tools/p0 分层；manifest 无 layer 字段,调度/执行/数据/外接四层显式；模块声明所属层,P1 · 5d
+I02,I,连接器、模块与生态,数据层（只读大库）,未实现,内置可检索数据集，AI 自行搜索，不可发布,P2 · 5d
+I03,I,连接器、模块与生态,外接层（可发布）,部分。ConnectorHub 有 OAuth2/SMTP/Telegram 等,用户配置账号后才可发布；scope 最小化；可撤销,P1 · 3d
+I04,I,连接器、模块与生态,模块清单字段,部分。manifest 有 name/version，无 capability/auth/risk,补 layer/capability/permissions/risk/timeout/cost/health,P1 · 3d
+I05,I,连接器、模块与生态,扩展签名安装,未实现。无 extension sign/verifySignature 命中,manifest 签名 + 发布者公钥 + 安装校验,P1 · 3d
+I06,I,连接器、模块与生态,模块加载隔离,部分。有扩展审计与清单,子进程 + 权限声明 + 资源限制 + 崩溃隔离,P1 · 5d
+I07,I,连接器、模块与生态,插件市场,不做（用户已决定）,只提供 registry 格式与本地安装，不建市场,P3 · —
+I08,I,连接器、模块与生态,OAuth 账号管理,部分。有 oauth2 连接器；页面无账号列表/断开/撤销,多账号、断开、撤销、刷新 token、scope 展示,P1 · 2d
+I09,I,连接器、模块与生态,连接器健康与限流,部分。有健康检查,失败不阻塞主流程；限流/退避；告警,P1 · 1d
+I10,I,连接器、模块与生态,Webhook 安全,部分。有 webhooks,签名校验、重放保护、重试,P1 · 1d
+I11,I,连接器、模块与生态,云电脑连接器,未实现。ExecutionTarget cloud 为 planned/mock,真实远端执行；文件同步；断线重连,P2 外部 · 10d
+I12,I,连接器、模块与生态,SSH/Docker 目标,未实现。均 planned/mock,真实连接；快照/恢复；权限边界,P2 外部 · 10d
+J01,J,界面、交互与可访问性,connectors.js 动态 i18n,未修复。`public/connectors.js` 仍有「已连接」「未安装 oauth2 连接器」等硬编码中文,全部走 i18n key；中英切换无残留,P0 · 0.5d
+J02,J,界面、交互与可访问性,backup.js 动态 i18n,未修复。`public/backup.js` 动态提示为中文,同上,P0 · 0.5d
+J03,J,界面、交互与可访问性,OAuth 页面完整,未实现。只有状态文本,账号列表、断开、撤销、刷新、scope,P1 · 2d
+J04,J,界面、交互与可访问性,备份页面完整,未实现。无进度/确认/失败细节,进度、恢复前确认、失败原因、日志,P1 · 2d
+J05,J,界面、交互与可访问性,OAuth 回调 E2E,未见,真实回调流程 E2E（可用本地 mock provider）,P1 · 2d
+J06,J,界面、交互与可访问性,备份恢复 E2E,未见,建数据→备份→改坏→恢复→校验,P1 · 2d
+J07,J,界面、交互与可访问性,键盘/焦点/aria 回归,已实现。有 axe/键盘/焦点/aria-live（rc.14 记录）,回归保持；新增页面同步覆盖,P1 · 1d
+J08,J,界面、交互与可访问性,人工 WCAG 认证,未实现。只有自动化,真实辅助技术用户走查；出报告,P1 外部 · 外部
+J09,J,界面、交互与可访问性,移动端,部分。有适配,窄屏不横滚；输入不被键盘遮挡,P1 · 2d
+J10,J,界面、交互与可访问性,空态与错误态,部分,每页有下一步指引；错误可操作,P2 · 1d
+J11,J,界面、交互与可访问性,成本面板,部分。有 usage 统计,按会话/日/模型；预算进度；告警,P1 · 2d
+J12,J,界面、交互与可访问性,Runtime Center,未实现,当前任务/队列/审批/失败/资源/上下文/模型状态,P2 · 3d
+J13,J,界面、交互与可访问性,时间线视图,部分。有事件流,筛选/折叠/搜索/跳转/导出,P1 · 3d
+J14,J,界面、交互与可访问性,设置完整性,部分。有模型/权限/通知,加隐私/保留/预算/连接器/更新,P2 · 2d
+K01,K,分布式与多实例,quorum 写确认,未实现。无 quorum 命中,写需多数派确认；少数派拒绝写,P2 · 10d
+K02,K,分布式与多实例,fencing token,未实现,每次租约带单调 token；旧持有者写被拒,P2 · 5d
+K03,K,分布式与多实例,CAS 写,未实现,状态写带版本 compare-and-swap,P2 · 5d
+K04,K,分布式与多实例,共识算法,未实现。无 Raft/Paxos,选主 + 日志复制；或明确「单写者 + 租约」边界并测试,P2 · 15d
+K05,K,分布式与多实例,存储抽象,未实现。依赖共享文件系统,抽象存储接口；支持对象存储/DB,P2 · 10d
+K06,K,分布式与多实例,去除本机 PID 依赖,未实现。租约用本机 PID 判活,心跳 + 任期；PID 复用不误判,P2 · 3d
+K07,K,分布式与多实例,真实两节点测试,未实现。跨主机租约测试用伪造 owner 文件,两节点真实起服务；断网/杀进程/时钟偏移,P2 · 5d
+K08,K,分布式与多实例,分区与时钟容忍,未实现,分区下不双写；时钟偏移有容忍窗口,P2 · 5d
+K09,K,分布式与多实例,leader 选举,已实现（rc.14+）,保持；补选举风暴/脑裂测试,P2 · 2d
+K10,K,分布式与多实例,故障接管语义,部分。有角色租约/30s heartbeat TTL,接管后旧节点自动只读；数据不丢,P2 · 5d
+L01,L,测试与质量,全量可复现,已实现。本轮 259/259，exit 0，553.9s，Chromium 指定,CI 固定 Chromium；结果与日志入发布包,P0 · 0.5d
+L02,L,测试与质量,性质测试,未实现,状态机/事务/锁的不变量测试,P2 · 5d
+L03,L,测试与质量,混沌测试,未实现,随机杀进程/断网/磁盘满；不丢已确认写,P2 · 5d
+L04,L,测试与质量,跨节点故障,未实现。见 K07,同 K07,P2 · 5d
+L05,L,测试与质量,UI 状态覆盖,部分。`tests/95` 只测首页 + TaskDrawer,每个关键页面有 E2E；覆盖错误/空/加载态,P1 · 5d
+L06,L,测试与质量,真实模型合同,部分。有 12 个录制回放场景，live 未跑,至少 3 家真实模型 live 合同测试,P1 外部 · 2d
+L07,L,测试与质量,24h soak,未实现,24h 连续任务；内存/句柄/错误率曲线,P1 · 1d + 24h
+L08,L,测试与质量,30 任务基准,未实现。有 50 任务清单文档，未跑,30 个真实任务，记录完成率/干预/成本,P1 · 5d
+L09,L,测试与质量,对抗样例集,部分。有零散安全测试,注入/越权/SSRF/路径穿越样例集，CI 常跑,P1 · 3d
+L10,L,测试与质量,flaky 治理,未见,失败重跑统计；隔离不稳定用例,P2 · 2d
+M01,M,外部条件,真实 OAuth 凭证,需用户提供,三家 provider 真机授权跑通,外部
+M02,M,外部条件,Windows 真机,需真机,便携包/WebView2/UIA/OCR/中文 OCR 包,外部
+M03,M,外部条件,Office COM 与宏,需 Windows + Office,宏不执行；大文档只读打开,外部
+M04,M,外部条件,签名证书与安装器,需证书,代码签名 + 安装包 + 卸载,外部
+M05,M,外部条件,真实 3D 服务,需服务,原生 3D 生成接入并落盘,外部
+M06,M,外部条件,人工 a11y,需真实用户,见 J08,外部
+M07,M,外部条件,语义 embedding,需模型/服务,见 F04,外部
+M08,M,外部条件,云/SSH 环境,需环境,见 I11/I12,外部
+N01,N,开源治理,许可证,已实现。MIT + LICENSE + COPYRIGHT.md,保持；补第三方依赖许可证清单,已完成 · —
+N02,N,开源治理,README 完整度,部分。有 Quick start 与限制声明,补架构图、截图、FAQ、与竞品边界,P1 · 1d
+N03,N,开源治理,安全披露流程,部分。有 SECURITY.md,补披露渠道、响应时限、致谢名单,P1 · 0.5d
+N04,N,开源治理,贡献流程,部分。有 CONTRIBUTING/COC,补开发环境、测试要求、PR 模板,P1 · 0.5d
+N05,N,开源治理,CI 覆盖,部分。`ci.yml` 有 security + release 两个 job,补 Windows job；缓存；超时；状态徽章,P1 · 1d
+N06,N,开源治理,发布自动化,部分。有 release-check/bundle/SHA256 脚本,自动化 tag→build→sign→publish,P1 · 2d
+N07,N,开源治理,Issue/PR 模板与公开 roadmap,未实现,issue/PR 模板；公开 roadmap（可直接用本清单）,P1 · 0.5d
+N08,N,开源治理,语义化版本纪律,部分。rc.1–rc.31 连号，tag 曾重打,明确 rc→1.0 条件；breaking 变更规则,P1 · 0.5d

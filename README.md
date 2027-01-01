@@ -126,6 +126,8 @@ bash scripts/release-check.sh --test --start
 - `1.0.x`：真实 OAuth 连接器、真实 SSH/Docker/Cloud、Windows 真机、其他 L4 动作、50 任务真实基线。
 - `1.0.0` 正式版：12 项能力合同 + P1 清零 + 30 任务基准 + 24h soak。
 
+当前缺口已整理为 192 项可执行任务，见 [docs/GAP-CLOSURE-192.md](docs/GAP-CLOSURE-192.md)（同目录附 CSV，可直接导入 GitHub Issues）。欢迎认领。
+
 ## Credits
 
 <p align="left"><img src="public/assets/brand/fromalpha.png" alt="FromAlpha" width="120"></p>
