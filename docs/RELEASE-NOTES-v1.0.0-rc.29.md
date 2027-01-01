@@ -5,6 +5,9 @@
 - connectors/backup 页面静态中英文切换（tests/152）；label/axe 通过（tests/151）。
 - rc.28 更新根剥离/锁、跨主机 TTL、auth-token 竞态修复保留。
 
+## 验证
+主工作树 256/256（797.75 秒）；clean clone b794415 256/256（838.59 秒）+ release-check PASS；安全 25/25；audit 全 0；health `{"ok":true,"version":"1.0.0-rc.29","name":"aegis","browserAvailable":true,"office":false}`。
+
 ## 仍缺
 - 备份恢复运行中一致性/维护模式；CLI/API 恢复时正在写入的请求未暂停。
 - 状态锁审计仍是矩阵+静态源码检查，不是形式化全覆盖证明。
